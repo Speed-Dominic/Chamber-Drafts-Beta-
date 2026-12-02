@@ -482,17 +482,21 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold px-2 py-1 rounded-md bg-slate-100 dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A]">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums">
             {isHindi ? 'भाषा: हिंदी' : 'Lang: English'} · {activeDoc.pageSetup.paperSize}
           </span>
 
+          <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">
+            |
+          </span>
+
           <span
-            className={`text-[11px] px-2 py-1 rounded-md ${
+            className={`text-xs font-medium tabular-nums ${
               saveStatus === 'error'
-                ? 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300'
+                ? 'text-red-700 dark:text-red-400'
                 : saveStatus === 'saving' || saveStatus === 'dirty'
-                  ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                  : 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-emerald-700 dark:text-emerald-400'
             }`}
           >
             {saveStatus === 'saving'

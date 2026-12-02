@@ -618,12 +618,12 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
         <div className="flex flex-wrap items-center gap-2">
           {/* Save status & manual save */}
           <span
-            className={`text-[11px] px-2 py-1 rounded-md ${
+            className={`text-xs font-medium tabular-nums ${
               saveStatus === 'error'
-                ? 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300'
+                ? 'text-red-700 dark:text-red-400'
                 : saveStatus === 'saving' || saveStatus === 'dirty'
-                  ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                  : 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : 'text-emerald-700 dark:text-emerald-400'
             }`}
           >
             {saveStatus === 'saving'
@@ -805,7 +805,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                       <span className="text-xs font-bold text-[#0A1628] dark:text-slate-100">
                         {snip.title}
                       </span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-[#1A2233] text-slate-700 dark:text-slate-300">
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                         {snip.category}
                       </span>
                     </div>

@@ -112,7 +112,6 @@ export function createApiApp(options?: CreateApiAppOptions): express.Express {
   const defaultPort = options?.defaultPort || Number(process.env.PORT) || 3000;
   const serverController = new ChamberServerController(storage, db, defaultPort);
   const billingService = new ChamberBillingService(db, storage);
-  billingService.startScheduler();
   serverController.registerShutdownHook(() => billingService.stopScheduler());
 
   app.locals.chamberRuntime = {

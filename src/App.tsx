@@ -1,7 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, Lock, X } from 'lucide-react';
+import { CalendarDays, Lock, Plus, Search } from 'lucide-react';
 import { AdvocateBandIcon } from './components/AdvocateBandIcon';
 import { ChamberIntroOverlay } from './components/ChamberIntroOverlay';
+import {
+  SearchFilterCategory,
+  UniversalSearchModal,
+} from './components/UniversalSearchModal';
+import { StatusNotice } from './components/ui/ChamberPrimitives';
 import {
   AuditLogEntry,
   AuthSessionState,
@@ -57,13 +62,19 @@ import { VaultSecurityView } from './components/VaultSecurityView';
 import { DistrictDraftingView } from './districtCourts/components/DistrictDraftingView';
 import { PettyDraftingView } from './petty/components/PettyDraftingView';
 import { BillingView } from './billing/components/BillingView';
+import { CaseCalendarView } from './components/CaseCalendarView';
 import { AiServerStatus, CustomizeChamberModal } from './components/CustomizeChamberModal';
 import { buildAiRequestHeaders, setStoredGeminiApiKey } from './services/aiClient';
+import { normalizeToDateKey } from './utils/caseCalendar';
 
 const SECTION_TITLES: Record<NavSection, { title: string; subtitle: string }> = {
   dashboard: {
     title: 'Chamber Dashboard',
     subtitle: 'Overview of chamber matters, saved drafts, templates, and urgent filing shortcuts',
+  },
+  calendar: {
+    title: 'Case Management Calendar',
+    subtitle: 'Color-categorized cause list for High Court, District Courts, Family/MACT, Petty & Mention Memos',
   },
   studio: {
     title: 'Drafting Studio',
@@ -98,8 +109,8 @@ const SECTION_TITLES: Record<NavSection, { title: string; subtitle: string }> = 
     subtitle: 'Judgments, statutory transitional notes, reusable grounds & Obsidian Markdown export',
   },
   billing: {
-    title: 'Chamber Billing & Fee Ledger',
-    subtitle: 'Quotations, demand bills, immutable receipts, monthly cycle, late fees & pre-filing refunds',
+    title: 'Chamber Billing & Client Accounts',
+    subtitle: 'Create bills, record payments, track client balances & download A4 PDF statements and receipts',
   },
   vault: {
     title: 'Vault & Security',
@@ -142,6 +153,9 @@ export default function App() {
 
   // Customization & Server AI API modal + status
   const [customizeTab, setCustomizeTab] = useState<'theme' | 'ai' | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchInitialCategory, setSearchInitialCategory] =
+    useState<SearchFilterCategory>('all');
   const [aiServerStatus, setAiServerStatus] = useState<AiServerStatus>({
     checked: false,
     reachable: false,
@@ -258,11 +272,20 @@ export default function App() {
 
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
+    const handleGlobalKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchInitialCategory('all');
+        setSearchOpen((prev) => !prev);
+      }
+    };
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    window.addEventListener('keydown', handleGlobalKey);
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('keydown', handleGlobalKey);
     };
   }, [refreshSessionAndVault]);
 
@@ -682,6 +705,10 @@ export default function App() {
           <Sidebar
             activeSection={activeSection}
             onSelectSection={setActiveSection}
+            onOpenSearch={() => {
+              setSearchInitialCategory('all');
+              setSearchOpen(true);
+            }}
             isOnline={isOnline}
             aiConfigured={aiServerStatus.aiConfigured}
             settings={vault.settings}
@@ -705,31 +732,59 @@ export default function App() {
               templates: vault.templates.length,
               documents: vault.documents.length,
               mentionMemos: (vault.mentionMemos || []).length,
+              scheduledHearings: vault.cases.filter((c) => Boolean(normalizeToDateKey(c.nextHearingDate))).length,
             }}
           />
 
           <div className="flex-1 flex flex-col min-w-0">
             {/* Top Workspace Header */}
             <header
-              className={`bg-white dark:bg-[#06080C] border-b border-slate-200 dark:border-[#1A202C] flex items-center justify-between gap-6 transition-colors ${
-                isCompact ? 'px-5 lg:px-6 py-3' : 'px-6 lg:px-8 py-4'
+              className={`bg-white dark:bg-[#06080C] border-b border-slate-200 dark:border-[#1A202C] flex items-center justify-between gap-4 transition-colors ${
+                isCompact ? 'px-5 lg:px-6 py-3' : 'px-5 sm:px-6 lg:px-8 py-4'
               }`}
             >
               <div className="min-w-0">
-                <h2 className="text-lg font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                <h2 className="text-base sm:text-lg font-semibold text-[#0A1628] dark:text-slate-100 truncate tracking-[-0.01em]">
                   {headerMeta.title}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                   {headerMeta.subtitle}
                 </p>
               </div>
-              <div className="shrink-0">
+              <div className="shrink-0 flex items-center gap-2.5">
+                {activeSection !== 'calendar' && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection('calendar')}
+                    title="Open Case Management Calendar"
+                    className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-slate-50 dark:bg-[#0D1119] hover:bg-slate-100 dark:hover:bg-[#141B26] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#232B3A] rounded-lg transition-all whitespace-nowrap"
+                  >
+                    <CalendarDays className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#D4AE5D]" />
+                    <span>Calendar</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInitialCategory('all');
+                    setSearchOpen(true);
+                  }}
+                  title="Search chamber workspace (Ctrl+K)"
+                  className="hidden sm:inline-flex items-center gap-2 px-3 py-2 text-xs font-medium bg-slate-50 dark:bg-[#0D1119] hover:bg-slate-100 dark:hover:bg-[#141B26] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#232B3A] rounded-lg transition-all whitespace-nowrap"
+                >
+                  <Search className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Search</span>
+                  <kbd className="text-[10px] font-mono-tabular text-slate-400 dark:text-slate-500 pl-1 border-l border-slate-200 dark:border-[#232B3A]">
+                    Ctrl K
+                  </kbd>
+                </button>
                 <button
                   type="button"
                   onClick={() => handleStartProceedingDraft('proc-regular-bail')}
-                  className="px-4 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-all active:scale-[0.985] whitespace-nowrap shrink-0"
                 >
-                  New Draft in Studio
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>New Draft</span>
                 </button>
               </div>
             </header>
@@ -737,26 +792,19 @@ export default function App() {
             {/* Main Content Viewport */}
             <main
               className={`flex-1 max-w-[1440px] w-full mx-auto ${
-                isCompact ? 'px-5 lg:px-6 py-4' : 'px-6 lg:px-8 py-6'
+                isCompact ? 'px-4 sm:px-5 lg:px-6 py-4' : 'px-4 sm:px-6 lg:px-8 py-6'
               }`}
             >
               {actionError && (
-                <div className="mb-4 px-4 py-3 rounded-xl border bg-red-50 dark:bg-red-950/35 border-red-200 dark:border-red-800/50 text-red-900 dark:text-red-200 text-xs flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0 text-red-600 dark:text-red-400" />
-                    <span>{actionError}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActionError(null)}
-                    className="p-1 opacity-70 hover:opacity-100"
-                    aria-label="Dismiss error"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <StatusNotice
+                  tone="error"
+                  message={actionError}
+                  onDismiss={() => setActionError(null)}
+                  className="mb-4"
+                />
               )}
 
+              <div key={activeSection} className="chamber-stage-enter">
               {activeSection === 'dashboard' && (
                 <DashboardView
                   cases={vault.cases}
@@ -764,6 +812,13 @@ export default function App() {
                   templates={vault.templates}
                   documents={vault.documents}
                   proceedings={vault.proceedings}
+                  mentionMemos={vault.mentionMemos || []}
+                  advocateName={vault.settings.advocateName}
+                  chamberLocation={vault.settings.chamberLocation}
+                  onOpenSearch={(category) => {
+                    setSearchInitialCategory(category || 'all');
+                    setSearchOpen(true);
+                  }}
                   onStartProceedingDraft={handleStartProceedingDraft}
                   onOpenCaseInStudio={handleOpenCaseInStudio}
                   onNavigate={setActiveSection}
@@ -772,6 +827,18 @@ export default function App() {
                     setActiveSection('documents');
                     void handleRecordDocumentAccess(doc.id, 'view');
                   }}
+                />
+              )}
+
+              {activeSection === 'calendar' && (
+                <CaseCalendarView
+                  cases={vault.cases}
+                  mentionMemos={vault.mentionMemos || []}
+                  currentUser={currentUser}
+                  onSaveCase={handleSaveCase}
+                  onOpenCaseInStudio={(matterId) => handleOpenCaseInStudio(matterId)}
+                  onNavigate={setActiveSection}
+                  onLogAudit={handleLogAudit}
                 />
               )}
 
@@ -921,6 +988,7 @@ export default function App() {
                   onLogAudit={handleLogAudit}
                 />
               )}
+              </div>
             </main>
           </div>
 
@@ -935,6 +1003,27 @@ export default function App() {
               onClose={() => setCustomizeTab(null)}
             />
           )}
+
+          <UniversalSearchModal
+            open={searchOpen}
+            initialCategory={searchInitialCategory}
+            cases={vault.cases}
+            drafts={vault.drafts}
+            documents={vault.documents}
+            templates={vault.templates}
+            knowledge={vault.knowledge}
+            proceedings={vault.proceedings}
+            mentionMemos={vault.mentionMemos || []}
+            onClose={() => setSearchOpen(false)}
+            onOpenCaseInStudio={handleOpenCaseInStudio}
+            onStartProceedingDraft={handleStartProceedingDraft}
+            onPreviewDocument={(doc) => {
+              setPreviewDoc(doc);
+              setActiveSection('documents');
+              void handleRecordDocumentAccess(doc.id, 'view');
+            }}
+            onNavigate={setActiveSection}
+          />
         </div>
       )}
     </>

@@ -3,15 +3,18 @@ import {
   CheckCircle2,
   CopyPlus,
   Download,
+  ExternalLink,
   Eye,
   FileText,
   Folder,
+  FolderOpen,
   Lock,
   Printer,
   ScrollText,
   X,
 } from 'lucide-react';
 import { CaseMatter, ChamberUser, GeneratedDocument, LegalDraft, MasterTemplate } from '../types/legal';
+import { ChamberButton, EmptyState } from './ui/ChamberPrimitives';
 import {
   arrayBufferToBase64,
   base64ToUint8Array,
@@ -63,7 +66,14 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
   const [copyingId, setCopyingId] = useState<string | null>(null);
   const [selectedFolder, setSelectedFolder] = useState<string>('ALL');
   const [formatFilter, setFormatFilter] = useState<'ALL' | 'DOCX' | 'ODT' | 'PDF'>('ALL');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'name' | 'format'>('newest');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const caseById = useMemo(() => {
+    const map = new Map<string, CaseMatter>();
+    for (const c of cases) map.set(c.id, c);
+    return map;
+  }, [cases]);
 
   const folders = useMemo(() => {
     const map = new Map<string, { folderPath: string; matterTitle: string; count: number }>();
@@ -84,19 +94,32 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
 
   const filteredDocs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return documents.filter((d) => {
+    const list = documents.filter((d) => {
       if (selectedFolder !== 'ALL' && d.folderPath !== selectedFolder) return false;
       if (formatFilter !== 'ALL' && d.format !== formatFilter) return false;
-      if (
-        q &&
-        !d.fileName.toLowerCase().includes(q) &&
-        !d.matterTitle.toLowerCase().includes(q)
-      ) {
-        return false;
+      if (q) {
+        const linkedCase = caseById.get(d.matterId);
+        const caseNo = (linkedCase?.caseNumber || '').toLowerCase();
+        const matchesFile = d.fileName.toLowerCase().includes(q);
+        const matchesTitle = d.matterTitle.toLowerCase().includes(q);
+        const matchesCaseNo = caseNo.includes(q);
+        if (!matchesFile && !matchesTitle && !matchesCaseNo) return false;
       }
       return true;
     });
-  }, [documents, selectedFolder, formatFilter, searchQuery]);
+
+    const sorted = [...list];
+    if (sortBy === 'newest') {
+      sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    } else if (sortBy === 'oldest') {
+      sorted.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+    } else if (sortBy === 'name') {
+      sorted.sort((a, b) => a.fileName.localeCompare(b.fileName));
+    } else if (sortBy === 'format') {
+      sorted.sort((a, b) => a.format.localeCompare(b.format) || a.fileName.localeCompare(b.fileName));
+    }
+    return sorted;
+  }, [documents, selectedFolder, formatFilter, sortBy, searchQuery, caseById]);
 
   const handleDownload = async (doc: GeneratedDocument) => {
     const bytes = base64ToUint8Array(doc.binaryBase64);
@@ -259,14 +282,26 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search files or matters..."
-            className="px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg w-56 bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+            placeholder="Search file, matter, or case no..."
+            className="px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg w-full sm:w-60 bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
           />
+
+          <select
+            aria-label="Sort documents"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'newest' | 'oldest' | 'name' | 'format')}
+            className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+          >
+            <option value="newest">Sort: Newest First</option>
+            <option value="oldest">Sort: Oldest First</option>
+            <option value="name">Sort: File Name (A–Z)</option>
+            <option value="format">Sort: Format</option>
+          </select>
 
           <div className="flex items-center p-1 bg-slate-100 dark:bg-[#0D1119] border border-transparent dark:border-[#1E2533] rounded-lg">
             {(['ALL', 'DOCX', 'ODT', 'PDF'] as const).map((fmt) => (
@@ -345,13 +380,36 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
             </div>
 
             {filteredDocs.length === 0 ? (
-              <div className="p-6 text-sm text-slate-500 dark:text-slate-400">
-                No documents match the current folder or format filter. Export a draft below or from Drafting Studio.
-              </div>
+              <EmptyState
+                compact
+                icon={FolderOpen}
+                title={documents.length === 0 ? 'No exported documents yet' : 'No matching documents'}
+                description={
+                  documents.length === 0
+                    ? 'Export a draft below or from Drafting Studio to store it in your matter-wise vault.'
+                    : 'No exported court documents match the current folder, format, or search query.'
+                }
+                action={
+                  (selectedFolder !== 'ALL' || formatFilter !== 'ALL' || searchQuery.trim()) && (
+                    <ChamberButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedFolder('ALL');
+                        setFormatFilter('ALL');
+                        setSearchQuery('');
+                      }}
+                    >
+                      Reset Filters
+                    </ChamberButton>
+                  )
+                }
+              />
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-[#161B26]">
                 {filteredDocs.map((doc) => {
                   const isProtected = Boolean(doc.isProtectedExisting || doc.canEdit === false);
+                  const linkedMatter = caseById.get(doc.matterId);
                   return (
                   <div
                     key={doc.id}
@@ -364,19 +422,27 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
                           {doc.fileName}
                         </span>
                         {isRemoteNonAdmin && isProtected && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 inline-flex items-center gap-1 shrink-0">
-                            <Lock className="w-2.5 h-2.5" />
+                          <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 inline-flex items-center gap-1 shrink-0">
+                            <Lock className="w-3 h-3" />
                             Existing · Read-Only
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 pl-6">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 pl-6 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                        {linkedMatter?.caseNumber && (
+                          <>
+                            <span className="font-mono-tabular text-slate-700 dark:text-slate-300">
+                              {linkedMatter.caseNumber}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                          </>
+                        )}
                         <span>{doc.format}</span>
-                        <span aria-hidden="true"> · </span>
+                        <span aria-hidden="true">·</span>
                         <span className="font-mono-tabular">
                           {(doc.fileSizeBytes / 1024).toFixed(1)} KB
                         </span>
-                        <span aria-hidden="true"> · </span>
+                        <span aria-hidden="true">·</span>
                         <span
                           className={
                             doc.approvalStatus === 'Advocate Approved'
@@ -386,12 +452,22 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
                         >
                           {doc.approvalStatus}
                         </span>
-                        <span aria-hidden="true"> · </span>
+                        <span aria-hidden="true">·</span>
                         <span className="font-mono-tabular break-all">{doc.folderPath}</span>
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 pl-6">
+                      {linkedMatter && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenCaseInStudio(doc.matterId, doc.draftId)}
+                          className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1 transition-colors"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          Open Matter
+                        </button>
+                      )}
                       {onCopyDocumentAsDraft && (
                         <button
                           type="button"
@@ -400,7 +476,7 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
                           className="px-2.5 py-1.5 text-xs font-semibold border border-[#B4882E]/60 dark:border-[#C59B43]/60 text-[#8A6114] dark:text-[#E6C885] bg-amber-50/70 dark:bg-[#C59B43]/10 rounded-lg hover:bg-amber-100/70 dark:hover:bg-[#C59B43]/20 flex items-center gap-1 transition-colors"
                         >
                           <CopyPlus className="w-3.5 h-3.5" />
-                          Create New Draft from Existing Document
+                          New Draft Copy
                         </button>
                       )}
                       <button
@@ -436,14 +512,17 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
                   Saved Matter Drafts ({drafts.length})
                 </h3>
               </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
                 {cases.length} total case files
               </span>
             </div>
             {drafts.length === 0 ? (
-              <div className="p-6 text-sm text-slate-500 dark:text-slate-400">
-                No saved drafts yet. Compile or edit a petition in Drafting Studio to save it here.
-              </div>
+              <EmptyState
+                compact
+                icon={ScrollText}
+                title="No saved drafts yet"
+                description="Compile or edit a petition in Drafting Studio to save it here."
+              />
             ) : (
             <div className="divide-y divide-slate-100 dark:divide-[#161B26]">
               {drafts.map((draft) => {
@@ -459,13 +538,13 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
                         {draft.matterTitle}
                       </span>
                       {!canEditThisDraft ? (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 inline-flex items-center gap-1 shrink-0">
-                          <Lock className="w-2.5 h-2.5" />
+                        <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 inline-flex items-center gap-1 shrink-0">
+                          <Lock className="w-3 h-3" />
                           Existing · Read-Only
                         </span>
                       ) : draft.origin === 'copied' ? (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 shrink-0">
-                          Editable Copy
+                        <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 shrink-0">
+                          · Editable Copy
                         </span>
                       ) : null}
                     </div>

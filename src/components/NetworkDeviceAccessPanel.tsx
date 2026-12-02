@@ -56,6 +56,7 @@ import {
   toggleAdminUserActive,
 } from '../services/centralVaultClient';
 import { loadOrSeedVault } from '../services/localVault';
+import { ConfirmDialog } from './ui/ChamberPrimitives';
 
 interface NetworkDeviceAccessPanelProps {
   sessionState: AuthSessionState;
@@ -113,6 +114,7 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
 
   // Tailscale URL config
   const [tailscaleUrlInput, setTailscaleUrlInput] = useState('');
+  const [confirmRevokeDevice, setConfirmRevokeDevice] = useState<RegisteredDevice | null>(null);
 
   const loadAllAdminData = useCallback(async () => {
     try {
@@ -376,20 +378,19 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
             </h2>
             {serverStatus && (
               <span
-                className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide ${
-                  serverStatus.running
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                    : 'bg-slate-700/60 text-slate-300 border border-slate-600'
+                className={`text-xs font-medium ${
+                  serverStatus.running ? 'text-emerald-300' : 'text-slate-300'
                 }`}
               >
+                ·{' '}
                 {serverStatus.running
                   ? `Hosting Active · 0.0.0.0:${serverStatus.port}`
                   : 'Standalone Local Mode'}
               </span>
             )}
             {pendingDevices.length > 0 && (
-              <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/40">
-                {pendingDevices.length} Pending Approval
+              <span className="text-xs font-semibold text-amber-300">
+                · {pendingDevices.length} Pending Approval
               </span>
             )}
           </div>
@@ -1029,19 +1030,19 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                             {dev.deviceName}
                           </span>
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            className={`text-[11px] font-semibold uppercase ${
                               dev.approvalStatus === 'approved'
-                                ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300'
+                                ? 'text-emerald-700 dark:text-emerald-400'
                                 : dev.approvalStatus === 'pending'
-                                  ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'
-                                  : 'bg-red-100 dark:bg-red-950/50 text-red-800 dark:text-red-300'
+                                  ? 'text-amber-700 dark:text-amber-400'
+                                  : 'text-red-700 dark:text-red-400'
                             }`}
                           >
-                            {dev.approvalStatus}
+                            · {dev.approvalStatus}
                           </span>
                           {dev.isLocalHost && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                              Windows Host
+                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              · Windows Host
                             </span>
                           )}
                         </div>
@@ -1083,7 +1084,7 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                           <button
                             type="button"
                             disabled={busy}
-                            onClick={() => void handleDeviceDecision(dev.id, 'revoke')}
+                            onClick={() => setConfirmRevokeDevice(dev)}
                             className="px-2.5 py-1 text-xs bg-red-700 hover:bg-red-800 text-white rounded-lg"
                           >
                             Revoke Access
@@ -1232,17 +1233,17 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                           {u.displayName}
                         </span>
                         <span className="font-mono-tabular text-slate-500">@{u.username}</span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 dark:bg-[#131926] text-slate-700 dark:text-slate-200">
-                          {u.role}
+                        <span className="text-[11px] font-semibold uppercase text-slate-600 dark:text-slate-300">
+                          · {u.role}
                         </span>
                         {!u.isActive && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">
-                            DEACTIVATED
+                          <span className="text-[11px] font-semibold text-red-700 dark:text-red-400">
+                            · DEACTIVATED
                           </span>
                         )}
                         {u.totpEnabled && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
-                            2FA Enabled
+                          <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                            · 2FA Enabled
                           </span>
                         )}
                       </div>
@@ -1524,13 +1525,13 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                        className={`text-[11px] font-semibold uppercase ${
                           entry.outcome === 'denied'
-                            ? 'bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300'
-                            : 'bg-slate-100 dark:bg-[#131926] text-slate-700 dark:text-slate-300'
+                            ? 'text-red-700 dark:text-red-400'
+                            : 'text-slate-500 dark:text-slate-400'
                         }`}
                       >
-                        {entry.category}
+                        {entry.category} ·
                       </span>
                       <span className="font-semibold text-[#0A1628] dark:text-slate-100 truncate">
                         {entry.action}
@@ -1551,6 +1552,25 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(confirmRevokeDevice)}
+        title="Revoke Registered Device?"
+        description={
+          confirmRevokeDevice
+            ? `Revoking "${confirmRevokeDevice.deviceName}" (${confirmRevokeDevice.ipAddress}) will permanently block this device from connecting and immediately terminate any active login sessions.`
+            : ''
+        }
+        confirmLabel="Revoke Device"
+        tone="danger"
+        busy={busy}
+        onCancel={() => setConfirmRevokeDevice(null)}
+        onConfirm={() => {
+          const dev = confirmRevokeDevice;
+          setConfirmRevokeDevice(null);
+          if (dev) void handleDeviceDecision(dev.id, 'revoke');
+        }}
+      />
     </section>
   );
 };

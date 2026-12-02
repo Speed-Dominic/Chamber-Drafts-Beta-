@@ -34,6 +34,7 @@ import {
   Underline,
   X,
 } from 'lucide-react';
+import { ConfirmDialog } from './ui/ChamberPrimitives';
 import {
   AnnexureItem,
   CaseMatter,
@@ -373,6 +374,32 @@ function formatInchesToMmLabel(inches: number): string {
   return `${Math.round(inches * 25.4)}mm`;
 }
 
+function computeStudioSignature(m: CaseMatter, parts: DraftPartOutput[]): string {
+  return JSON.stringify({
+    id: m.id,
+    title: m.title,
+    mode: m.draftingMode || 'new_case',
+    proc: m.proceedingTypeId,
+    court: m.court,
+    caseNo: m.caseNumber,
+    crime: m.policeStationCrimeNo,
+    regime: m.statutoryRegime,
+    provisions: m.statutoryProvisions,
+    facts: m.facts,
+    grounds: m.grounds,
+    interim: m.interimRelief || '',
+    prayer: m.prayer,
+    brief: m.briefOfCase || '',
+    includeBrief: Boolean(m.includeBriefOfCase),
+    includeChron: Boolean(m.includeChronology),
+    chronLen: (m.chronologyEvents || []).length,
+    pet: m.applicantDetails,
+    resp: m.respondentDetails,
+    anx: (m.annexures || []).map((a) => `${a.label}:${a.description}:${a.attachmentFileName || ''}`),
+    parts: parts.map((p) => `${p.id}:${p.enabled}:${p.startOnNewPage}:${p.htmlContent.length}:${p.htmlContent.slice(0, 120)}:${p.htmlContent.slice(-80)}`),
+  });
+}
+
 export const DraftingStudio: React.FC<DraftingStudioProps> = ({
   cases,
   drafts,
@@ -479,6 +506,17 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
     effectivePlan?: TemplateClonePlan | null;
     docLabel: string;
   } | null>(null);
+  const [savedSignature, setSavedSignature] = useState<string>(() =>
+    computeStudioSignature(matter, draftParts)
+  );
+  const [lastSavedTimeLabel, setLastSavedTimeLabel] = useState<string | null>(null);
+  const [pendingMatterSwitchId, setPendingMatterSwitchId] = useState<string | null>(null);
+
+  const currentSignature = useMemo(
+    () => computeStudioSignature(matter, draftParts),
+    [matter, draftParts]
+  );
+  const hasUnsavedChanges = currentSignature !== savedSignature;
 
   const activePart = draftParts.find((p) => p.id === activePartId) || draftParts[0];
   const currentMode: StudioDraftingMode = matter.draftingMode || 'new_case';
@@ -528,6 +566,9 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
         setFormattingProfile(
           targetDraft.formattingProfile || tpl?.pageSetup || DEFAULT_PAGE_SETUP
         );
+        if (targetMatter) {
+          setSavedSignature(computeStudioSignature(hydrateStructuredMatter(targetMatter), nextParts));
+        }
         setStudioNotice(null);
         return;
       }
@@ -555,6 +596,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
         setFormattingProfile(
           matchDraft?.formattingProfile || tpl?.pageSetup || DEFAULT_PAGE_SETUP
         );
+        setSavedSignature(computeStudioSignature(hydrated, nextParts));
         setStudioNotice(null);
       }
     } else if (initialProceedingId) {
@@ -571,6 +613,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
       setDraftParts(nextParts);
       setActivePartId(nextParts.find((p) => p.enabled)?.id || nextParts[0]?.id || 'part-index');
       setFormattingProfile(DEFAULT_PAGE_SETUP);
+      setSavedSignature(computeStudioSignature(fresh, nextParts));
       setWorkspaceView(initialQuickOptions?.openSubTab || 'studio');
       setStudioNotice(null);
     }
@@ -802,7 +845,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
     );
   };
 
-  const handleSelectExistingMatter = (matterId: string) => {
+  const executeSelectMatter = (matterId: string) => {
     if (matterId === '__NEW__') {
       const fresh = buildBlankMatter(proceedings, matter.proceedingTypeId);
       setMatter(fresh);
@@ -814,6 +857,8 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
       setDraftParts(blankParts);
       setActivePartId(blankParts[0].id);
       setFormattingProfile(DEFAULT_PAGE_SETUP);
+      setSavedSignature(computeStudioSignature(fresh, blankParts));
+      setLastSavedTimeLabel(null);
       setStudioNotice(null);
       return;
     }
@@ -838,8 +883,19 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
       setFormattingProfile(
         foundDraft?.formattingProfile || tpl?.pageSetup || DEFAULT_PAGE_SETUP
       );
+      setSavedSignature(computeStudioSignature(hydrated, nextParts));
+      setLastSavedTimeLabel(null);
       setStudioNotice(null);
     }
+  };
+
+  const handleSelectExistingMatter = (matterId: string) => {
+    if (matterId === matter.id) return;
+    if (hasUnsavedChanges) {
+      setPendingMatterSwitchId(matterId);
+      return;
+    }
+    executeSelectMatter(matterId);
   };
 
   const handleSwitchDraftingMode = (nextMode: StudioDraftingMode) => {
@@ -1194,6 +1250,10 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
       };
       setMatter(updatedMatter);
       await onSaveCase(updatedMatter);
+      setSavedSignature(computeStudioSignature(updatedMatter, draftParts));
+      setLastSavedTimeLabel(
+        new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+      );
       await onLogAudit('Saved Matter Particulars', 'Case', `Saved case record: ${updatedMatter.title}`);
       setStudioNotice({
         type: 'success',
@@ -1507,6 +1567,10 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
       }
 
       await onSaveDraft(newDraft);
+      setSavedSignature(computeStudioSignature(updatedMatter, paginated.resolvedParts));
+      setLastSavedTimeLabel(
+        new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+      );
       await onLogAudit(
         'Compiled Standardized High Court Compilation (Offline)',
         'Draft',
@@ -1895,6 +1959,10 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
       setPaginationManifest(paginated.paginationManifest);
       setActiveDraft(nextDraft);
       await onSaveDraft(nextDraft);
+      setSavedSignature(computeStudioSignature(updatedMatter, paginated.resolvedParts));
+      setLastSavedTimeLabel(
+        new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+      );
       await onLogAudit(
         'Saved Edited Compilation',
         'Draft',
@@ -2416,11 +2484,11 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Studio Top Bar: Matter Selector & Rules */}
+      {/* Studio Top Bar: Matter Selector, Honest Save State & Rules */}
       <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors">
         <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
-            Active Matter Record:
+            Active Matter:
           </label>
           <select
             value={cases.some((c) => c.id === matter.id) ? matter.id : '__NEW__'}
@@ -2434,9 +2502,32 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
               </option>
             ))}
           </select>
+          <span
+            className={`text-xs font-medium tabular-nums whitespace-nowrap ${
+              isRepaginating || isGeneratingAI || isExporting
+                ? 'text-[#9A7020] dark:text-[#D4AE5D]'
+                : hasUnsavedChanges
+                  ? 'text-amber-700 dark:text-amber-400'
+                  : lastSavedTimeLabel
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : 'text-slate-500 dark:text-slate-400'
+            }`}
+          >
+            {isRepaginating || isGeneratingAI
+              ? 'Working...'
+              : isExporting
+                ? 'Exporting...'
+                : hasUnsavedChanges
+                  ? 'Unsaved edits'
+                  : lastSavedTimeLabel
+                    ? `Saved · ${lastSavedTimeLabel}`
+                    : activeDraft
+                      ? `Saved · v${activeDraft.version}`
+                      : 'New draft'}
+          </span>
           {matter.isSample && (
             <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300 whitespace-nowrap">
-              Sample Test Matter
+              · Sample Matter
             </span>
           )}
         </div>
@@ -2448,7 +2539,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
             className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1.5 whitespace-nowrap transition-colors"
           >
             <Shield className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#D4AE5D]" />
-            13 AI Drafting Rules
+            13 Rules
           </button>
           <button
             type="button"
@@ -2578,18 +2669,45 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Rough Facts &amp; Grounds Lab</span>
-              <span
-                className={`text-[10px] font-mono-tabular px-1.5 py-0.2 rounded ${
-                  workspaceView === 'rough'
-                    ? 'bg-white/20 dark:bg-black/20 text-white dark:text-black'
-                    : 'bg-slate-200 dark:bg-[#131926] text-slate-700 dark:text-slate-300'
-                }`}
-              >
-                {(matter.roughFacts || []).length}F / {(matter.roughGrounds || []).length}G
+              <span className="text-[11px] font-mono-tabular opacity-80">
+                · {(matter.roughFacts || []).length}F / {(matter.roughGrounds || []).length}G
               </span>
             </button>
           </div>
         </div>
+
+        {/* Section Quick-Jump Outline Strip (Studio mode) */}
+        {workspaceView === 'studio' && (
+          <div className="pt-2.5 border-t border-slate-100 dark:border-[#1B2230] flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Jump to:
+            </span>
+            {[
+              { id: 'studio-sec-court', label: '1. Court & Format' },
+              ...(currentMode !== 'standalone_affidavit' ||
+              matter.standaloneAffidavitConfig?.includeCourtHeading !== false
+                ? [{ id: 'studio-sec-parties', label: '2. Cause Title & Parties' }]
+                : []),
+              ...(currentMode === 'new_case'
+                ? [{ id: 'studio-sec-chronology', label: '3. Chronology' }]
+                : []),
+              { id: 'studio-sec-pleadings', label: '4. Pleadings & Prayer' },
+              { id: 'studio-sec-annexures', label: '5. Annexures' },
+              { id: 'studio-sec-preview', label: 'Live Compilation & Export' },
+            ].map((anchor) => (
+              <button
+                key={anchor.id}
+                type="button"
+                onClick={() =>
+                  document.getElementById(anchor.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+                className="text-slate-600 dark:text-slate-300 hover:text-[#0A1628] dark:hover:text-[#D4AE5D] hover:underline font-medium"
+              >
+                {anchor.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Optional Quick Import from Saved Pending Case when in I.A. or Standalone Affidavit mode */}
         {(currentMode === 'pending_application' || currentMode === 'standalone_affidavit') &&
@@ -2641,7 +2759,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
         {/* Left 6 Columns: Case Particulars, Multi-Party Builder, Optional Chronology, Content & Annexures */}
         <div className="xl:col-span-6 space-y-5">
           {/* Card 1: Jurisdiction, Proceeding & Master Format */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4 transition-colors">
+          <section id="studio-sec-court" className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4 transition-colors scroll-mt-4">
             <div className="border-b border-slate-100 dark:border-[#1E2533] pb-3 flex items-center justify-between">
               <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
                 {currentMode === 'pending_application'
@@ -3248,6 +3366,52 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
               </div>
             </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Next Hearing Date (Calendar)
+                </label>
+                <input
+                  type="date"
+                  value={matter.nextHearingDate || ''}
+                  onChange={(e) =>
+                    setMatter((prev) => ({ ...prev, nextHearingDate: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 text-sm font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Court Room / Bench No.
+                </label>
+                <input
+                  type="text"
+                  value={matter.courtRoomNo || ''}
+                  onChange={(e) =>
+                    setMatter((prev) => ({ ...prev, courtRoomNo: e.target.value }))
+                  }
+                  placeholder="e.g., Court No. 5 / DB-I"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Hearing Purpose / Stage
+                </label>
+                <input
+                  type="text"
+                  value={matter.nextHearingPurpose || ''}
+                  onChange={(e) =>
+                    setMatter((prev) => ({ ...prev, nextHearingPurpose: e.target.value }))
+                  }
+                  placeholder="e.g., Admission, Bail Hearing, Final Arguments"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                />
+              </div>
+            </div>
+
             {selectedTemplateIsBinaryArchive && selectedTemplate && (
               <div className="p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 flex flex-wrap items-center justify-between gap-3">
                 <div className="text-xs text-emerald-950 dark:text-emerald-200">
@@ -3331,7 +3495,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
           {/* Card 2: Multi-Party Builder (Hidden in Standalone Affidavit mode when Court Heading is disabled) */}
           {(currentMode !== 'standalone_affidavit' ||
             matter.standaloneAffidavitConfig?.includeCourtHeading !== false) && (
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4 transition-colors">
+          <section id="studio-sec-parties" className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4 transition-colors scroll-mt-4">
             <div className="border-b border-slate-100 dark:border-[#1E2533] pb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
@@ -3691,7 +3855,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
 
           {/* Card 3: Optional Chronology of Events (Only for New Case / Petition mode) */}
           {currentMode === 'new_case' && (
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3 transition-colors">
+          <section id="studio-sec-chronology" className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3 transition-colors scroll-mt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
@@ -3809,13 +3973,13 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     Brief of the Case (Optional Summary)
                   </h2>
                   <span
-                    className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded border ${
+                    className={`text-xs font-medium ${
                       matter.includeBriefOfCase
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-300'
-                        : 'bg-slate-50 dark:bg-[#0B0E14] border-slate-200 dark:border-[#1E2533] text-slate-600 dark:text-slate-400'
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
-                    {matter.includeBriefOfCase ? 'Opted In — Included in Final Draft' : 'Opted Out — Excluded Unless Checked'}
+                    · {matter.includeBriefOfCase ? 'Included in Final Draft' : 'Excluded unless checked'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -3866,7 +4030,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
           )}
 
           {/* Card 4: Separate Facts, Grounds, Interim Relief, Prayer & Annexures OR Standalone Affidavit Editor */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4 transition-colors">
+          <section id="studio-sec-pleadings" className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4 transition-colors scroll-mt-4">
             <div className="border-b border-slate-100 dark:border-[#1E2533] pb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
                 {currentMode === 'standalone_affidavit'
@@ -4058,7 +4222,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
             </div>
 
             {/* Annexures & Actual PDF/Image Attachments */}
-            <div className="pt-3 border-t border-slate-100 dark:border-[#1E2533] space-y-3">
+            <div id="studio-sec-annexures" className="pt-3 border-t border-slate-100 dark:border-[#1E2533] space-y-3 scroll-mt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <label className="text-xs font-semibold text-[#0A1628] dark:text-slate-200">
@@ -4288,12 +4452,12 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
         </div>
 
         {/* Right 6 Columns: 5-Component Compilation Editor, Dynamic Index & Export */}
-        <div className="xl:col-span-6 space-y-5 xl:sticky xl:top-6">
+        <div id="studio-sec-preview" className="xl:col-span-6 space-y-5 xl:sticky xl:top-6 scroll-mt-4">
           <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden transition-colors">
             {/* Editor Header */}
             <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-[#0B0E14]">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <FileText className="w-4 h-4 text-[#0A1628] dark:text-[#D4AE5D]" />
                   <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
                     {activeDraft?.clonedArchiveBase64
@@ -4301,8 +4465,8 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       : 'High Court Case-File Compilation'}
                   </h2>
                   {activeDraft?.clonedArchiveBase64 && (
-                    <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-300">
-                      Exact {(activeDraft.clonedArchiveFormat || 'docx').toUpperCase()} Duplicate
+                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                      · Exact {(activeDraft.clonedArchiveFormat || 'docx').toUpperCase()} Duplicate
                     </span>
                   )}
                 </div>
@@ -5355,6 +5519,21 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingMatterSwitchId)}
+        title="Discard unsaved changes?"
+        description="You have unsaved edits in the current case or draft. Switching matters now will discard those unsaved changes unless you save first."
+        confirmLabel="Switch Matter"
+        cancelLabel="Stay Here"
+        tone="warning"
+        onConfirm={() => {
+          const targetId = pendingMatterSwitchId;
+          setPendingMatterSwitchId(null);
+          if (targetId) executeSelectMatter(targetId);
+        }}
+        onCancel={() => setPendingMatterSwitchId(null)}
+      />
     </div>
   );
 };

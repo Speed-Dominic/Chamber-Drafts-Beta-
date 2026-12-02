@@ -2,12 +2,16 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
+  Maximize2,
   Plus,
   Upload,
 } from 'lucide-react';
 import { KnowledgeItemType, KnowledgeNote, ProceedingCategory } from '../types/legal';
+import { ChamberButton, EmptyState, ModalShell } from './ui/ChamberPrimitives';
 
 interface KnowledgeBaseViewProps {
   knowledge: KnowledgeNote[];
@@ -42,6 +46,18 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
   const [typeFilter, setTypeFilter] = useState<'ALL' | KnowledgeItemType>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [readingNote, setReadingNote] = useState<KnowledgeNote | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopyContent = async (note: KnowledgeNote) => {
+    try {
+      await navigator.clipboard.writeText(`${note.title}\nSource: ${note.sourceReference}\n\n${note.content}`);
+      setCopiedId(note.id);
+      setTimeout(() => setCopiedId((prev) => (prev === note.id ? null : prev)), 2000);
+    } catch {
+      // Clipboard blocked in non-HTTPS contexts; ignore silently
+    }
+  };
 
   // Add note state — defaults to 'Unverified Source' per policy!
   const [title, setTitle] = useState('');
@@ -383,67 +399,226 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
       )}
 
       {/* Notes Grid */}
-      <div className="space-y-4">
-        {filteredNotes.map((note) => (
-          <article
-            key={note.id}
-            className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-[#B4882E] dark:text-[#C59B43] shrink-0" />
-                  <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">{note.title}</h3>
-                </div>
-                <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  <span>{note.type}</span>
-                  <span aria-hidden="true"> · </span>
-                  <span>{note.subject}</span>
-                  <span aria-hidden="true"> · </span>
-                  <span>{note.proceedingTypeName}</span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleToggleVerification(note)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border flex items-center gap-1.5 transition-colors ${
-                    note.verificationStatus === 'Advocate Verified'
-                      ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-400'
-                      : 'bg-amber-50 dark:bg-amber-950/35 border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-400'
-                  }`}
+      {filteredNotes.length === 0 ? (
+        <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl">
+          <EmptyState
+            icon={BookOpen}
+            title={knowledge.length === 0 ? 'Knowledge base is empty' : 'No matching legal notes'}
+            description={
+              knowledge.length === 0
+                ? 'Add a judgment summary, statutory proposition, or import an Obsidian .md note to build your chamber reference vault.'
+                : 'No entries match your selected category or search query.'
+            }
+            action={
+              typeFilter !== 'ALL' || searchQuery.trim() ? (
+                <ChamberButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setTypeFilter('ALL');
+                    setSearchQuery('');
+                  }}
                 >
-                  {note.verificationStatus === 'Advocate Verified' ? (
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  ) : (
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                  )}
-                  {note.verificationStatus}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExportObsidianMarkdown(note)}
-                  title="Export as Obsidian Markdown (.md)"
-                  className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1 transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  .md
-                </button>
+                  Clear Filters
+                </ChamberButton>
+              ) : (
+                <ChamberButton variant="primary" size="sm" onClick={() => setShowAddForm(true)}>
+                  Add Legal Note
+                </ChamberButton>
+              )
+            }
+          />
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filteredNotes.map((note) => {
+            const isLong = note.content.length > 260 || note.content.split('\n').length > 4;
+            return (
+              <article
+                key={note.id}
+                className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-[#B4882E] dark:text-[#C59B43] shrink-0" />
+                      <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
+                        {note.title}
+                      </h3>
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      <span>{note.type}</span>
+                      <span aria-hidden="true"> · </span>
+                      <span>{note.subject}</span>
+                      <span aria-hidden="true"> · </span>
+                      <span>{note.proceedingTypeName}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleVerification(note)}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border flex items-center gap-1.5 transition-colors ${
+                        note.verificationStatus === 'Advocate Verified'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-400'
+                          : 'bg-amber-50 dark:bg-amber-950/35 border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-400'
+                      }`}
+                    >
+                      {note.verificationStatus === 'Advocate Verified' ? (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      ) : (
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                      )}
+                      {note.verificationStatus}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyContent(note)}
+                      title="Copy text to clipboard"
+                      className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1 transition-colors"
+                    >
+                      {copiedId === note.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          Copy
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExportObsidianMarkdown(note)}
+                      title="Export as Obsidian Markdown (.md)"
+                      className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1 transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      .md
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap line-clamp-4">
+                  {note.content}
+                </p>
+
+                <div className="pt-2 border-t border-slate-100 dark:border-[#161B26] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span>Source: {note.sourceReference}</span>
+                    {isLong && (
+                      <button
+                        type="button"
+                        onClick={() => setReadingNote(note)}
+                        className="font-semibold text-[#0A1628] dark:text-[#C59B43] hover:underline inline-flex items-center gap-1"
+                      >
+                        <Maximize2 className="w-3 h-3" />
+                        Read Full Entry
+                      </button>
+                    )}
+                  </div>
+                  <span className="font-mono-tabular">{note.obsidianTags.join(' ')}</span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Full Entry Reader Modal */}
+      <ModalShell
+        open={Boolean(readingNote)}
+        onClose={() => setReadingNote(null)}
+        title={readingNote?.title || ''}
+        subtitle={
+          readingNote
+            ? `${readingNote.type} · ${readingNote.subject} · ${readingNote.proceedingTypeName}`
+            : undefined
+        }
+        maxWidthClass="max-w-2xl"
+        footer={
+          readingNote && (
+            <>
+              <ChamberButton
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleCopyContent(readingNote)}
+              >
+                {copiedId === readingNote.id ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    Copy Content
+                  </>
+                )}
+              </ChamberButton>
+              <ChamberButton
+                variant="secondary"
+                size="sm"
+                onClick={() => handleExportObsidianMarkdown(readingNote)}
+              >
+                <Download className="w-3.5 h-3.5" />
+                Export .md
+              </ChamberButton>
+              <ChamberButton
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  void handleToggleVerification(readingNote);
+                  setReadingNote((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          verificationStatus:
+                            prev.verificationStatus === 'Advocate Verified'
+                              ? 'Unverified Source'
+                              : 'Advocate Verified',
+                        }
+                      : null
+                  );
+                }}
+              >
+                {readingNote.verificationStatus === 'Advocate Verified'
+                  ? 'Mark Unverified'
+                  : 'Mark Advocate Verified'}
+              </ChamberButton>
+            </>
+          )
+        }
+      >
+        {readingNote && (
+          <div className="space-y-4">
+            <div className="text-xs text-slate-600 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-1 pb-3 border-b border-slate-100 dark:border-[#1B2230]">
+              <span
+                className={
+                  readingNote.verificationStatus === 'Advocate Verified'
+                    ? 'font-semibold text-emerald-700 dark:text-emerald-400'
+                    : 'font-semibold text-amber-700 dark:text-amber-400'
+                }
+              >
+                {readingNote.verificationStatus}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>Source: {readingNote.sourceReference}</span>
+            </div>
+            <div className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">
+              {readingNote.content}
+            </div>
+            {readingNote.obsidianTags.length > 0 && (
+              <div className="pt-3 border-t border-slate-100 dark:border-[#1B2230] text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
+                {readingNote.obsidianTags.join('  ')}
               </div>
-            </div>
-
-            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
-              {note.content}
-            </p>
-
-            <div className="pt-2 border-t border-slate-100 dark:border-[#161B26] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span>Source: {note.sourceReference}</span>
-              <span className="font-mono-tabular">{note.obsidianTags.join(' ')}</span>
-            </div>
-          </article>
-        ))}
-      </div>
+            )}
+          </div>
+        )}
+      </ModalShell>
     </div>
   );
 };

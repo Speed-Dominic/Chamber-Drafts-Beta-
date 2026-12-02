@@ -1,13 +1,18 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
   Download,
   FileCode2,
   FileText,
   FolderOpen,
+  IndianRupee,
   Plus,
   Scale,
   ScrollText,
+  Search,
 } from 'lucide-react';
 import {
   CaseMatter,
@@ -15,12 +20,26 @@ import {
   GeneratedDocument,
   LegalDraft,
   MasterTemplate,
+  MentionMemoRecord,
   NavSection,
   ProceedingCategory,
   StudioDraftingMode,
 } from '../types/legal';
 import { MADHYA_PRADESH_COURTS } from '../data/seedData';
 import { base64ToUint8Array, triggerDownloadBytes } from '../services/documentEngine';
+import {
+  ChamberButton,
+  EmptyState,
+  SectionHeader,
+  SurfaceCard,
+} from './ui/ChamberPrimitives';
+import {
+  buildCalendarEvents,
+  CALENDAR_CATEGORIES,
+  formatDateKeyDisplay,
+  getTodayDateKey,
+} from '../utils/caseCalendar';
+import type { SearchFilterCategory } from './UniversalSearchModal';
 
 interface DashboardViewProps {
   cases: CaseMatter[];
@@ -28,6 +47,10 @@ interface DashboardViewProps {
   templates: MasterTemplate[];
   documents: GeneratedDocument[];
   proceedings: ProceedingCategory[];
+  mentionMemos?: MentionMemoRecord[];
+  advocateName?: string;
+  chamberLocation?: string;
+  onOpenSearch?: (category?: SearchFilterCategory) => void;
   onStartProceedingDraft: (
     proceedingTypeId: string,
     quickOptions?: {
@@ -43,13 +66,23 @@ interface DashboardViewProps {
   onPreviewDocument: (doc: GeneratedDocument) => void;
 }
 
-const SHORTCUT_IDS = [
-  { id: 'proc-regular-bail', label: 'New Regular Bail Application', code: 'Sec. 483 BNSS / 439 CrPC' },
-  { id: 'proc-anticipatory-bail', label: 'New Anticipatory Bail Application', code: 'Sec. 482 BNSS / 438 CrPC' },
-  { id: 'proc-writ-226', label: 'New Writ Petition', code: 'Article 226 Constitution' },
-  { id: 'proc-criminal-revision', label: 'New Criminal Revision', code: 'Sec. 438 BNSS / 397 CrPC' },
-  { id: 'proc-528-bnss', label: 'New Quashing Petition', code: 'Section 528 BNSS' },
-];
+function getTimeGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function formatChamberDate(iso?: string): string {
+  if (!iso) return '—';
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso;
+  return parsed.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   cases,
@@ -57,6 +90,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   templates,
   documents,
   proceedings,
+  mentionMemos = [],
+  advocateName = 'Advocate',
+  chamberLocation = 'Madhya Pradesh High Court & Subordinate Courts',
+  onOpenSearch,
   onStartProceedingDraft,
   onOpenCaseInStudio,
   onNavigate,
@@ -71,9 +108,63 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [quickLanguage, setQuickLanguage] = useState<DraftLanguage>('English');
   const [quickTitle, setQuickTitle] = useState<string>('');
 
-  const activeMatters = cases.filter((c) => c.status === 'Active' || c.status === 'Pending Filing');
-  const highCourtMattersCount = cases.filter((c) => c.court.includes('High Court')).length;
-  const approvedDraftsCount = drafts.filter((d) => d.approvalStatus === 'Advocate Approved').length;
+  const todayFormatted = useMemo(
+    () =>
+      new Date().toLocaleDateString('en-IN', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }),
+    []
+  );
+
+  const activeMatters = useMemo(
+    () => cases.filter((c) => c.status === 'Active' || c.status === 'Pending Filing'),
+    [cases]
+  );
+
+  const pendingFilingMatters = useMemo(
+    () => cases.filter((c) => c.status === 'Pending Filing'),
+    [cases]
+  );
+
+  const highCourtMattersCount = useMemo(
+    () => cases.filter((c) => c.court.includes('High Court')).length,
+    [cases]
+  );
+
+  const approvedDraftsCount = useMemo(
+    () => drafts.filter((d) => d.approvalStatus === 'Advocate Approved').length,
+    [drafts]
+  );
+
+  const pendingReviewDrafts = useMemo(
+    () =>
+      [...drafts]
+        .filter((d) => d.approvalStatus !== 'Advocate Approved')
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    [drafts]
+  );
+
+  const recentDrafts = useMemo(
+    () => [...drafts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5),
+    [drafts]
+  );
+
+  const recentDocuments = useMemo(
+    () => [...documents].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4),
+    [documents]
+  );
+
+  const todayKey = useMemo(() => getTodayDateKey(), []);
+  const upcomingHearings = useMemo(
+    () =>
+      buildCalendarEvents({ cases, mentionMemos })
+        .filter((ev) => ev.dateKey >= todayKey)
+        .slice(0, 5),
+    [cases, mentionMemos, todayKey]
+  );
 
   const handleQuickLaunch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,41 +185,221 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   return (
-    <div className="space-y-8">
-      {/* Prominent Drafting Shortcuts */}
-      <section aria-labelledby="shortcuts-heading">
-        <div className="flex items-center justify-between mb-3">
-          <h2 id="shortcuts-heading" className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
-            Urgent Filing Shortcuts
+    <div className="space-y-6">
+      {/* Compact Welcome Header */}
+      <SurfaceCard padding="md" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] tabular-nums">
+            {todayFormatted}
+          </div>
+          <h2 className="text-lg sm:text-xl font-semibold text-[#0A1628] dark:text-slate-100 mt-0.5 truncate">
+            {getTimeGreeting()}, {advocateName}
           </h2>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            Madhya Pradesh High Court &amp; Subordinate Jurisdictions
-          </span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {SHORTCUT_IDS.map((sc) => (
-            <button
-              key={sc.id}
-              type="button"
-              onClick={() => onStartProceedingDraft(sc.id)}
-              className="group bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] hover:border-[#B4882E] dark:hover:border-[#C59B43] dark:hover:bg-[#0D1119] rounded-xl p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#B4882E]"
-            >
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <Plus className="w-4 h-4 text-[#B4882E] dark:text-[#C59B43] shrink-0" />
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-[#0A1628] dark:group-hover:text-[#C59B43] transition-colors shrink-0" />
-              </div>
-              <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 leading-snug">
-                {sc.label}
-              </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono-tabular truncate">
-                {sc.code}
-              </div>
-            </button>
-          ))}
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+            Your chamber workspace · {chamberLocation}
+          </p>
         </div>
 
-        {/* Pending Case Applications, Standalone Affidavits & Rough Discussion Pad */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <ChamberButton
+            variant="secondary"
+            onClick={() => onNavigate('calendar')}
+          >
+            <CalendarDays className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+            <span>Case Calendar</span>
+          </ChamberButton>
+          <ChamberButton
+            variant="primary"
+            onClick={() => onStartProceedingDraft('proc-regular-bail')}
+          >
+            <Plus className="w-4 h-4" />
+            <span>Create New Draft</span>
+          </ChamberButton>
+        </div>
+      </SurfaceCard>
+
+      {/* Key Operational Metrics (4 Columns, Real Data Only) */}
+      <section aria-label="Chamber Metrics" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <SurfaceCard padding="sm" className="chamber-card-interactive flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Active Matters
+            </span>
+            <Scale className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+          </div>
+          <div className="mt-2.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl sm:text-3xl font-semibold text-[#0A1628] dark:text-slate-100 font-mono-tabular">
+              {activeMatters.length}
+            </span>
+            <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              {cases.length} total
+            </span>
+          </div>
+          <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-[#151B26] text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            {highCourtMattersCount} High Court matters
+          </div>
+        </SurfaceCard>
+
+        <SurfaceCard padding="sm" className="chamber-card-interactive flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Pending Review
+            </span>
+            <Clock className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+          </div>
+          <div className="mt-2.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl sm:text-3xl font-semibold text-[#0A1628] dark:text-slate-100 font-mono-tabular">
+              {pendingReviewDrafts.length}
+            </span>
+            <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium tabular-nums">
+              {approvedDraftsCount} approved
+            </span>
+          </div>
+          <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-[#151B26] text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            {drafts.length} saved drafts in vault
+          </div>
+        </SurfaceCard>
+
+        <SurfaceCard padding="sm" className="chamber-card-interactive flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Pending Filing
+            </span>
+            <ScrollText className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+          </div>
+          <div className="mt-2.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl sm:text-3xl font-semibold text-[#0A1628] dark:text-slate-100 font-mono-tabular">
+              {pendingFilingMatters.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('studio')}
+              className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline"
+            >
+              Open Studio
+            </button>
+          </div>
+          <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-[#151B26] text-[11px] text-slate-500 dark:text-slate-400">
+            Matters awaiting final filing
+          </div>
+        </SurfaceCard>
+
+        <SurfaceCard padding="sm" className="chamber-card-interactive flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              Chamber Repository
+            </span>
+            <FolderOpen className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+          </div>
+          <div className="mt-2.5 flex items-baseline justify-between gap-2">
+            <span className="text-2xl sm:text-3xl font-semibold text-[#0A1628] dark:text-slate-100 font-mono-tabular">
+              {documents.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('documents')}
+              className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline"
+            >
+              Documents
+            </button>
+          </div>
+          <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-[#151B26] text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            {templates.length} master court templates
+          </div>
+        </SurfaceCard>
+      </section>
+
+      {/* 4 Practical Quick Actions + Quiet Special Modes Row */}
+      <section aria-label="Quick Actions" className="space-y-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <button
+            type="button"
+            onClick={() => onStartProceedingDraft('proc-regular-bail')}
+            className="chamber-card-interactive group bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1B2230] hover:border-[#C59B43] rounded-xl p-4 text-left flex items-center justify-between gap-3 min-h-[68px]"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-[#0A1628] dark:bg-[#132644] text-[#D4AE5D] flex items-center justify-center shrink-0">
+                <Plus className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                  New Draft
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  Bail, Writ, Revision or Civil
+                </div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#0A1628] dark:group-hover:text-[#D4AE5D] group-hover:translate-x-0.5 transition-all shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => (onOpenSearch ? onOpenSearch('matters') : onNavigate('studio'))}
+            className="chamber-card-interactive group bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1B2230] hover:border-[#C59B43] rounded-xl p-4 text-left flex items-center justify-between gap-3 min-h-[68px]"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-[#0D1119] border border-slate-200 dark:border-[#232B3A] text-[#0A1628] dark:text-[#D4AE5D] flex items-center justify-center shrink-0">
+                <Search className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                  Find Matter
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  Search cases, drafts &amp; clients
+                </div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#0A1628] dark:group-hover:text-[#D4AE5D] group-hover:translate-x-0.5 transition-all shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('calendar')}
+            className="chamber-card-interactive group bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1B2230] hover:border-[#C59B43] rounded-xl p-4 text-left flex items-center justify-between gap-3 min-h-[68px]"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-[#0D1119] border border-slate-200 dark:border-[#232B3A] text-[#0A1628] dark:text-[#D4AE5D] flex items-center justify-center shrink-0">
+                <CalendarDays className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                  Case Calendar
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  High Court &amp; trial court dates
+                </div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#0A1628] dark:group-hover:text-[#D4AE5D] group-hover:translate-x-0.5 transition-all shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('billing')}
+            className="chamber-card-interactive group bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1B2230] hover:border-[#C59B43] rounded-xl p-4 text-left flex items-center justify-between gap-3 min-h-[68px]"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-[#0D1119] border border-slate-200 dark:border-[#232B3A] text-[#0A1628] dark:text-[#D4AE5D] flex items-center justify-center shrink-0">
+                <IndianRupee className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                  Record Payment
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  Fee bills, receipts &amp; ledgers
+                </div>
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-[#0A1628] dark:group-hover:text-[#D4AE5D] group-hover:translate-x-0.5 transition-all shrink-0" />
+          </button>
+        </div>
+
+        {/* Quiet Special Modes Bar */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-1 text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-medium text-slate-600 dark:text-slate-300">Special Workflows:</span>
           <button
             type="button"
             onClick={() =>
@@ -137,19 +408,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 title: 'Additional I.A. in Pending Case',
               })
             }
-            className="group bg-[#0A1628]/[0.03] dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] hover:border-[#0A1628] dark:hover:border-[#C59B43] rounded-xl px-4 py-3 text-left transition-colors flex items-center justify-between gap-3"
+            className="hover:text-[#0A1628] dark:hover:text-[#D4AE5D] hover:underline"
           >
-            <div>
-              <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
-                Additional Application (I.A.) in Pending Case
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Urgent Hearing, Stay, Amendment, Addl. Documents, Sec. 430 BNSS
-              </div>
-            </div>
-            <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-[#0A1628] dark:group-hover:text-[#C59B43] shrink-0" />
+            Additional I.A.
           </button>
-
+          <span aria-hidden="true">·</span>
           <button
             type="button"
             onClick={() =>
@@ -158,19 +421,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 title: 'Standalone Affidavit',
               })
             }
-            className="group bg-[#0A1628]/[0.03] dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] hover:border-[#0A1628] dark:hover:border-[#C59B43] rounded-xl px-4 py-3 text-left transition-colors flex items-center justify-between gap-3"
+            className="hover:text-[#0A1628] dark:hover:text-[#D4AE5D] hover:underline"
           >
-            <div>
-              <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
-                Standalone Affidavit
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Counter / Rejoinder / Compliance / Custom Deponent Oath Format
-              </div>
-            </div>
-            <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-[#0A1628] dark:group-hover:text-[#C59B43] shrink-0" />
+            Standalone Affidavit
           </button>
-
+          <span aria-hidden="true">·</span>
           <button
             type="button"
             onClick={() =>
@@ -179,134 +434,281 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 openSubTab: 'rough',
               })
             }
-            className="group bg-[#B4882E]/[0.06] dark:bg-[#C59B43]/10 border border-[#B4882E]/30 dark:border-[#C59B43]/35 hover:border-[#B4882E] dark:hover:border-[#C59B43] rounded-xl px-4 py-3 text-left transition-colors flex items-center justify-between gap-3"
+            className="hover:text-[#0A1628] dark:hover:text-[#D4AE5D] hover:underline"
           >
-            <div>
-              <div className="text-xs font-semibold text-[#0A1628] dark:text-[#E5C272]">
-                Rough Facts &amp; Grounds Discussion Pad
-              </div>
-              <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
-                Jot rough points, arrange &amp; reiterate in diplomatic language via AI
-              </div>
-            </div>
-            <ArrowRight className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#C59B43] group-hover:text-[#0A1628] dark:group-hover:text-[#E5C272] shrink-0" />
+            Rough Discussion Pad
+          </button>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            onClick={() => onNavigate('district_courts')}
+            className="hover:text-[#0A1628] dark:hover:text-[#D4AE5D] hover:underline"
+          >
+            District Court Hindi
+          </button>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            onClick={() => onNavigate('petty')}
+            className="hover:text-[#0A1628] dark:hover:text-[#D4AE5D] hover:underline"
+          >
+            Petty Matters
+          </button>
+          <span aria-hidden="true">·</span>
+          <button
+            type="button"
+            onClick={() => onNavigate('mention_memo')}
+            className="hover:text-[#0A1628] dark:hover:text-[#D4AE5D] hover:underline"
+          >
+            Mention Memo
           </button>
         </div>
       </section>
 
-      {/* Sections 1 & 2 Summary Row: Total Cases, Active Matters, Master Templates, Document Centre */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* 1. Total Cases */}
-        <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Cases</div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-semibold text-[#0A1628] dark:text-slate-100 font-mono-tabular">
-              {cases.length}
-            </span>
-            <span className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-              {highCourtMattersCount} High Court
-            </span>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-[#161B26] text-xs text-slate-500 dark:text-slate-400">
-            Stored locally in Chamber Vault
-          </div>
-        </div>
-
-        {/* 2. Active Matters */}
-        <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Active Matters</div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-semibold text-[#0A1628] dark:text-slate-100 font-mono-tabular">
-              {activeMatters.length}
-            </span>
-            <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium tabular-nums">
-              {approvedDraftsCount} Approved Drafts
-            </span>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-[#161B26] text-xs text-slate-500 dark:text-slate-400">
-            Active &amp; pending court filings
-          </div>
-        </div>
-
-        {/* 6. Template Library Summary */}
-        <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Template Library</div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-semibold text-[#0A1628] dark:text-slate-100 font-mono-tabular">
-              {templates.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => onNavigate('templates')}
-              className="text-xs font-medium text-[#9A7020] dark:text-[#C59B43] hover:underline whitespace-nowrap shrink-0"
-            >
-              Manage Templates
-            </button>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-[#161B26] text-xs text-slate-500 dark:text-slate-400">
-            Approved .docx court master formats
-          </div>
-        </div>
-
-        {/* 7. Document Centre Summary */}
-        <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Document Centre</div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-semibold text-[#0A1628] dark:text-slate-100 font-mono-tabular">
-              {documents.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => onNavigate('documents')}
-              className="text-xs font-medium text-[#9A7020] dark:text-[#C59B43] hover:underline whitespace-nowrap shrink-0"
-            >
-              Open Folders
-            </button>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-[#161B26] text-xs text-slate-500 dark:text-slate-400">
-            Matter-wise DOCX &amp; PDF exports
-          </div>
-        </div>
-      </section>
-
-      {/* Main Split: Active Matters + Quick Drafting */}
+      {/* Primary Two-Column Operational Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Active Matters & Recent Drafts (8 cols) */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* Active Matters List */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <Scale className="w-4 h-4 text-[#0A1628] dark:text-[#C59B43]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">Active Matters</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('studio')}
-                className="text-xs font-medium text-[#9A7020] dark:text-[#C59B43] hover:underline whitespace-nowrap shrink-0"
-              >
-                Open Drafting Studio
-              </button>
+        {/* Left Column (7 cols): Upcoming Hearings + Attention + Active Matters + Recent Drafts */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Upcoming Hearings & Cause List Preview */}
+          <SurfaceCard padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1B2230]">
+              <SectionHeader
+                title="Upcoming Hearings & Cause List"
+                subtitle="Color-coded schedule across High Court, District Courts & Mention Memos"
+                action={
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('calendar')}
+                    className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline"
+                  >
+                    Open Calendar
+                  </button>
+                }
+              />
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-[#161B26]">
-              {activeMatters.length === 0 ? (
-                <div className="p-6 text-sm text-slate-500 dark:text-slate-400">
-                  No active matters yet. Launch a shortcut above to create your first case record.
-                </div>
-              ) : (
-                activeMatters.map((matter) => (
+
+            {upcomingHearings.length === 0 ? (
+              <EmptyState
+                compact
+                icon={CalendarDays}
+                title="No upcoming hearings scheduled"
+                description="Assign next hearing dates to your cases to track High Court and subordinate court listings."
+                action={
+                  <ChamberButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onNavigate('calendar')}
+                  >
+                    Schedule in Calendar
+                  </ChamberButton>
+                }
+              />
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-[#151B26]">
+                {upcomingHearings.map((ev) => {
+                  const meta = CALENDAR_CATEGORIES[ev.category];
+                  return (
+                    <div
+                      key={ev.id}
+                      className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#0C1018] transition-colors"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <span
+                          className={`w-1 self-stretch rounded-full shrink-0 ${meta.barClass}`}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-x-2 text-[11px]">
+                            <span className={`font-semibold uppercase tracking-wide ${meta.textClass}`}>
+                              {meta.shortLabel}
+                            </span>
+                            <span aria-hidden="true" className="text-slate-400">·</span>
+                            <span className="font-mono-tabular font-semibold text-[#0A1628] dark:text-[#D4AE5D]">
+                              {ev.dateKey === todayKey ? 'Today' : formatDateKeyDisplay(ev.dateKey)}
+                            </span>
+                            {ev.caseNumber && (
+                              <>
+                                <span aria-hidden="true" className="text-slate-400">·</span>
+                                <span className="font-mono-tabular text-slate-600 dark:text-slate-300">
+                                  {ev.caseNumber}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                          <div className="text-[13px] font-semibold text-[#0A1628] dark:text-slate-100 truncate mt-0.5">
+                            {ev.title}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                            {ev.subtitle} · {ev.courtName}
+                          </div>
+                        </div>
+                      </div>
+
+                      <ChamberButton
+                        variant="secondary"
+                        size="sm"
+                        onClick={() =>
+                          ev.matterId
+                            ? onOpenCaseInStudio(ev.matterId)
+                            : onNavigate('calendar')
+                        }
+                      >
+                        {ev.matterId ? 'Open Matter' : 'View'}
+                      </ChamberButton>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </SurfaceCard>
+
+          {/* Matters & Drafts Needing Attention */}
+          <SurfaceCard padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1B2230]">
+              <SectionHeader
+                title="Attention & Pending Review"
+                subtitle="Unapproved drafts and matters marked Pending Filing"
+                action={
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('studio')}
+                    className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline"
+                  >
+                    Open Studio
+                  </button>
+                }
+              />
+            </div>
+
+            {pendingReviewDrafts.length === 0 && pendingFilingMatters.length === 0 ? (
+              <EmptyState
+                compact
+                icon={CheckCircle2}
+                title="All current drafts reviewed"
+                description="No unapproved working drafts or pending-filing matters are waiting right now."
+              />
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-[#151B26]">
+                {pendingFilingMatters.slice(0, 3).map((matter) => (
                   <div
-                    key={matter.id}
-                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#0D1119] transition-colors"
+                    key={`pending-${matter.id}`}
+                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#0C1018] transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                      <div className="text-[13px] font-semibold text-[#0A1628] dark:text-slate-100 truncate">
                         {matter.title}
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2">
+                        <span className="text-amber-700 dark:text-amber-400 font-medium">
+                          Pending Filing
+                        </span>
+                        <span aria-hidden="true">·</span>
                         <span>{matter.proceedingName}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono-tabular">{matter.caseNumber || 'Unnumbered'}</span>
+                      </div>
+                    </div>
+                    <ChamberButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onOpenCaseInStudio(matter.id)}
+                    >
+                      Open Matter
+                    </ChamberButton>
+                  </div>
+                ))}
+
+                {pendingReviewDrafts.slice(0, 4).map((draft) => (
+                  <div
+                    key={`review-${draft.id}`}
+                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#0C1018] transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[13px] font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                        {draft.matterTitle}
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2">
+                        <span
+                          className={
+                            draft.approvalStatus === 'AI Assisted (Unapproved)'
+                              ? 'text-amber-700 dark:text-amber-400 font-medium'
+                              : 'text-slate-600 dark:text-slate-300 font-medium'
+                          }
+                        >
+                          {draft.approvalStatus}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{draft.proceedingName}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">Updated {formatChamberDate(draft.updatedAt)}</span>
+                      </div>
+                    </div>
+                    <ChamberButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onOpenCaseInStudio(draft.matterId, draft.id)}
+                    >
+                      Resume Draft
+                    </ChamberButton>
+                  </div>
+                ))}
+              </div>
+            )}
+          </SurfaceCard>
+
+          {/* Active Matters List */}
+          <SurfaceCard padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1B2230]">
+              <SectionHeader
+                title="Active Chamber Matters"
+                subtitle={`${activeMatters.length} active or pending-filing records`}
+                action={
+                  onOpenSearch ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenSearch('matters')}
+                      className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline"
+                    >
+                      Search All
+                    </button>
+                  ) : undefined
+                }
+              />
+            </div>
+
+            {activeMatters.length === 0 ? (
+              <EmptyState
+                compact
+                icon={Scale}
+                title="No active matters yet"
+                description="Start a new petition from the Quick Launcher or Create New Draft button."
+                action={
+                  <ChamberButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => onStartProceedingDraft('proc-regular-bail')}
+                  >
+                    Create First Draft
+                  </ChamberButton>
+                }
+              />
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-[#151B26]">
+                {activeMatters.slice(0, 6).map((matter) => (
+                  <div
+                    key={matter.id}
+                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#0C1018] transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                        {matter.title}
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                        <span>{matter.proceedingName}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono-tabular">
+                          {matter.caseNumber || 'Unnumbered'}
+                        </span>
                         <span aria-hidden="true">·</span>
                         <span>{matter.court}</span>
                         <span aria-hidden="true">·</span>
@@ -314,61 +716,70 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </div>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-xs font-medium text-slate-600 dark:text-slate-400">{matter.status}</span>
-                      <button
-                        type="button"
+                      <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                        {matter.status}
+                      </span>
+                      <ChamberButton
+                        variant="primary"
+                        size="sm"
                         onClick={() => onOpenCaseInStudio(matter.id)}
-                        className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#132644] dark:hover:bg-[#D4AE5D] transition-colors whitespace-nowrap shrink-0"
                       >
                         Draft / Edit
-                      </button>
+                      </ChamberButton>
                     </div>
                   </div>
-                ))
-              )}
-            </div>
-          </section>
-
-          {/* 3. Recent Drafts */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <ScrollText className="w-4 h-4 text-[#0A1628] dark:text-[#C59B43]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">Recent Drafts</h2>
+                ))}
               </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                {drafts.length} saved locally
-              </span>
+            )}
+          </SurfaceCard>
+
+          {/* Recent Drafts Table */}
+          <SurfaceCard padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1B2230]">
+              <SectionHeader
+                title="Recent Drafts"
+                subtitle={`${drafts.length} saved in chamber database`}
+              />
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-[#1E2533] text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-[#0B0E14]">
-                    <th className="py-2.5 px-5">Matter &amp; Proceeding</th>
-                    <th className="py-2.5 px-4">Language / Source</th>
-                    <th className="py-2.5 px-4">Approval State</th>
-                    <th className="py-2.5 px-5 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#161B26] text-sm">
-                  {drafts.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="py-6 px-5 text-xs text-slate-500 dark:text-slate-400">
-                        No saved drafts yet. Start a matter from the shortcuts above or open Drafting Studio.
-                      </td>
+
+            {recentDrafts.length === 0 ? (
+              <EmptyState
+                compact
+                icon={ScrollText}
+                title="No saved drafts yet"
+                description="Drafts saved in High Court Studio will appear here for quick continuation."
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-[#1B2230] text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-[#0B0E14]">
+                      <th className="py-2.5 px-5">Matter &amp; Proceeding</th>
+                      <th className="py-2.5 px-4">Language</th>
+                      <th className="py-2.5 px-4">Status</th>
+                      <th className="py-2.5 px-5 text-right">Action</th>
                     </tr>
-                  ) : (
-                    drafts.slice(0, 6).map((draft) => (
-                      <tr key={draft.id} className="hover:bg-slate-50/70 dark:hover:bg-[#0D1119] transition-colors">
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-[#151B26] text-sm">
+                    {recentDrafts.map((draft) => (
+                      <tr
+                        key={draft.id}
+                        className="hover:bg-slate-50/70 dark:hover:bg-[#0C1018] transition-colors"
+                      >
                         <td className="py-3 px-5">
-                          <div className="font-medium text-[#0A1628] dark:text-slate-100">{draft.matterTitle}</div>
+                          <div className="text-[13px] font-medium text-[#0A1628] dark:text-slate-100">
+                            {draft.matterTitle}
+                          </div>
                           <div className="text-xs text-slate-500 dark:text-slate-400">
-                            {draft.proceedingName} · v<span className="font-mono-tabular">{draft.version}</span>
+                            {draft.proceedingName} · v
+                            <span className="font-mono-tabular">{draft.version}</span>
                           </div>
                         </td>
                         <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-300">
                           <div>{draft.language}</div>
-                          <div className="text-slate-400 dark:text-slate-500">{draft.generationSource}</div>
+                          <div className="text-slate-400 dark:text-slate-500">
+                            {draft.generationSource}
+                          </div>
                         </td>
                         <td className="py-3 px-4 text-xs">
                           <span
@@ -387,28 +798,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenCaseInStudio(draft.matterId, draft.id)}
-                            className="text-xs font-medium text-[#0A1628] dark:text-[#C59B43] hover:text-[#9A7020] dark:hover:text-[#E5C272] underline-offset-2 hover:underline whitespace-nowrap"
+                            className="text-xs font-medium text-[#0A1628] dark:text-[#D4AE5D] hover:underline whitespace-nowrap"
                           >
                             Open Draft
                           </button>
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </SurfaceCard>
         </div>
 
-        {/* Right Column (4 cols): 5. Quick Drafting + 4. Recently Accessed Documents + Template Library */}
-        <div className="lg:col-span-4 space-y-6">
-          {/* 5. Quick Drafting */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
-            <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">Quick Drafting</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Start a structured petition in English or Hindi using chamber formats.
-            </p>
+        {/* Right Column (5 cols): Quick Petition Launcher + Recent Documents + Templates Snapshot */}
+        <div className="lg:col-span-5 space-y-6">
+          <SurfaceCard padding="md">
+            <SectionHeader
+              title="Quick Petition Launcher"
+              subtitle="Start a structured pleading in English or Hindi"
+            />
             <form onSubmit={handleQuickLaunch} className="mt-4 space-y-3.5">
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -483,44 +893,49 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
               </div>
 
-              <button
-                type="submit"
-                className="w-full py-2.5 px-4 bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] text-white dark:text-black text-sm font-semibold rounded-lg transition-colors"
-              >
+              <ChamberButton type="submit" variant="gold" className="w-full">
                 Launch Drafting Studio
-              </button>
+              </ChamberButton>
             </form>
-          </section>
+          </SurfaceCard>
 
-          {/* 4. Recently Accessed Documents */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FolderOpen className="w-4 h-4 text-[#0A1628] dark:text-[#C59B43]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">Recently Accessed Documents</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('documents')}
-                className="text-xs font-medium text-[#9A7020] dark:text-[#C59B43] hover:underline whitespace-nowrap shrink-0"
-              >
-                View All
-              </button>
+          {/* Recent Generated Documents */}
+          <SurfaceCard padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1B2230]">
+              <SectionHeader
+                title="Recent Documents"
+                subtitle="Exported DOCX and PDF filings"
+                action={
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('documents')}
+                    className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline"
+                  >
+                    View All
+                  </button>
+                }
+              />
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-[#161B26]">
-              {documents.length === 0 ? (
-                <div className="p-5 text-xs text-slate-500 dark:text-slate-400">
-                  Generated DOCX and PDF files will appear here.
-                </div>
-              ) : (
-                documents.slice(0, 4).map((doc) => (
-                  <div key={doc.id} className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#0D1119] transition-colors">
+            {recentDocuments.length === 0 ? (
+              <EmptyState
+                compact
+                icon={FolderOpen}
+                title="No exported documents"
+                description="Exported DOCX, ODT, and PDF pleadings will appear here."
+              />
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-[#151B26]">
+                {recentDocuments.map((doc) => (
+                  <div
+                    key={doc.id}
+                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#0C1018] transition-colors"
+                  >
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100 truncate">
                         {doc.fileName}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        {doc.format} · {doc.approvalStatus} · {doc.folderPath}
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 tabular-nums">
+                        {doc.format} · {doc.approvalStatus} · {formatChamberDate(doc.createdAt)}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -528,7 +943,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         type="button"
                         onClick={() => onPreviewDocument(doc)}
                         title="Preview Document"
-                        className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-[#C59B43] border border-slate-200 dark:border-[#232B3A] rounded-lg"
+                        aria-label={`Preview ${doc.fileName}`}
+                        className="p-2 text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-[#D4AE5D] border border-slate-200 dark:border-[#232B3A] rounded-lg"
                       >
                         <FileText className="w-3.5 h-3.5" />
                       </button>
@@ -536,49 +952,57 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         type="button"
                         onClick={() => handleDownloadDoc(doc)}
                         title="Download File"
-                        className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-[#C59B43] border border-slate-200 dark:border-[#232B3A] rounded-lg"
+                        aria-label={`Download ${doc.fileName}`}
+                        className="p-2 text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-[#D4AE5D] border border-slate-200 dark:border-[#232B3A] rounded-lg"
                       >
                         <Download className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                ))
-              )}
-            </div>
-          </section>
-
-          {/* 6. Master Template Library Snapshot */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileCode2 className="w-4 h-4 text-[#0A1628] dark:text-[#C59B43]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">Approved Templates</h2>
+                ))}
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('templates')}
-                className="text-xs font-medium text-[#9A7020] dark:text-[#C59B43] hover:underline whitespace-nowrap shrink-0"
-              >
-                Open Builder
-              </button>
+            )}
+          </SurfaceCard>
+
+          {/* Master Templates Snapshot */}
+          <SurfaceCard padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1B2230]">
+              <SectionHeader
+                title="Master Templates"
+                subtitle={`${templates.length} approved chamber formats`}
+                action={
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('templates')}
+                    className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline"
+                  >
+                    Manage
+                  </button>
+                }
+              />
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-[#161B26]">
-              {templates.length === 0 ? (
-                <div className="p-5 text-xs text-slate-500 dark:text-slate-400">
-                  No custom formats saved yet. Open Template Builder to define your multi-part court layout.
-                </div>
-              ) : (
-                templates.slice(0, 3).map((tpl) => (
+            {templates.length === 0 ? (
+              <EmptyState
+                compact
+                icon={FileCode2}
+                title="No custom templates"
+                description="Upload .docx/.odt masters or configure section builders."
+              />
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-[#151B26]">
+                {templates.slice(0, 3).map((tpl) => (
                   <div key={tpl.id} className="px-5 py-3">
-                    <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">{tpl.name}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                      {tpl.name}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                       {tpl.language} · {tpl.parts?.length || 3} parts · {tpl.formattingMeta.margins}
                     </div>
                   </div>
-                ))
-              )}
-            </div>
-          </section>
+                ))}
+              </div>
+            )}
+          </SurfaceCard>
         </div>
       </div>
     </div>

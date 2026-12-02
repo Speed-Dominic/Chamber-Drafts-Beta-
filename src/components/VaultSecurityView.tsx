@@ -33,6 +33,9 @@ import {
   setupOwnTotp,
   verifyOwnTotp,
 } from '../services/centralVaultClient';
+import { ConfirmDialog, StatusNotice } from './ui/ChamberPrimitives';
+
+type VaultSubTab = 'profile_lock' | 'network' | 'ai' | 'backup_audit';
 
 interface VaultSecurityViewProps {
   vaultState: VaultState;
@@ -94,6 +97,11 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
   const [totpSecretData, setTotpSecretData] = useState<{ secret: string; otpauthUri: string } | null>(null);
   const [totpVerifyCode, setTotpVerifyCode] = useState('');
   const [totpDisablePwd, setTotpDisablePwd] = useState('');
+
+  const [activeSubTab, setActiveSubTab] = useState<VaultSubTab>('profile_lock');
+  const [confirmDisableLock, setConfirmDisableLock] = useState(false);
+  const [pendingRestoreVault, setPendingRestoreVault] = useState<VaultState | null>(null);
+  const [isRestoring, setIsRestoring] = useState(false);
 
   const isAmoled = settings.theme === 'amoled';
 
@@ -276,9 +284,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
     try {
       const text = await file.text();
       const restored = await decryptVaultBackup(text, restorePassphrase);
-      await onRestoreVault(restored);
-      setRestorePassphrase('');
-      setNotice({ type: 'success', msg: 'Encrypted Chamber Vault restored successfully.' });
+      setPendingRestoreVault(restored);
     } catch {
       setNotice({
         type: 'error',
@@ -289,22 +295,65 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
     }
   };
 
+  const handleConfirmRestoreVault = async () => {
+    if (!pendingRestoreVault) return;
+    setIsRestoring(true);
+    try {
+      await onRestoreVault(pendingRestoreVault);
+      setRestorePassphrase('');
+      setPendingRestoreVault(null);
+      setNotice({ type: 'success', msg: 'Encrypted Chamber Vault restored successfully.' });
+    } catch {
+      setNotice({ type: 'error', msg: 'Unable to apply restored vault backup.' });
+    } finally {
+      setIsRestoring(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {notice && (
-        <div
-          className={`px-4 py-3 rounded-lg border text-sm ${
-            notice.type === 'success'
-              ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900/60 text-emerald-900 dark:text-emerald-200'
-              : 'bg-red-50 dark:bg-red-950/35 border-red-200 dark:border-red-900/60 text-red-900 dark:text-red-200'
-          }`}
+        <StatusNotice
+          tone={notice.type}
+          message={notice.msg}
+          onDismiss={() => setNotice(null)}
+        />
+      )}
+
+      {isAdmin && (
+        <nav
+          aria-label="Vault & Security Sections"
+          className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-2 flex flex-wrap gap-1.5"
         >
-          {notice.msg}
-        </div>
+          {[
+            { id: 'profile_lock' as const, label: 'Profile & Chamber Lock', icon: KeyRound },
+            { id: 'network' as const, label: 'Network & Devices', icon: Smartphone },
+            { id: 'ai' as const, label: 'AI & Confidentiality', icon: ShieldCheck },
+            { id: 'backup_audit' as const, label: 'Backup & Audit Log', icon: HardDrive },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeSubTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveSubTab(tab.id)}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0D1119]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
       )}
 
       {/* Account Session & Self-Service Password / 2FA (for authenticated multi-device users & admins) */}
-      {isAuthenticatedUser && currentUser && (
+      {isAuthenticatedUser && currentUser && (!isAdmin || activeSubTab === 'profile_lock') && (
         <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#1A202C] pb-3">
             <div>
@@ -424,7 +473,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
       )}
 
       {/* PART 3: NETWORK & DEVICE ACCESS SUBSECTION (Administrator Only) */}
-      {isAdmin && sessionState && onSessionRefresh && onVaultRefresh && (
+      {isAdmin && activeSubTab === 'network' && sessionState && onSessionRefresh && onVaultRefresh && (
         <NetworkDeviceAccessPanel
           sessionState={sessionState}
           onSessionRefresh={onSessionRefresh}
@@ -438,25 +487,25 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
         </section>
       )}
 
-      {isAdmin && (
+      {isAdmin && activeSubTab === 'profile_lock' && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left 6 Cols: Customization, AI Access, Profile & Chamber Lock */}
         <div className="lg:col-span-6 space-y-6">
-          {/* Display Theme & Server AI Setup */}
+          {/* Display Theme */}
           <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
                 <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
-                  Chamber Appearance &amp; AI Access
+                  Chamber Appearance
                 </h2>
               </div>
               <button
                 type="button"
-                onClick={() => onOpenCustomize('ai')}
+                onClick={() => onOpenCustomize('theme')}
                 className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline whitespace-nowrap"
               >
-                Open Full Setup
+                Open Customize
               </button>
             </div>
 
@@ -485,48 +534,6 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 <Moon className="w-3.5 h-3.5" />
                 AMOLED Obsidian
               </button>
-            </div>
-
-            <div className="pt-3 border-t border-slate-100 dark:border-[#1A202C] flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100 flex items-center gap-1.5">
-                  <Cpu className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#D4AE5D]" />
-                  <span>Gemini Cloud AI Status</span>
-                </div>
-                <div className="text-xs flex items-center gap-1.5">
-                  {aiServerStatus.aiConfigured ? (
-                    <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1 font-medium">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      {aiServerStatus.keySource === 'chamber_app'
-                        ? `Active via In-App Key (${maskApiKeyPreview(settings.customGeminiApiKey) || 'Saved'})`
-                        : 'Active via Server GEMINI_API_KEY'}
-                    </span>
-                  ) : (
-                    <span className="text-amber-700 dark:text-amber-400 flex items-center gap-1 font-medium">
-                      <AlertCircle className="w-3.5 h-3.5" />
-                      No API Key configured yet
-                    </span>
-                  )}
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCheckApi}
-                  disabled={isTestingApi}
-                  className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#111622] flex items-center gap-1.5 transition-colors"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isTestingApi ? 'animate-spin' : ''}`} />
-                  Test API
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenCustomize('ai')}
-                  className="px-3 py-1.5 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-colors"
-                >
-                  Configure API Key
-                </button>
-              </div>
             </div>
           </section>
 
@@ -580,6 +587,9 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
             </form>
           </section>
 
+        </div>
+
+        <div className="lg:col-span-6 space-y-6">
           {/* Private Login / Chamber Lock */}
           <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
@@ -628,7 +638,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 {settings.lockEnabled && (
                   <button
                     type="button"
-                    onClick={handleDisablePasscode}
+                    onClick={() => setConfirmDisableLock(true)}
                     className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#111622]"
                   >
                     Disable Lock
@@ -637,53 +647,118 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
               </div>
             </form>
           </section>
-
-          {/* Cloud AI Confidentiality Controls */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-[#1A202C] pb-3">
-              <ShieldCheck className="w-4 h-4 text-[#0A1628] dark:text-[#D4AE5D]" />
-              <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
-                Cloud AI Confidentiality &amp; Key Governance
-              </h2>
-            </div>
-
-            <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={settings.redactBeforeCloudAI}
-                onChange={() => handleTogglePrivacyFlag('redactBeforeCloudAI')}
-                className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
-              />
-              <span>
-                <strong className="text-[#0A1628] dark:text-slate-100 block">
-                  Default to PII Redaction Before Cloud AI Calls
-                </strong>
-                Automatically masks names, addresses, mobile numbers, IDs, and crime numbers locally before transmitting a brief to the server-side AI endpoint.
-              </span>
-            </label>
-
-            <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={settings.requireManualCloudConfirmation}
-                onChange={() => handleTogglePrivacyFlag('requireManualCloudConfirmation')}
-                className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
-              />
-              <span>
-                <strong className="text-[#0A1628] dark:text-slate-100 block">
-                  Require Manual Payload Inspection Prior to Cloud AI
-                </strong>
-                Prevents automatic background transmission; advocate reviews the exact outbound payload before clicking confirm.
-              </span>
-            </label>
-
-            <div className="p-3 bg-slate-50 dark:bg-[#0D1119] border border-slate-200 dark:border-[#1E2533] rounded-lg text-xs text-slate-600 dark:text-slate-400">
-              In-app Gemini API keys are kept locally inside your Chamber Vault and forwarded only through the app&apos;s own <span className="font-mono-tabular">/api/*</span> gateway (with optional <span className="font-mono-tabular">.env</span> <span className="font-mono-tabular">GEMINI_API_KEY</span> fallback when cleared).
-            </div>
-          </section>
         </div>
+      </div>
+      )}
 
-        {/* Right 6 Cols: Encrypted Backup, Local Storage & Audit History */}
+      {isAdmin && activeSubTab === 'ai' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-6 space-y-6">
+            <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
+                <div className="flex items-center gap-2">
+                  <Cpu className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+                  <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+                    Gemini Cloud AI Gateway Status
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onOpenCustomize('ai')}
+                  className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline whitespace-nowrap"
+                >
+                  Open Full Setup
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="text-xs flex items-center gap-1.5">
+                  {aiServerStatus.aiConfigured ? (
+                    <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1 font-medium">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {aiServerStatus.keySource === 'chamber_app'
+                        ? `Active via In-App Key (${maskApiKeyPreview(settings.customGeminiApiKey) || 'Saved'})`
+                        : 'Active via Server GEMINI_API_KEY'}
+                    </span>
+                  ) : (
+                    <span className="text-amber-700 dark:text-amber-400 flex items-center gap-1 font-medium">
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      No API Key configured yet
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCheckApi}
+                    disabled={isTestingApi}
+                    className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#111622] flex items-center gap-1.5 transition-colors"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isTestingApi ? 'animate-spin' : ''}`} />
+                    Test API
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onOpenCustomize('ai')}
+                    className="px-3 py-1.5 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-colors"
+                  >
+                    Configure API Key
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div className="lg:col-span-6 space-y-6">
+            {/* Cloud AI Confidentiality Controls */}
+            <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3">
+              <div className="flex items-center gap-2 border-b border-slate-100 dark:border-[#1A202C] pb-3">
+                <ShieldCheck className="w-4 h-4 text-[#0A1628] dark:text-[#D4AE5D]" />
+                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+                  Cloud AI Confidentiality &amp; Key Governance
+                </h2>
+              </div>
+
+              <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.redactBeforeCloudAI}
+                  onChange={() => handleTogglePrivacyFlag('redactBeforeCloudAI')}
+                  className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
+                />
+                <span>
+                  <strong className="text-[#0A1628] dark:text-slate-100 block">
+                    Default to PII Redaction Before Cloud AI Calls
+                  </strong>
+                  Automatically masks names, addresses, mobile numbers, IDs, and crime numbers locally before transmitting a brief to the server-side AI endpoint.
+                </span>
+              </label>
+
+              <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.requireManualCloudConfirmation}
+                  onChange={() => handleTogglePrivacyFlag('requireManualCloudConfirmation')}
+                  className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
+                />
+                <span>
+                  <strong className="text-[#0A1628] dark:text-slate-100 block">
+                    Require Manual Payload Inspection Prior to Cloud AI
+                  </strong>
+                  Prevents automatic background transmission; advocate reviews the exact outbound payload before clicking confirm.
+                </span>
+              </label>
+
+              <div className="p-3 bg-slate-50 dark:bg-[#0D1119] border border-slate-200 dark:border-[#1E2533] rounded-lg text-xs text-slate-600 dark:text-slate-400">
+                In-app Gemini API keys are kept locally inside your Chamber Vault and forwarded only through the app&apos;s own <span className="font-mono-tabular">/api/*</span> gateway (with optional <span className="font-mono-tabular">.env</span> <span className="font-mono-tabular">GEMINI_API_KEY</span> fallback when cleared).
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+
+      {isAdmin && activeSubTab === 'backup_audit' && (
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left 6 Cols: Encrypted Backup & Architecture */}
         <div className="lg:col-span-6 space-y-6">
           {/* Encrypted Backup */}
           <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
@@ -758,8 +833,10 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
               This interactive web chamber stores all cases, drafts, master `.docx` templates, generated DOCX/PDF files, and knowledge notes locally in your browser’s IndexedDB vault — enabling offline drafting, editing, and DOCX/PDF export without cloud databases. For native Windows desktop installation (`C:\ChamberDraft\`), the modular frontend connects identically to a local Python FastAPI + SQLite + `python-docx` + LibreOffice (headless PDF) + optional local LLM backend.
             </p>
           </section>
+        </div>
 
-          {/* Audit History */}
+        {/* Right 6 Cols: Audit History */}
+        <div className="lg:col-span-6 space-y-6">
           <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1A202C] flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -772,7 +849,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 {auditLog.length} events
               </span>
             </div>
-            <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-[#151B26]">
+            <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100 dark:divide-[#151B26]">
               {auditLog.map((entry) => (
                 <div key={entry.id} className="px-5 py-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
@@ -793,6 +870,34 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
         </div>
       </div>
       )}
+
+      <ConfirmDialog
+        open={confirmDisableLock}
+        title="Disable Chamber Passcode Lock?"
+        description="Removing the local vault passcode allows opening Chamber Draft directly on this device without entering a lock PIN."
+        confirmLabel="Disable Lock"
+        tone="warning"
+        onCancel={() => setConfirmDisableLock(false)}
+        onConfirm={() => {
+          setConfirmDisableLock(false);
+          void handleDisablePasscode();
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingRestoreVault)}
+        title="Restore Encrypted Vault Backup?"
+        description={
+          pendingRestoreVault
+            ? `Decryption succeeded (${pendingRestoreVault.cases?.length || 0} case(s), ${pendingRestoreVault.drafts?.length || 0} draft(s), ${pendingRestoreVault.documents?.length || 0} document(s)). Applying this backup will replace your active local chamber vault data.`
+            : ''
+        }
+        confirmLabel="Restore Backup"
+        tone="danger"
+        busy={isRestoring}
+        onCancel={() => setPendingRestoreVault(null)}
+        onConfirm={() => void handleConfirmRestoreVault()}
+      />
     </div>
   );
 };

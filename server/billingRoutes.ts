@@ -84,7 +84,11 @@ export function mountBillingRoutes(app: express.Express, deps: BillingRoutesDeps
   app.post('/api/billing/bills', requireAuth, (req, res) => {
     try {
       const actor = buildActor(req);
-      const bill = billingService.createBill(actor.userId, req.body || {}, actor);
+      const hasQuotationId =
+        typeof req.body?.quotationId === 'string' && req.body.quotationId.trim().length > 0;
+      const bill = hasQuotationId
+        ? billingService.createBill(actor.userId, req.body || {}, actor)
+        : billingService.createSimpleBill(actor.userId, req.body || {}, actor);
       res.status(201).json({ bill });
     } catch (err) {
       handleBillingError(res, err, 'Unable to create bill.');

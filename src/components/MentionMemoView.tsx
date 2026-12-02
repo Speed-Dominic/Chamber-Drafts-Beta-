@@ -55,6 +55,7 @@ import {
   URGENCY_PRESETS,
 } from '../services/mentionMemoEngine';
 import { MENTION_MEMO_FORMAT_STORE_ID } from '../services/localVault';
+import { ConfirmDialog, StatusNotice } from './ui/ChamberPrimitives';
 
 interface MentionMemoViewProps {
   cases: CaseMatter[];
@@ -140,6 +141,8 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
   } | null>(null);
 
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+  const [confirmDeleteRecordId, setConfirmDeleteRecordId] = useState<string | null>(null);
+  const [confirmRemoveFormat, setConfirmRemoveFormat] = useState(false);
 
   const standardPreviewHtml = useMemo(() => buildStandardMentionMemoHtml(values), [values]);
 
@@ -687,20 +690,11 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
       />
 
       {notice && (
-        <div
-          className={`flex items-start gap-2.5 px-4 py-3 rounded-xl border text-xs ${
-            notice.type === 'success'
-              ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/50 text-emerald-900 dark:text-emerald-200'
-              : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800/50 text-red-900 dark:text-red-200'
-          }`}
-        >
-          {notice.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
-          )}
-          <span>{notice.msg}</span>
-        </div>
+        <StatusNotice
+          tone={notice.type}
+          message={notice.msg}
+          onDismiss={() => setNotice(null)}
+        />
       )}
 
       {/* Constant Format Header Card */}
@@ -712,8 +706,8 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
                 Constant Mention Memo Format (Single-Page Across All Case Types)
               </h3>
-              <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-100 dark:bg-[#101622] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#232B3A]">
-                1 Page A4 Document
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                · 1 Page A4 Document
               </span>
             </div>
             {mentionMemoFormat ? (
@@ -777,7 +771,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
             {!isNonAdminRemote && mentionMemoFormat && (
               <button
                 type="button"
-                onClick={handleRemoveConstantFormat}
+                onClick={() => setConfirmRemoveFormat(true)}
                 title="Clear uploaded format"
                 className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-lg border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
               >
@@ -821,8 +815,8 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       className="grid grid-cols-1 md:grid-cols-12 gap-2 px-3 py-2 text-xs items-center bg-white dark:bg-[#090C12]"
                     >
                       <div className="md:col-span-5 min-w-0">
-                        <span className="inline-block text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#131A26] text-slate-600 dark:text-slate-400 mr-1.5">
-                          {m.kind === 'table_row' ? 'ROW' : 'TEXT'}
+                        <span className="text-[11px] font-mono uppercase text-slate-500 dark:text-slate-400 mr-2">
+                          {m.kind === 'table_row' ? 'ROW' : 'TEXT'} ·
                         </span>
                         <span className="text-slate-800 dark:text-slate-200 break-words">
                           {m.cells && m.cells.length > 0
@@ -1508,8 +1502,8 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               <span className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
                 Single-Page Output
               </span>
-              <span className="px-2 py-0.5 text-[11px] rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50">
-                {mentionMemoFormat
+              <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                · {mentionMemoFormat
                   ? `Exact ${mentionMemoFormat.archiveFormat.toUpperCase()} Format`
                   : 'Standard Single-Page A4'}
               </span>
@@ -1657,7 +1651,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   {(!isNonAdminRemote || rec.canDelete) && (
                     <button
                       type="button"
-                      onClick={() => void onDeleteMentionMemoRecord(rec.id)}
+                      onClick={() => setConfirmDeleteRecordId(rec.id)}
                       className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                       title="Delete saved record"
                     >
@@ -1670,6 +1664,33 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={confirmRemoveFormat}
+        title="Remove Constant Mention Memo Format?"
+        description="This clears the uploaded .docx/.odt format from your chamber vault and reverts Mention Memo output to the standard single-page layout."
+        confirmLabel="Remove Format"
+        tone="warning"
+        onCancel={() => setConfirmRemoveFormat(false)}
+        onConfirm={() => {
+          setConfirmRemoveFormat(false);
+          void handleRemoveConstantFormat();
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteRecordId)}
+        title="Delete Saved Mention Memo?"
+        description="This permanently removes the saved Mention Memo record from your local chamber history. Any exported copy in Document Centre will remain intact."
+        confirmLabel="Delete Record"
+        tone="danger"
+        onCancel={() => setConfirmDeleteRecordId(null)}
+        onConfirm={() => {
+          const targetId = confirmDeleteRecordId;
+          setConfirmDeleteRecordId(null);
+          if (targetId) void onDeleteMentionMemoRecord(targetId);
+        }}
+      />
     </div>
   );
 };

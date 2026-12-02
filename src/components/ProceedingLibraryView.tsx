@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { ChevronDown, ChevronRight, FolderPlus, Plus, Scale } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, FolderPlus, Plus, Scale } from 'lucide-react';
 import { ProceedingCategory, ProceedingTypeItem, StatutoryRegime } from '../types/legal';
 import { MADHYA_PRADESH_COURTS } from '../data/seedData';
+import { ChamberButton, EmptyState } from './ui/ChamberPrimitives';
 
 interface ProceedingLibraryViewProps {
   proceedings: ProceedingCategory[];
@@ -98,6 +99,37 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
 
   const q = searchQuery.trim().toLowerCase();
 
+  const visibleCategories = useMemo(() => {
+    return proceedings
+      .map((cat) => {
+        const filteredItems = q
+          ? cat.items.filter(
+              (i) =>
+                i.name.toLowerCase().includes(q) ||
+                i.code.toLowerCase().includes(q) ||
+                i.defaultProvisions.toLowerCase().includes(q)
+            )
+          : cat.items;
+        const matchesCat = !q || filteredItems.length > 0 || cat.name.toLowerCase().includes(q);
+        return matchesCat ? { cat, filteredItems } : null;
+      })
+      .filter((x): x is { cat: ProceedingCategory; filteredItems: ProceedingTypeItem[] } => Boolean(x));
+  }, [proceedings, q]);
+
+  const allExpanded =
+    visibleCategories.length > 0 && visibleCategories.every(({ cat }) => expandedIds[cat.id] ?? true);
+
+  const handleToggleAll = () => {
+    const nextState = !allExpanded;
+    setExpandedIds((prev) => {
+      const next = { ...prev };
+      for (const { cat } of visibleCategories) {
+        next[cat.id] = nextState;
+      }
+      return next;
+    });
+  };
+
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
@@ -111,14 +143,33 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Filter proceedings..."
-            className="px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg w-56 bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+            className="px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg w-full sm:w-56 bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
           />
+          {visibleCategories.length > 0 && (
+            <button
+              type="button"
+              onClick={handleToggleAll}
+              className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] rounded-lg flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            >
+              {allExpanded ? (
+                <>
+                  <ChevronsDownUp className="w-3.5 h-3.5" />
+                  Collapse All
+                </>
+              ) : (
+                <>
+                  <ChevronsUpDown className="w-3.5 h-3.5" />
+                  Expand All
+                </>
+              )}
+            </button>
+          )}
           {!readOnly && (
           <button
             type="button"
@@ -187,21 +238,24 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
       )}
 
       {/* Categories List */}
+      {visibleCategories.length === 0 ? (
+        <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl">
+          <EmptyState
+            icon={Scale}
+            title="No matching proceedings"
+            description="No proceeding categories or filing codes match your current search filter."
+            action={
+              q ? (
+                <ChamberButton variant="secondary" size="sm" onClick={() => setSearchQuery('')}>
+                  Clear Filter
+                </ChamberButton>
+              ) : undefined
+            }
+          />
+        </div>
+      ) : (
       <div className="space-y-4">
-        {proceedings.map((cat) => {
-          const filteredItems = q
-            ? cat.items.filter(
-                (i) =>
-                  i.name.toLowerCase().includes(q) ||
-                  i.code.toLowerCase().includes(q) ||
-                  i.defaultProvisions.toLowerCase().includes(q)
-              )
-            : cat.items;
-
-          if (q && filteredItems.length === 0 && !cat.name.toLowerCase().includes(q)) {
-            return null;
-          }
-
+        {visibleCategories.map(({ cat, filteredItems }) => {
           const isExpanded = expandedIds[cat.id] ?? true;
 
           return (
@@ -364,6 +418,7 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
           );
         })}
       </div>
+      )}
     </div>
   );
 };

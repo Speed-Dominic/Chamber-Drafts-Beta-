@@ -3,10 +3,19 @@ import { Download, Printer, Share2, X } from 'lucide-react';
 import {
   downloadBillingPdf,
   generateBillingDocumentPdf,
+  generateUpiQrDataUrl,
   getBillingDocFilename,
+  resolveEffectiveUpiHandle,
   type BillingPdfPayload,
 } from '../billingPdfGenerator';
-import { amountToIndianWords, formatINR, formatIsoDateDisplay } from '../utils';
+import type { BillingSettings } from '../types';
+import {
+  DEFAULT_BILLING_TERMS_CLAUSES,
+  amountToIndianWords,
+  formatDotDateDisplay,
+  formatINR,
+  formatPaymentMethodLabel,
+} from '../utils';
 
 interface BillingDocumentPreviewModalProps {
   payload: BillingPdfPayload;
@@ -20,6 +29,7 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
   const [pdfBytes, setPdfBytes] = useState<Uint8Array | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
+  const [autoQrUrl, setAutoQrUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -32,47 +42,87 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
           setPdfError(err instanceof Error ? err.message : 'Unable to build A4 PDF.');
         }
       });
+
+    if (payload.docType === 'BILL' && !payload.settings.upiQrDataUrl) {
+      const handle = resolveEffectiveUpiHandle(payload.settings);
+      const outstanding = Math.max(
+        0,
+        payload.bill.totalDueThisBill - payload.bill.amountPaidAgainstBill
+      );
+      if (handle) {
+        void generateUpiQrDataUrl({
+          upiId: handle,
+          payeeName: payload.settings.advocateName || payload.settings.officeName,
+          amount: outstanding > 0 ? outstanding : payload.bill.totalDueThisBill,
+          note: payload.bill.documentNumber,
+        }).then((url) => {
+          if (active) setAutoQrUrl(url);
+        });
+      }
+    } else {
+      setAutoQrUrl(null);
+    }
+
     return () => {
       active = false;
     };
   }, [payload]);
 
   const { client, billingCase, settings } = payload;
-  const hasCase = Boolean(billingCase?.caseNumber?.trim());
+  const hasCase = Boolean(
+    billingCase &&
+      (billingCase.caseTitle?.trim() ||
+        billingCase.caseNumber?.trim() ||
+        billingCase.courtName?.trim())
+  );
+  const isSinglePageReceipt = payload.docType === 'RECEIPT';
 
   const docMeta =
-    payload.docType === 'QUOTATION'
-      ? {
-          title: 'QUOTATION',
-          num: payload.quotation.documentNumber,
-          date: formatIsoDateDisplay(payload.quotation.issueDate),
-          words: amountToIndianWords(payload.quotation.feeBreakdown.total),
-        }
-      : payload.docType === 'BILL'
-        ? {
-            title: 'BILL (DEMAND)',
+    payload.docType === 'BILL'
+      ? (() => {
+          const out = Math.max(0, payload.bill.totalDueThisBill - payload.bill.amountPaidAgainstBill);
+          return {
+            subject: 'FEE BILL',
+            numLabel: 'Bill No.',
             num: payload.bill.documentNumber,
-            date: formatIsoDateDisplay(payload.bill.billDate),
-            words: amountToIndianWords(payload.bill.totalDueThisBill),
+            dotDate: formatDotDateDisplay(payload.bill.billDate),
+            intro: 'Kindly remit as below the fee bill for the following matter / legal services.',
+            words: amountToIndianWords(out > 0 ? out : payload.bill.totalDueThisBill),
+          };
+        })()
+      : payload.docType === 'RECEIPT'
+        ? {
+            subject: 'PAYMENT RECEIPT',
+            numLabel: 'Receipt No.',
+            num: payload.receipt.documentNumber,
+            dotDate: formatDotDateDisplay(payload.receipt.paymentDate),
+            intro: `With thanks, please find below the payment receipt issued against ${payload.receipt.referencedDocNumber}.`,
+            words: payload.receipt.amountInWords,
           }
-        : payload.docType === 'RECEIPT'
+        : payload.docType === 'QUOTATION'
           ? {
-              title: 'RECEIPT',
-              num: payload.receipt.documentNumber,
-              date: formatIsoDateDisplay(payload.receipt.paymentDate),
-              words: payload.receipt.amountInWords,
+              subject: 'FEE QUOTATION',
+              numLabel: 'Quotation No.',
+              num: payload.quotation.documentNumber,
+              dotDate: formatDotDateDisplay(payload.quotation.issueDate),
+              intro: 'Kindly find below the estimated fee particulars for the following matter.',
+              words: amountToIndianWords(payload.quotation.feeBreakdown.total),
             }
           : payload.docType === 'REFUND_VOUCHER'
             ? {
-                title: 'REFUND VOUCHER',
+                subject: 'REFUND VOUCHER',
+                numLabel: 'Voucher No.',
                 num: payload.refund.voucherNumber,
-                date: formatIsoDateDisplay(payload.refund.refundDate),
+                dotDate: formatDotDateDisplay(payload.refund.refundDate),
+                intro: `Pre-filing refund voucher issued against ${payload.quotation.documentNumber}.`,
                 words: payload.refund.amountInWords,
               }
             : {
-                title: 'CREDIT NOTE',
+                subject: 'CREDIT NOTE',
+                numLabel: 'Credit Note No.',
                 num: payload.creditNote.creditNoteNumber,
-                date: formatIsoDateDisplay(payload.creditNote.createdAt.slice(0, 10)),
+                dotDate: formatDotDateDisplay(payload.creditNote.createdAt.slice(0, 10)),
+                intro: `Credit adjustment issued against ${payload.creditNote.targetDocType} ${payload.creditNote.targetDocNumber}.`,
                 words: amountToIndianWords(payload.creditNote.amountAdjusted),
               };
 
@@ -125,17 +175,324 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
     ) {
       try {
         await navigator.share({
-          title: `${docMeta.title} ${docMeta.num}`,
-          text: `${settings.officeName} — ${docMeta.title} ${docMeta.num} for ${client.name}`,
+          title: `${docMeta.subject} ${docMeta.num}`,
+          text: `${settings.advocateName} — ${docMeta.subject} ${docMeta.num} for ${client.name}`,
           files: [file],
         });
         return;
       } catch {
-        // Fallback to download if share cancelled or unsupported
+        // Fallback to download
       }
     }
     downloadBillingPdf(fileName, bytes);
     setShareNote(`PDF downloaded as ${fileName} for sharing.`);
+  };
+
+  const upiHandle = resolveEffectiveUpiHandle(settings);
+  const qrSrc = settings.upiQrDataUrl || autoQrUrl;
+  const clauses =
+    settings.termsClauses && settings.termsClauses.length > 0
+      ? settings.termsClauses
+      : DEFAULT_BILLING_TERMS_CLAUSES;
+
+  const renderCaseDetails = () => {
+    if (!hasCase || !billingCase) return null;
+    const refLine = [billingCase.caseNumber?.trim(), billingCase.courtName?.trim()]
+      .filter(Boolean)
+      .join(' | ');
+    return (
+      <div>
+        <div>In the matter of:</div>
+        {billingCase.caseTitle?.trim() && (
+          <div className="pl-6 font-bold text-black">{billingCase.caseTitle.trim()}</div>
+        )}
+        {refLine && <div className="pl-6 font-bold text-black">~ {refLine}</div>}
+      </div>
+    );
+  };
+
+  const renderTableBody = () => {
+    if (payload.docType === 'BILL') {
+      const b = payload.bill;
+      const isDirect = !b.quotationId || b.isDirectBill;
+      const outstanding = Math.max(0, b.totalDueThisBill - b.amountPaidAgainstBill);
+      const fb = b.feeBreakdown || {
+        professionalFee: b.instalmentAmount,
+        filingCourtFee: 0,
+        otherCharges: 0,
+        total: b.totalDueThisBill,
+      };
+      let seq = 1;
+      return (
+        <>
+          <tr className="border-t border-slate-800 align-top">
+            <td className="border-r border-slate-800 px-2.5 py-2">{seq++}.</td>
+            <td className="border-r border-slate-800 px-3 py-2 space-y-1">
+              {hasCase ? (
+                <>
+                  {renderCaseDetails()}
+                  <div className="pl-10">• Professional Fees</div>
+                </>
+              ) : (
+                <div className="font-bold">Professional Legal Services &amp; Representation</div>
+              )}
+              {b.notes?.trim() && <div className="pl-10">• {b.notes.trim()}</div>}
+              {!isDirect && payload.quotation && (
+                <div className="pl-10">• Ref Quotation: {payload.quotation.documentNumber}</div>
+              )}
+            </td>
+            <td className="px-3 py-2 text-right font-mono-tabular whitespace-nowrap">
+              {formatINR(isDirect ? fb.professionalFee : b.instalmentAmount)}
+            </td>
+          </tr>
+          {isDirect && fb.filingCourtFee > 0 && (
+            <tr className="border-t border-slate-800">
+              <td className="border-r border-slate-800 px-2.5 py-1.5">{seq++}.</td>
+              <td className="border-r border-slate-800 px-3 py-1.5 font-bold">
+                Court Fees / Filing Expenses
+              </td>
+              <td className="px-3 py-1.5 text-right font-mono-tabular">
+                {formatINR(fb.filingCourtFee)}
+              </td>
+            </tr>
+          )}
+          {isDirect && fb.otherCharges > 0 && (
+            <tr className="border-t border-slate-800">
+              <td className="border-r border-slate-800 px-2.5 py-1.5">{seq++}.</td>
+              <td className="border-r border-slate-800 px-3 py-1.5 font-bold">Other Expenses</td>
+              <td className="px-3 py-1.5 text-right font-mono-tabular">
+                {formatINR(fb.otherCharges)}
+              </td>
+            </tr>
+          )}
+          {!isDirect && b.lateFeeAmount > 0 && (
+            <tr className="border-t border-slate-800">
+              <td className="border-r border-slate-800 px-2.5 py-1.5">{seq++}.</td>
+              <td className="border-r border-slate-800 px-3 py-1.5 font-bold">
+                Late Fee (Historical Line Item)
+              </td>
+              <td className="px-3 py-1.5 text-right font-mono-tabular">
+                {formatINR(b.lateFeeAmount)}
+              </td>
+            </tr>
+          )}
+          <tr className="border-t border-slate-800">
+            <td colSpan={2} className="border-r border-slate-800 px-3 py-1.5 text-center">
+              GROSS TOTAL
+            </td>
+            <td className="px-3 py-1.5 text-right font-mono-tabular">
+              {formatINR(b.totalDueThisBill)}
+            </td>
+          </tr>
+          {b.amountPaidAgainstBill > 0 && (
+            <tr className="border-t border-slate-800">
+              <td colSpan={2} className="border-r border-slate-800 px-3 py-1.5 text-center">
+                AMOUNT PAID
+              </td>
+              <td className="px-3 py-1.5 text-right font-mono-tabular">
+                {formatINR(b.amountPaidAgainstBill)}
+              </td>
+            </tr>
+          )}
+          <tr className="border-t border-slate-800 font-bold">
+            <td colSpan={2} className="border-r border-slate-800 px-3 py-1.5 text-center">
+              {outstanding === 0 ? 'OUTSTANDING BALANCE (PAID IN FULL)' : 'NET PAYABLE AMOUNT'}
+            </td>
+            <td className="px-3 py-1.5 text-right font-mono-tabular">
+              {outstanding === 0 ? 'Nil (₹0)' : formatINR(outstanding)}
+            </td>
+          </tr>
+        </>
+      );
+    }
+
+    if (payload.docType === 'RECEIPT') {
+      const r = payload.receipt;
+      let seq = 1;
+      return (
+        <>
+          <tr className="border-t border-slate-800 align-top">
+            <td className="border-r border-slate-800 px-2.5 py-2">{seq++}.</td>
+            <td className="border-r border-slate-800 px-3 py-2 space-y-1">
+              {renderCaseDetails()}
+              <div className="font-bold">Payment Received Against: {r.referencedDocNumber}</div>
+              <div className="pl-6">
+                • Method: {formatPaymentMethodLabel(r.paymentMethod)}
+                {r.referenceNumber ? ` (Ref: ${r.referenceNumber})` : ''}
+              </div>
+              {r.notes?.trim() && <div className="pl-6">• {r.notes.trim()}</div>}
+              {r.cancelled && (
+                <div className="pl-6 font-bold text-red-700">
+                  CANCELLED: {r.cancellationNote || 'Cancelled via Credit Note'}
+                </div>
+              )}
+            </td>
+            <td className="px-3 py-2 text-right font-mono-tabular font-bold">
+              {formatINR(r.amountReceived)}
+            </td>
+          </tr>
+          {r.feeBreakdown.professionalFee > 0 && (
+            <tr className="border-t border-slate-800">
+              <td className="border-r border-slate-800 px-2.5 py-1.5">{seq++}.</td>
+              <td className="border-r border-slate-800 px-3 py-1.5">Towards Professional Fees</td>
+              <td className="px-3 py-1.5 text-right font-mono-tabular">
+                {formatINR(r.feeBreakdown.professionalFee)}
+              </td>
+            </tr>
+          )}
+          {r.feeBreakdown.filingCourtFee > 0 && (
+            <tr className="border-t border-slate-800">
+              <td className="border-r border-slate-800 px-2.5 py-1.5">{seq++}.</td>
+              <td className="border-r border-slate-800 px-3 py-1.5">
+                Towards Court Fees / Filing Expenses
+              </td>
+              <td className="px-3 py-1.5 text-right font-mono-tabular">
+                {formatINR(r.feeBreakdown.filingCourtFee)}
+              </td>
+            </tr>
+          )}
+          {r.feeBreakdown.otherCharges > 0 && (
+            <tr className="border-t border-slate-800">
+              <td className="border-r border-slate-800 px-2.5 py-1.5">{seq++}.</td>
+              <td className="border-r border-slate-800 px-3 py-1.5">Towards Other Expenses</td>
+              <td className="px-3 py-1.5 text-right font-mono-tabular">
+                {formatINR(r.feeBreakdown.otherCharges)}
+              </td>
+            </tr>
+          )}
+          <tr className="border-t border-slate-800">
+            <td colSpan={2} className="border-r border-slate-800 px-3 py-1.5 text-center">
+              TOTAL BILL AMOUNT
+            </td>
+            <td className="px-3 py-1.5 text-right font-mono-tabular">
+              {formatINR(r.quotationTotalSnapshot)}
+            </td>
+          </tr>
+          <tr className="border-t border-slate-800 font-bold">
+            <td colSpan={2} className="border-r border-slate-800 px-3 py-1.5 text-center">
+              AMOUNT PAID (THIS RECEIPT)
+            </td>
+            <td className="px-3 py-1.5 text-right font-mono-tabular">
+              {formatINR(r.amountReceived)}
+            </td>
+          </tr>
+          <tr className="border-t border-slate-800">
+            <td colSpan={2} className="border-r border-slate-800 px-3 py-1.5 text-center">
+              TOTAL PAID TO DATE
+            </td>
+            <td className="px-3 py-1.5 text-right font-mono-tabular">
+              {formatINR(r.totalPaidAfterReceipt)}
+            </td>
+          </tr>
+          <tr className="border-t border-slate-800 font-bold">
+            <td colSpan={2} className="border-r border-slate-800 px-3 py-1.5 text-center">
+              {r.remainingBalanceAfterReceipt === 0
+                ? 'OUTSTANDING BALANCE (PAID IN FULL)'
+                : 'OUTSTANDING BALANCE'}
+            </td>
+            <td className="px-3 py-1.5 text-right font-mono-tabular">
+              {r.remainingBalanceAfterReceipt === 0
+                ? 'Nil (₹0)'
+                : formatINR(r.remainingBalanceAfterReceipt)}
+            </td>
+          </tr>
+        </>
+      );
+    }
+
+    if (payload.docType === 'QUOTATION') {
+      const q = payload.quotation;
+      return (
+        <>
+          <tr className="border-t border-slate-800">
+            <td className="border-r border-slate-800 px-2.5 py-2">1.</td>
+            <td className="border-r border-slate-800 px-3 py-2">
+              {hasCase ? renderCaseDetails() : <b>Professional Fee (Quotation)</b>}
+            </td>
+            <td className="px-3 py-2 text-right font-mono-tabular">
+              {formatINR(q.feeBreakdown.professionalFee)}
+            </td>
+          </tr>
+          {q.feeBreakdown.filingCourtFee > 0 && (
+            <tr className="border-t border-slate-800">
+              <td className="border-r border-slate-800 px-2.5 py-1.5">2.</td>
+              <td className="border-r border-slate-800 px-3 py-1.5">Filing / Court Fees</td>
+              <td className="px-3 py-1.5 text-right font-mono-tabular">
+                {formatINR(q.feeBreakdown.filingCourtFee)}
+              </td>
+            </tr>
+          )}
+          <tr className="border-t border-slate-800 font-bold">
+            <td colSpan={2} className="border-r border-slate-800 px-3 py-1.5 text-center">
+              NET PAYABLE BALANCE
+            </td>
+            <td className="px-3 py-1.5 text-right font-mono-tabular">
+              {q.balance === 0 ? 'Nil (₹0)' : formatINR(q.balance)}
+            </td>
+          </tr>
+        </>
+      );
+    }
+
+    if (payload.docType === 'REFUND_VOUCHER') {
+      const rv = payload.refund;
+      return (
+        <>
+          <tr className="border-t border-slate-800">
+            <td className="border-r border-slate-800 px-2.5 py-2">1.</td>
+            <td className="border-r border-slate-800 px-3 py-2">
+              Professional Fee Refunded ({rv.profFeeRefundChoice === 'full' ? '100%' : '50%'}) —{' '}
+              {rv.reason}
+            </td>
+            <td className="px-3 py-2 text-right font-mono-tabular">
+              {formatINR(rv.professionalFeeRefunded)}
+            </td>
+          </tr>
+          {rv.filingFeeRefunded > 0 && (
+            <tr className="border-t border-slate-800">
+              <td className="border-r border-slate-800 px-2.5 py-1.5">2.</td>
+              <td className="border-r border-slate-800 px-3 py-1.5">
+                Filing / Court Fees Refunded (100%)
+              </td>
+              <td className="px-3 py-1.5 text-right font-mono-tabular">
+                {formatINR(rv.filingFeeRefunded)}
+              </td>
+            </tr>
+          )}
+          <tr className="border-t border-slate-800 font-bold">
+            <td colSpan={2} className="border-r border-slate-800 px-3 py-1.5 text-center">
+              TOTAL REFUND AMOUNT
+            </td>
+            <td className="px-3 py-1.5 text-right font-mono-tabular">
+              {formatINR(rv.totalRefundAmount)}
+            </td>
+          </tr>
+        </>
+      );
+    }
+
+    const cn = payload.creditNote;
+    return (
+      <>
+        <tr className="border-t border-slate-800">
+          <td className="border-r border-slate-800 px-2.5 py-2">1.</td>
+          <td className="border-r border-slate-800 px-3 py-2">
+            Credit Note ({cn.targetDocType} {cn.targetDocNumber}) — {cn.reason}
+          </td>
+          <td className="px-3 py-2 text-right font-mono-tabular">
+            {formatINR(cn.amountAdjusted)}
+          </td>
+        </tr>
+        <tr className="border-t border-slate-800 font-bold">
+          <td colSpan={2} className="border-r border-slate-800 px-3 py-1.5 text-center">
+            CREDIT ADJUSTED
+          </td>
+          <td className="px-3 py-1.5 text-right font-mono-tabular">
+            {formatINR(cn.amountAdjusted)}
+          </td>
+        </tr>
+      </>
+    );
   };
 
   return (
@@ -145,10 +502,10 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
         <div className="px-4 sm:px-6 py-3.5 bg-[#0A1628] text-white flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-xs uppercase tracking-wider text-[#D4AE5D] font-semibold">
-              2-Page Print-Ready A4 Preview
+              {isSinglePageReceipt ? 'Print-Ready A4 Receipt' : 'Print-Ready A4 Fee Bill'}
             </div>
             <div className="text-sm font-semibold truncate">
-              {docMeta.title} · {docMeta.num} · {client.name}
+              {docMeta.subject} · {docMeta.num} · {client.name}
             </div>
           </div>
 
@@ -200,309 +557,200 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
           </div>
         )}
 
-        {/* Scrollable 2-Page A4 Sheets */}
+        {/* Scrollable A4 Sheet(s) */}
         <div className="flex-1 overflow-y-auto bg-slate-200 dark:bg-[#05070B] p-4 sm:p-6 space-y-6">
           {/* PAGE 1 SHEET */}
-          <div className="mx-auto max-w-[794px] bg-white text-slate-900 shadow-lg border border-slate-300 overflow-hidden">
-            <div className="h-2.5 bg-[#0A1628]" />
-            <div className="h-1 bg-[#C59B43]" />
-            <div className="p-6 sm:p-10 space-y-6">
-              {/* Letterhead */}
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-slate-200 pb-5">
-                <div className="flex items-start gap-3">
-                  {settings.officeLogoDataUrl && (
-                    <img
-                      src={settings.officeLogoDataUrl}
-                      alt="Chamber Logo"
-                      className="w-14 h-14 object-contain shrink-0 rounded border border-slate-200 p-1"
-                    />
-                  )}
-                  <div>
-                    <h2 className="font-serif-legal text-xl font-bold text-[#0A1628]">
-                      {settings.officeName}
-                    </h2>
-                    <p className="text-xs font-semibold text-slate-800">
-                      {settings.advocateName}
-                      {settings.enrollmentNo ? ` · Enrolment: ${settings.enrollmentNo}` : ''}
-                    </p>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {settings.officeAddress}
-                      {settings.officePhone ? ` · Ph: ${settings.officePhone}` : ''}
-                    </p>
-                  </div>
-                </div>
+          <div className="mx-auto max-w-[794px] bg-white text-black shadow-lg border border-slate-300 p-8 sm:p-12 font-serif-legal">
+            <SampleLetterhead settings={settings} />
 
-                <div className="bg-[#0A1628] text-white px-4 py-3 rounded-lg text-center min-w-[190px] shrink-0">
-                  <div className="text-[11px] font-bold tracking-wider text-[#D4AE5D]">
-                    {docMeta.title}
-                  </div>
-                  <div className="text-sm font-bold font-mono-tabular mt-0.5">{docMeta.num}</div>
-                  <div className="text-[11px] text-slate-300 mt-0.5">Date: {docMeta.date}</div>
-                </div>
+            {/* Doc No & Date */}
+            <div className="flex flex-wrap items-center justify-between text-[13px] mt-3 mb-7">
+              <div>
+                {docMeta.numLabel} – {docMeta.num}
               </div>
+              <div>Dated - {docMeta.dotDate}</div>
+            </div>
 
-              {/* Client & Conditional Case Box */}
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Bill To / Client Particulars
-                  </div>
-                  <div className="text-sm font-bold text-[#0A1628] mt-1">{client.name}</div>
-                  <div className="text-xs text-slate-700 mt-0.5 whitespace-pre-line">
-                    {client.address}
-                  </div>
-                  <div className="text-xs text-slate-800 font-medium mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
-                    <span>Phone: +91 {client.phone}</span>
-                    {client.aadhaarMasked && <span>Aadhaar: {client.aadhaarMasked}</span>}
-                  </div>
+            {/* To Block */}
+            <div className="text-[13px] leading-relaxed mb-6">
+              <div>To,</div>
+              <div className="pl-10 mt-1">
+                <div className="font-bold">{client.name}</div>
+                {client.address?.trim() && <div>R/o - {client.address.trim()}</div>}
+                <div>Mob - {client.phone}</div>
+                {client.email?.trim() && <div className="text-slate-600">Email - {client.email}</div>}
+              </div>
+            </div>
+
+            {/* Subject & Intro */}
+            <div className="text-[14px] font-bold mb-4">
+              <span>Subject : </span>
+              <span className="underline">{docMeta.subject}</span>
+            </div>
+
+            <div className="text-[13px] mb-3">Dear Sir / Madam,</div>
+            <p className="text-[13px] leading-relaxed mb-5 indent-8">{docMeta.intro}</p>
+
+            {/* Sample-Style S.No. | Particulars | Amount Table */}
+            <div className="border border-slate-800 overflow-hidden mb-6">
+              <table className="w-full text-[13px] border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 font-bold text-center">
+                    <th className="border-r border-slate-800 px-2.5 py-1.5 w-14">S.No.</th>
+                    <th className="border-r border-slate-800 px-3 py-1.5">Particulars</th>
+                    <th className="px-3 py-1.5 w-32">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {renderTableBody()}
+                  <tr className="border-t border-slate-800">
+                    <td colSpan={3} className="px-3 py-2 text-right font-bold underline">
+                      {docMeta.words}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="text-[13px] mb-10">Regards,</div>
+
+            {/* Signature (Left) & UPI QR (Right for Bills) */}
+            <div className="flex flex-wrap items-end justify-between gap-6 pt-2">
+              <div>
+                {settings.signatureDataUrl && (
+                  <img
+                    src={settings.signatureDataUrl}
+                    alt="Advocate Signature"
+                    className="h-11 object-contain mb-1"
+                  />
+                )}
+                <div className="text-[14px] font-bold">{settings.advocateName}</div>
+                <div className="text-[13px] italic font-semibold">
+                  {settings.designation || 'Advocate'}
                 </div>
-
-                {hasCase && billingCase && (
-                  <div className="sm:border-l sm:border-slate-200 sm:pl-4">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      Case / Matter Details
-                    </div>
-                    <div className="text-xs font-bold text-[#0A1628] mt-1">
-                      Case No.: {billingCase.caseNumber}
-                    </div>
-                    <div className="text-xs text-slate-700 mt-0.5">
-                      Court: {billingCase.courtName || "Hon'ble Court"}
-                    </div>
-                    {billingCase.caseTitle && (
-                      <div className="text-[11px] text-slate-500 mt-0.5">
-                        {billingCase.caseTitle}
-                      </div>
-                    )}
+                {settings.enrollmentNo && (
+                  <div className="text-[11px] text-slate-600">
+                    Enrolment: {settings.enrollmentNo}
                   </div>
                 )}
               </div>
 
-              {/* Document Body Table */}
-              {payload.docType === 'QUOTATION' && (
-                <PreviewTable
-                  headers={['Particulars (Proceeding Quotation)', 'Amount (INR)']}
-                  rows={[
-                    ['Professional Fee', formatINR(payload.quotation.feeBreakdown.professionalFee, true)],
-                    ['Filing / Court Fees', formatINR(payload.quotation.feeBreakdown.filingCourtFee, true)],
-                    ['Other Charges / Clerkage', formatINR(payload.quotation.feeBreakdown.otherCharges, true)],
-                    ['Total Estimated Proceeding Fee', formatINR(payload.quotation.feeBreakdown.total, true), true],
-                    ['Advance / Paid Till Date', formatINR(payload.quotation.totalPaid, true)],
-                    ...(payload.quotation.lateFeesTotal > 0
-                      ? [['Late Fees Accrued', formatINR(payload.quotation.lateFeesTotal, true)] as [string, string]]
-                      : []),
-                    [
-                      payload.quotation.balance === 0 ? 'Remaining Balance (Nil balance)' : 'Remaining Balance Payable',
-                      payload.quotation.balance === 0 ? 'Nil (₹0)' : formatINR(payload.quotation.balance, true),
-                      true,
-                    ],
-                  ]}
-                />
-              )}
-
-              {payload.docType === 'BILL' && (
-                <PreviewTable
-                  headers={[`Payment Demand (Ref: ${payload.quotation.documentNumber})`, 'Amount (INR)']}
-                  rows={[
-                    ['Quotation Total', formatINR(payload.bill.quotationTotalSnapshot, true)],
-                    ['Paid So Far Prior to Bill', formatINR(payload.bill.paidSoFarSnapshot, true)],
-                    ['Balance Before This Bill', formatINR(payload.bill.balanceBeforeBill, true)],
-                    [
-                      payload.bill.billingMonth
-                        ? `Monthly Instalment Due (${payload.bill.billingMonth})`
-                        : 'Current Instalment / Balance Demand',
-                      formatINR(payload.bill.instalmentAmount, true),
-                      true,
-                    ],
-                    ...(payload.bill.lateFeeAmount > 0
-                      ? [
-                          [
-                            'Late Fee (Unpaid Past Due Date — Separate Line Item)',
-                            formatINR(payload.bill.lateFeeAmount, true),
-                            true,
-                          ] as [string, string, boolean],
-                        ]
-                      : []),
-                    ['Total Due This Bill', formatINR(payload.bill.totalDueThisBill, true), true],
-                    ['Due Date', formatIsoDateDisplay(payload.bill.dueDate)],
-                  ]}
-                />
+              {payload.docType === 'BILL' && (qrSrc || upiHandle) && (
+                <div className="flex items-end gap-3 ml-auto">
+                  <div className="text-[11px] leading-snug text-right max-w-[165px]">
+                    For your convenience, please use the attached QR code or UPI ID for online
+                    payments.
+                  </div>
+                  <div className="text-center shrink-0">
+                    {upiHandle && (
+                      <div className="text-[11px] leading-tight mb-1">
+                        <div>{settings.upiLabel || 'Google Pay / PhonePe'}</div>
+                        <div>@</div>
+                        <div className="font-bold font-mono-tabular">{upiHandle}</div>
+                      </div>
+                    )}
+                    {qrSrc && (
+                      <img
+                        src={qrSrc}
+                        alt="UPI Payment QR"
+                        className="w-20 h-20 object-contain border border-slate-200 mx-auto"
+                      />
+                    )}
+                  </div>
+                </div>
               )}
 
               {payload.docType === 'RECEIPT' && (
-                <PreviewTable
-                  headers={[`Receipt Breakdown (Ref: ${payload.receipt.referencedDocNumber})`, 'Amount (INR)']}
-                  rows={[
-                    ['Professional Fee Component', formatINR(payload.receipt.feeBreakdown.professionalFee, true)],
-                    ['Filing / Court Fee Component', formatINR(payload.receipt.feeBreakdown.filingCourtFee, true)],
-                    ['Other Charges Component', formatINR(payload.receipt.feeBreakdown.otherCharges, true)],
-                    ['Amount Received', formatINR(payload.receipt.amountReceived, true), true],
-                    ['Payment Mode', `${payload.receipt.paymentMethod}${payload.receipt.referenceNumber ? ` (${payload.receipt.referenceNumber})` : ''}`],
-                    ['Quotation Total', formatINR(payload.receipt.quotationTotalSnapshot, true)],
-                    ['Total Paid To Date', formatINR(payload.receipt.totalPaidAfterReceipt, true)],
-                    [
-                      `Remaining Balance (${payload.receipt.balanceLabel})`,
-                      payload.receipt.remainingBalanceAfterReceipt === 0
-                        ? 'Nil (₹0)'
-                        : formatINR(payload.receipt.remainingBalanceAfterReceipt, true),
-                      true,
-                    ],
-                  ]}
-                />
-              )}
-
-              {payload.docType === 'REFUND_VOUCHER' && (
-                <PreviewTable
-                  headers={['Pre-Filing Refund Computation', 'Amount (INR)']}
-                  rows={[
-                    ['Has Matter Been Filed?', 'No (Pre-Filing Withdrawal)'],
-                    ['Professional Fee Paid', formatINR(payload.refund.professionalFeePaid, true)],
-                    [
-                      `Professional Fee Refunded (${payload.refund.profFeeRefundChoice === 'full' ? 'Full 100%' : 'Half 50%'})`,
-                      formatINR(payload.refund.professionalFeeRefunded, true),
-                    ],
-                    ['Filing / Court Fees Paid', formatINR(payload.refund.filingFeePaid, true)],
-                    ['Filing / Court Fees Refunded (100%)', formatINR(payload.refund.filingFeeRefunded, true)],
-                    ['Total Refund Issued', formatINR(payload.refund.totalRefundAmount, true), true],
-                    ['Referenced Receipts', payload.refund.referencedReceiptNumbers.join(', ') || 'N/A'],
-                  ]}
-                />
-              )}
-
-              {payload.docType === 'CREDIT_NOTE' && (
-                <PreviewTable
-                  headers={['Credit / Cancellation Note', 'Value']}
-                  rows={[
-                    ['Target Document', `${payload.creditNote.targetDocType} ${payload.creditNote.targetDocNumber}`],
-                    ['Amount Adjusted', formatINR(payload.creditNote.amountAdjusted, true), true],
-                    ['Reason', payload.creditNote.reason],
-                  ]}
-                />
-              )}
-
-              {/* Amount in Words */}
-              <div className="bg-[#FEF9EE] border border-[#C59B43]/50 rounded-lg p-3">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  Amount in Words (Indian Format)
-                </div>
-                <div className="text-xs font-bold text-[#0A1628] mt-0.5">{docMeta.words}</div>
-              </div>
-
-              {/* Advocate Signature */}
-              <div className="flex items-end justify-between pt-4">
-                <div className="text-[11px] text-slate-400">
-                  Page 1 of 2 · Continued on Page 2 (Terms &amp; Conditions of Service)
-                </div>
-                <div className="text-right">
-                  {settings.signatureDataUrl && (
-                    <img
-                      src={settings.signatureDataUrl}
-                      alt="Advocate Signature"
-                      className="h-10 object-contain ml-auto mb-1"
-                    />
-                  )}
-                  <div className="w-44 border-t border-slate-800 pt-1 text-xs font-bold text-[#0A1628]">
-                    {settings.advocateName}
+                <div className="text-right ml-auto">
+                  <div className="w-44 border-t border-slate-500 pt-1 text-xs font-bold">
+                    Client: {client.name}
                   </div>
-                  <div className="text-[10px] text-slate-500">
-                    Authorised Signatory · {docMeta.date}
-                  </div>
+                  <div className="text-[11px] text-slate-600">Received / Acknowledged</div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
-          {/* PAGE 2 SHEET: TERMS & CONDITIONS OF SERVICE */}
-          <div className="mx-auto max-w-[794px] bg-white text-slate-900 shadow-lg border border-slate-300 overflow-hidden">
-            <div className="h-2.5 bg-[#0A1628]" />
-            <div className="h-1 bg-[#C59B43]" />
-            <div className="p-6 sm:p-10 space-y-5">
-              <div className="text-center border-b-2 border-[#C59B43] pb-3">
-                <h3 className="font-serif-legal text-lg font-bold text-[#0A1628]">
-                  TERMS &amp; CONDITIONS OF SERVICE
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  {settings.officeName} · Document: {docMeta.num} · Client: {client.name}
-                </p>
-              </div>
+          {/* PAGE 2 SHEET (TERMS AND CONDITIONS - ADVOCATE FEE BILL) */}
+          {!isSinglePageReceipt && (
+            <div className="mx-auto max-w-[794px] bg-white text-black shadow-lg border border-slate-300 p-8 sm:p-12 font-serif-legal">
+              <SampleLetterhead settings={settings} />
 
-              <div className="space-y-3">
-                {settings.termsClauses.map((clause, i) => (
-                  <div
-                    key={i}
-                    className="bg-slate-50 border border-slate-200 rounded-lg p-3.5 text-xs sm:text-[13px] text-slate-800 leading-relaxed"
-                  >
-                    {clause}
-                  </div>
-                ))}
-              </div>
+              <h3 className="text-[15px] font-bold underline mt-5 mb-5">
+                Terms and Conditions - Advocate Fee Bill
+              </h3>
 
-              <div className="pt-8 border-t border-slate-200">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-6">
-                  Acknowledgement &amp; Execution
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
-                  <div>
-                    {settings.signatureDataUrl && (
-                      <img
-                        src={settings.signatureDataUrl}
-                        alt="Advocate Signature"
-                        className="h-10 object-contain mb-1"
-                      />
-                    )}
-                    <div className="border-t border-slate-800 pt-1.5 text-xs font-bold text-[#0A1628]">
-                      Advocate: {settings.advocateName}
+              <div className="space-y-4 text-[13px] leading-relaxed">
+                {clauses.map((clause, i) => {
+                  const lines = String(clause)
+                    .split(/\r?\n/)
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  if (lines.length === 0) return null;
+                  return (
+                    <div key={i} className="pl-3 space-y-1.5">
+                      <div>{lines[0]}</div>
+                      {lines.length > 1 && (
+                        <ul className="list-disc pl-10 space-y-1">
+                          {lines.slice(1).map((sub, j) => (
+                            <li key={j}>{sub.replace(/^[-•*]\s*/, '')}</li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
-                    <div className="text-[11px] text-slate-500 mt-1">
-                      Place: ___________________ · Date: {docMeta.date}
-                    </div>
-                  </div>
-                  <div className="sm:pt-10">
-                    <div className="border-t border-slate-800 pt-1.5 text-xs font-bold text-[#0A1628]">
-                      Client: {client.name}
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-1">
-                      Place: ___________________ · Date: ____________
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="text-center text-[11px] text-slate-400 pt-2">
-                Page 2 of 2 · Terms &amp; Conditions of Service
+                  );
+                })}
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
   );
 };
 
-const PreviewTable: React.FC<{
-  headers: [string, string];
-  rows: Array<[string, string, boolean?]>;
-}> = ({ headers, rows }) => (
-  <div className="border border-slate-200 rounded-lg overflow-hidden">
-    <table className="w-full text-xs">
-      <thead>
-        <tr className="bg-[#0A1628] text-white">
-          <th className="text-left px-3.5 py-2.5 font-semibold">{headers[0]}</th>
-          <th className="text-right px-3.5 py-2.5 font-semibold">{headers[1]}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(([label, val, bold], idx) => (
-          <tr
-            key={idx}
-            className={`border-t border-slate-200 ${
-              bold ? 'bg-[#FEF9EE] font-bold text-[#0A1628]' : idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'
-            }`}
-          >
-            <td className="px-3.5 py-2">{label}</td>
-            <td className="px-3.5 py-2 text-right font-mono-tabular">{val}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-);
+const SampleLetterhead: React.FC<{ settings: BillingSettings }> = ({ settings }) => {
+  const thirdLine = (settings.courtLine || settings.officeName || '').trim();
+  const showThirdLine =
+    Boolean(thirdLine) && thirdLine.toLowerCase() !== (settings.advocateName || '').toLowerCase();
+  const addrLines = (settings.officeAddress || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  return (
+    <div>
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-2">
+        <div className="flex items-start gap-3">
+          {settings.officeLogoDataUrl && (
+            <img
+              src={settings.officeLogoDataUrl}
+              alt="Chamber Logo"
+              className="w-12 h-12 object-contain shrink-0"
+            />
+          )}
+          <div className="text-[14px] font-bold leading-snug">
+            <div>{settings.advocateName || 'Advocate'}</div>
+            <div>
+              {settings.designation || 'Advocate'}
+              {settings.enrollmentNo ? ` (Enrol. ${settings.enrollmentNo})` : ''}
+            </div>
+            {showThirdLine && <div>{thirdLine}</div>}
+          </div>
+        </div>
+
+        <div className="text-left sm:text-right text-[13px] leading-snug">
+          {addrLines.map((line, idx) => (
+            <div key={idx} className="font-bold">
+              {line}
+            </div>
+          ))}
+          {settings.officePhone && <div>Mob. – {settings.officePhone}</div>}
+        </div>
+      </div>
+
+      {/* Signature Solid Blue Horizontal Bar */}
+      <div className="-mx-2 h-2 bg-[#2E6DA4]" />
+    </div>
+  );
+};

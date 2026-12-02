@@ -57,6 +57,15 @@ function todayIsoDate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+function normalizePaymentMethod(raw?: string): BillingPaymentMethod {
+  const s = String(raw || '').trim();
+  if (s === 'Cash') return 'Cash';
+  if (s === 'UPI') return 'UPI';
+  if (s === 'Cheque') return 'Cheque';
+  if (s === 'Bank' || s === 'Bank Transfer') return 'Bank';
+  return 'UPI';
+}
+
 export class ChamberBillingService {
   private readonly db: ChamberDatabase;
   private readonly storage: ChamberStorageManager;
@@ -146,9 +155,13 @@ export class ChamberBillingService {
       advocateUserId,
       officeName: `${coreSettings.advocateName || 'Advocate'} Chambers`,
       advocateName: coreSettings.advocateName || 'Advocate',
+      designation: 'Advocate',
+      courtLine: 'M.P. High Court',
       enrollmentNo: coreSettings.enrollmentNo || '',
       officeAddress: coreSettings.chamberLocation || 'Jabalpur, Madhya Pradesh',
       officePhone: '',
+      upiId: '',
+      upiLabel: 'Google Pay / PhonePe',
       defaultDueDays: 2,
       monthlyPaymentDeadlineDay: 5,
       lateFeeAmount: 500,
@@ -181,7 +194,7 @@ export class ChamberBillingService {
       const trimmed = url.trim();
       if (!trimmed) return undefined;
       if (!/^data:image\/(?:png|jpeg|jpg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
-        throw new BillingDomainError(400, 'Logo and signature must be valid PNG/JPEG/WEBP/SVG image uploads.');
+        throw new BillingDomainError(400, 'Uploaded image must be valid PNG/JPEG/WEBP/SVG.');
       }
       if (trimmed.length > 2_000_000) {
         throw new BillingDomainError(400, 'Uploaded image exceeds 1.5 MB limit.');
@@ -193,9 +206,28 @@ export class ChamberBillingService {
       ...current,
       officeName: typeof patch.officeName === 'string' ? patch.officeName.trim() || current.officeName : current.officeName,
       advocateName: typeof patch.advocateName === 'string' ? patch.advocateName.trim() || current.advocateName : current.advocateName,
+      designation:
+        typeof patch.designation === 'string'
+          ? patch.designation.trim() || 'Advocate'
+          : current.designation || 'Advocate',
+      courtLine:
+        typeof patch.courtLine === 'string'
+          ? patch.courtLine.trim()
+          : current.courtLine,
       enrollmentNo: typeof patch.enrollmentNo === 'string' ? patch.enrollmentNo.trim() : current.enrollmentNo,
       officeAddress: typeof patch.officeAddress === 'string' ? patch.officeAddress.trim() : current.officeAddress,
       officePhone: typeof patch.officePhone === 'string' ? patch.officePhone.trim() : current.officePhone,
+      upiId: typeof patch.upiId === 'string' ? patch.upiId.trim() : current.upiId,
+      upiLabel:
+        typeof patch.upiLabel === 'string'
+          ? patch.upiLabel.trim() || 'Google Pay / PhonePe'
+          : current.upiLabel || 'Google Pay / PhonePe',
+      upiQrDataUrl:
+        patch.upiQrDataUrl === ''
+          ? undefined
+          : patch.upiQrDataUrl !== undefined
+            ? validateOptionalDataUrl(patch.upiQrDataUrl)
+            : current.upiQrDataUrl,
       officeLogoDataUrl:
         patch.officeLogoDataUrl === ''
           ? undefined
@@ -435,7 +467,7 @@ export class ChamberBillingService {
     payload: {
       id?: string;
       name: string;
-      address: string;
+      address?: string;
       phone: string;
       email?: string;
       aadhaar?: string;
@@ -446,7 +478,6 @@ export class ChamberBillingService {
     const name = String(payload.name || '').trim();
     const address = String(payload.address || '').trim();
     if (!name) throw new BillingDomainError(400, 'Client name is required.');
-    if (!address) throw new BillingDomainError(400, 'Client address is required.');
 
     const phoneRes = validateIndianPhone(payload.phone);
     if (!phoneRes.valid) {
@@ -886,6 +917,129 @@ export class ChamberBillingService {
     return { lateFeeAmount: 0 };
   }
 
+  /**
+   * Simplified direct Bill / Fee Statement creation without quotation or monthly schedule overhead.
+   */
+  createSimpleBill(
+    advocateUserId: string,
+    payload: {
+      clientId: string;
+      caseId?: string;
+      billDate?: string;
+      professionalFee: number;
+      filingCourtFee?: number;
+      otherCharges?: number;
+      notes?: string;
+    },
+    actor: BillingActor
+  ): BillingBill {
+    return this.db.runInTransaction(() => {
+      const clientRow = this.sql
+        .prepare('SELECT id, name FROM billing_clients WHERE id = ? AND advocate_user_id = ?')
+        .get(payload.clientId, advocateUserId) as { id: string; name: string } | undefined;
+      if (!clientRow) {
+        throw new BillingDomainError(404, 'Client not found.');
+      }
+
+      if (payload.caseId) {
+        const caseRow = this.sql
+          .prepare('SELECT id FROM billing_cases WHERE id = ? AND advocate_user_id = ? AND client_id = ?')
+          .get(payload.caseId, advocateUserId, payload.clientId);
+        if (!caseRow) {
+          throw new BillingDomainError(404, 'Selected case does not belong to this client.');
+        }
+      }
+
+      const feeBreakdown = computeFeeBreakdown({
+        professionalFee: payload.professionalFee,
+        filingCourtFee: payload.filingCourtFee,
+        otherCharges: payload.otherCharges,
+      });
+
+      if (feeBreakdown.total <= 0) {
+        throw new BillingDomainError(400, 'Total bill amount must be greater than ₹0.');
+      }
+
+      const settings = this.getSettings(advocateUserId);
+      const billDate = payload.billDate?.slice(0, 10) || todayIsoDate();
+      const now = new Date().toISOString();
+      const docNumber = this.nextDocumentNumber(
+        advocateUserId,
+        'BILL',
+        settings.numberPrefixBill,
+        billDate
+      );
+
+      const bill: BillingBill = {
+        id: makeId('bbil'),
+        documentNumber: docNumber,
+        advocateUserId,
+        clientId: payload.clientId,
+        caseId: payload.caseId || undefined,
+        quotationId: '',
+        isDirectBill: true,
+        feeBreakdown,
+        isAutoMonthly: false,
+        billDate,
+        dueDate: billDate,
+        instalmentAmount: feeBreakdown.total,
+        lateFeeAmount: 0,
+        lateFeeApplied: false,
+        lateFeeWaived: false,
+        quotationTotalSnapshot: feeBreakdown.total,
+        paidSoFarSnapshot: 0,
+        balanceBeforeBill: feeBreakdown.total,
+        totalDueThisBill: feeBreakdown.total,
+        amountPaidAgainstBill: 0,
+        status: 'Unpaid',
+        issuedAt: now,
+        notes: payload.notes?.trim() || undefined,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      this.saveBillRow(bill);
+      this.appendLedgerEntry({
+        advocateUserId,
+        clientId: bill.clientId,
+        caseId: bill.caseId,
+        billId: bill.id,
+        entryDate: billDate,
+        entryType: 'bill',
+        documentNumber: bill.documentNumber,
+        description: bill.notes
+          ? `Bill issued (${bill.documentNumber}) — ${bill.notes}`
+          : `Bill issued (${bill.documentNumber}) — Total ${feeBreakdown.total}`,
+        debit: feeBreakdown.total,
+        credit: 0,
+        createdBy: actor.username,
+      });
+
+      this.db.appendAudit({
+        action: 'Created Billing Bill',
+        category: 'Draft',
+        actorUserId: actor.userId,
+        actorUsername: actor.username,
+        deviceId: actor.deviceId,
+        ipAddress: actor.ipAddress,
+        resourceType: 'billing_bill',
+        resourceId: bill.id,
+        outcome: 'success',
+        details: `Created ${bill.documentNumber} for ${clientRow.name} (total=${feeBreakdown.total}).`,
+      });
+
+      this.storage.saveJsonSnapshot(
+        'Billing',
+        ['Bills'],
+        `${bill.id}.json`,
+        bill,
+        true
+      );
+
+      return bill;
+    });
+  }
+
   createBill(
     advocateUserId: string,
     payload: {
@@ -1051,20 +1205,264 @@ export class ChamberBillingService {
   recordPayment(
     advocateUserId: string,
     payload: {
-      quotationId: string;
+      quotationId?: string;
       billId?: string;
       amount: number;
-      paymentMethod: BillingPaymentMethod;
+      paymentMethod: BillingPaymentMethod | 'Bank Transfer';
       paymentDate?: string;
       referenceNumber?: string;
       notes?: string;
+      idempotencyKey?: string;
+      explicitAdjustment?: {
+        amount: number;
+        reason: string;
+      };
     },
     actor: BillingActor
-  ): { quotation: BillingQuotation; bill?: BillingBill; receipt: BillingReceipt } {
+  ): { quotation?: BillingQuotation; bill?: BillingBill; receipt: BillingReceipt } {
     return this.db.runInTransaction(() => {
+      const cleanIdempotencyKey =
+        typeof payload.idempotencyKey === 'string' ? payload.idempotencyKey.trim() : '';
+
+      if (cleanIdempotencyKey) {
+        const existingPayRows = this.sql
+          .prepare('SELECT data_json FROM billing_payments WHERE advocate_user_id = ?')
+          .all(advocateUserId) as Array<{ data_json: string }>;
+        for (const row of existingPayRows) {
+          const existingPay = JSON.parse(row.data_json) as BillingPayment;
+          if (existingPay.idempotencyKey && existingPay.idempotencyKey === cleanIdempotencyKey) {
+            const recRow = this.sql
+              .prepare('SELECT data_json FROM billing_receipts WHERE id = ? AND advocate_user_id = ?')
+              .get(existingPay.receiptId, advocateUserId) as { data_json: string } | undefined;
+            if (recRow) {
+              const existingReceipt = JSON.parse(recRow.data_json) as BillingReceipt;
+              const existingBillRow = existingPay.billId
+                ? (this.sql
+                    .prepare('SELECT data_json FROM billing_bills WHERE id = ? AND advocate_user_id = ?')
+                    .get(existingPay.billId, advocateUserId) as { data_json: string } | undefined)
+                : undefined;
+              const existingQuoRow = existingPay.quotationId
+                ? (this.sql
+                    .prepare('SELECT data_json FROM billing_quotations WHERE id = ? AND advocate_user_id = ?')
+                    .get(existingPay.quotationId, advocateUserId) as { data_json: string } | undefined)
+                : undefined;
+              return {
+                quotation: existingQuoRow
+                  ? (JSON.parse(existingQuoRow.data_json) as BillingQuotation)
+                  : undefined,
+                bill: existingBillRow
+                  ? (JSON.parse(existingBillRow.data_json) as BillingBill)
+                  : undefined,
+                receipt: existingReceipt,
+              };
+            }
+          }
+        }
+      }
+
+      const amount = roundCurrency(Number(payload.amount));
+      if (!Number.isFinite(amount) || amount <= 0) {
+        throw new BillingDomainError(400, 'Payment amount must be greater than ₹0.');
+      }
+
+      const normalizedMethod = normalizePaymentMethod(payload.paymentMethod);
+      const settings = this.getSettings(advocateUserId);
+      const paymentDate = payload.paymentDate?.slice(0, 10) || todayIsoDate();
+      const now = new Date().toISOString();
+
+      // Determine whether this is a direct bill payment or legacy quotation-linked payment
+      let directBill: BillingBill | undefined;
+      if (payload.billId) {
+        const bRow = this.sql
+          .prepare('SELECT data_json FROM billing_bills WHERE id = ? AND advocate_user_id = ?')
+          .get(payload.billId, advocateUserId) as { data_json: string } | undefined;
+        if (!bRow) throw new BillingDomainError(404, 'Bill not found.');
+        const candidateBill = JSON.parse(bRow.data_json) as BillingBill;
+        if (!candidateBill.quotationId || candidateBill.isDirectBill) {
+          directBill = candidateBill;
+        }
+      }
+
+      if (directBill) {
+        if (directBill.status === 'Draft' || directBill.status === 'Cancelled' || directBill.status === 'Paid') {
+          throw new BillingDomainError(400, `Cannot accept payment against a ${directBill.status} bill.`);
+        }
+
+        let workingBill = directBill;
+        let billRemaining = roundCurrency(
+          Math.max(0, workingBill.totalDueThisBill - workingBill.amountPaidAgainstBill)
+        );
+
+        if (amount > billRemaining) {
+          const adjAmt = roundCurrency(Number(payload.explicitAdjustment?.amount) || 0);
+          const adjReason = String(payload.explicitAdjustment?.reason || '').trim();
+          const excess = roundCurrency(amount - billRemaining);
+          if (adjAmt >= excess && adjReason) {
+            const newTotal = roundCurrency(workingBill.totalDueThisBill + adjAmt);
+            const prevBreakdown = workingBill.feeBreakdown || {
+              professionalFee: workingBill.totalDueThisBill,
+              filingCourtFee: 0,
+              otherCharges: 0,
+              total: workingBill.totalDueThisBill,
+            };
+            workingBill = {
+              ...workingBill,
+              totalDueThisBill: newTotal,
+              instalmentAmount: newTotal,
+              quotationTotalSnapshot: newTotal,
+              feeBreakdown: {
+                ...prevBreakdown,
+                otherCharges: roundCurrency(prevBreakdown.otherCharges + adjAmt),
+                total: newTotal,
+              },
+              notes: workingBill.notes
+                ? `${workingBill.notes} | Adjustment (+₹${adjAmt}): ${adjReason}`
+                : `Adjustment (+₹${adjAmt}): ${adjReason}`,
+              updatedAt: now,
+            };
+            billRemaining = roundCurrency(newTotal - workingBill.amountPaidAgainstBill);
+            this.appendLedgerEntry({
+              advocateUserId,
+              clientId: workingBill.clientId,
+              caseId: workingBill.caseId,
+              billId: workingBill.id,
+              entryDate: paymentDate,
+              entryType: 'bill',
+              documentNumber: workingBill.documentNumber,
+              description: `Explicit fee adjustment (+₹${adjAmt}): ${adjReason}`,
+              debit: adjAmt,
+              credit: 0,
+              createdBy: actor.username,
+            });
+          } else {
+            throw new BillingDomainError(
+              400,
+              `Payment (₹${amount}) cannot exceed outstanding balance (₹${billRemaining}).`
+            );
+          }
+        }
+
+        const receiptNumber = this.nextDocumentNumber(
+          advocateUserId,
+          'RECEIPT',
+          settings.numberPrefixReceipt,
+          paymentDate
+        );
+
+        const newBillPaid = roundCurrency(workingBill.amountPaidAgainstBill + amount);
+        const newRemaining = roundCurrency(Math.max(0, workingBill.totalDueThisBill - newBillPaid));
+        const baseBreakdown = workingBill.feeBreakdown || {
+          professionalFee: workingBill.totalDueThisBill,
+          filingCourtFee: 0,
+          otherCharges: 0,
+          total: workingBill.totalDueThisBill,
+        };
+
+        const receipt: BillingReceipt = {
+          id: makeId('brec'),
+          documentNumber: receiptNumber,
+          advocateUserId,
+          clientId: workingBill.clientId,
+          caseId: workingBill.caseId,
+          billId: workingBill.id,
+          referencedDocNumber: workingBill.documentNumber,
+          receiptKind: newRemaining === 0 ? 'full' : 'bill_settlement',
+          paymentDate,
+          paymentMethod: normalizedMethod,
+          referenceNumber: payload.referenceNumber?.trim() || undefined,
+          feeBreakdown: allocatePaymentBreakdown(baseBreakdown, amount),
+          amountReceived: amount,
+          amountInWords: amountToIndianWords(amount),
+          quotationTotalSnapshot: workingBill.totalDueThisBill,
+          totalPaidAfterReceipt: newBillPaid,
+          remainingBalanceAfterReceipt: newRemaining,
+          balanceLabel: newRemaining === 0 ? 'Paid in full' : 'Balance due',
+          immutable: true,
+          notes: payload.notes?.trim() || undefined,
+          createdAt: now,
+        };
+
+        const updatedBill: BillingBill = {
+          ...workingBill,
+          amountPaidAgainstBill: newBillPaid,
+          status: newRemaining <= 0 ? 'Paid' : 'Partially Paid',
+          updatedAt: now,
+        };
+
+        this.saveBillRow(updatedBill);
+        this.saveReceiptRow(receipt);
+        this.savePaymentRow({
+          id: makeId('bpay'),
+          advocateUserId,
+          clientId: workingBill.clientId,
+          caseId: workingBill.caseId,
+          billId: workingBill.id,
+          receiptId: receipt.id,
+          idempotencyKey: cleanIdempotencyKey || undefined,
+          amount,
+          paymentMethod: receipt.paymentMethod,
+          referenceNumber: receipt.referenceNumber,
+          paymentDate,
+          recordedByUserId: actor.userId,
+          createdAt: now,
+        });
+
+        this.appendLedgerEntry({
+          advocateUserId,
+          clientId: workingBill.clientId,
+          caseId: workingBill.caseId,
+          billId: workingBill.id,
+          receiptId: receipt.id,
+          entryDate: paymentDate,
+          entryType: 'receipt',
+          documentNumber: receipt.documentNumber,
+          description: `Payment received (${receipt.paymentMethod}) against ${workingBill.documentNumber}`,
+          debit: 0,
+          credit: amount,
+          createdBy: actor.username,
+        });
+
+        this.db.appendAudit({
+          action: 'Recorded Billing Payment & Receipt',
+          category: 'Draft',
+          actorUserId: actor.userId,
+          actorUsername: actor.username,
+          deviceId: actor.deviceId,
+          ipAddress: actor.ipAddress,
+          resourceType: 'billing_receipt',
+          resourceId: receipt.id,
+          outcome: 'success',
+          details: `Issued ${receipt.documentNumber} for ₹${amount} against ${workingBill.documentNumber}; remaining=${newRemaining}.`,
+        });
+
+        this.storage.saveJsonSnapshot(
+          'Billing',
+          ['Receipts'],
+          `${receipt.id}.json`,
+          receipt,
+          true
+        );
+
+        return { bill: updatedBill, receipt };
+      }
+
+      // Legacy quotation-linked payment flow (preserved for historical quotations/bills)
+      let targetQuotationId = payload.quotationId || '';
+      if (!targetQuotationId && payload.billId) {
+        const bRow = this.sql
+          .prepare('SELECT data_json FROM billing_bills WHERE id = ? AND advocate_user_id = ?')
+          .get(payload.billId, advocateUserId) as { data_json: string } | undefined;
+        if (!bRow) throw new BillingDomainError(404, 'Bill not found.');
+        targetQuotationId = (JSON.parse(bRow.data_json) as BillingBill).quotationId;
+      }
+
+      if (!targetQuotationId) {
+        throw new BillingDomainError(400, 'Please select a bill or quotation to record payment.');
+      }
+
       const qRow = this.sql
         .prepare('SELECT data_json FROM billing_quotations WHERE id = ? AND advocate_user_id = ?')
-        .get(payload.quotationId, advocateUserId) as { data_json: string } | undefined;
+        .get(targetQuotationId, advocateUserId) as { data_json: string } | undefined;
       if (!qRow) throw new BillingDomainError(404, 'Quotation not found.');
       const quotation = JSON.parse(qRow.data_json) as BillingQuotation;
 
@@ -1072,10 +1470,6 @@ export class ChamberBillingService {
         throw new BillingDomainError(400, `Cannot record payment on a ${quotation.status} quotation.`);
       }
 
-      const amount = roundCurrency(Number(payload.amount));
-      if (!Number.isFinite(amount) || amount <= 0) {
-        throw new BillingDomainError(400, 'Payment amount must be greater than ₹0.');
-      }
       if (amount > quotation.balance) {
         throw new BillingDomainError(
           400,
@@ -1103,10 +1497,6 @@ export class ChamberBillingService {
         }
       }
 
-      const settings = this.getSettings(advocateUserId);
-      const paymentDate = payload.paymentDate?.slice(0, 10) || todayIsoDate();
-      const now = new Date().toISOString();
-
       const receiptNumber = this.nextDocumentNumber(
         advocateUserId,
         'RECEIPT',
@@ -1129,7 +1519,7 @@ export class ChamberBillingService {
         referencedDocNumber: bill ? bill.documentNumber : quotation.documentNumber,
         receiptKind: bill ? 'bill_settlement' : 'instalment',
         paymentDate,
-        paymentMethod: payload.paymentMethod || 'UPI',
+        paymentMethod: normalizedMethod,
         referenceNumber: payload.referenceNumber?.trim() || undefined,
         feeBreakdown: allocatePaymentBreakdown(quotation.feeBreakdown, amount),
         amountReceived: amount,
@@ -1161,6 +1551,7 @@ export class ChamberBillingService {
         quotationId: quotation.id,
         billId: bill?.id,
         receiptId: receipt.id,
+        idempotencyKey: cleanIdempotencyKey || undefined,
         amount,
         paymentMethod: receipt.paymentMethod,
         referenceNumber: receipt.referenceNumber,
@@ -2010,21 +2401,47 @@ export class ChamberBillingService {
     const clientMap = new Map(clients.map((c) => [c.id, c]));
 
     const activeQuotations = quotations.filter((q) => q.status !== 'Cancelled');
+    const directActiveBills = bills.filter(
+      (b) => (!b.quotationId || b.isDirectBill) && b.status !== 'Cancelled' && b.status !== 'Draft'
+    );
+
     const totalQuoted = roundCurrency(
       activeQuotations.reduce((sum, q) => sum + q.feeBreakdown.total + q.lateFeesTotal, 0)
     );
-    const totalBilled = roundCurrency(
-      bills
-        .filter((b) => b.status !== 'Cancelled' && b.status !== 'Draft')
-        .reduce((sum, b) => sum + b.totalDueThisBill, 0)
+    const directBilled = roundCurrency(
+      directActiveBills.reduce((sum, b) => sum + b.totalDueThisBill, 0)
     );
-    const totalReceived = roundCurrency(
-      receipts.filter((r) => !r.cancelled).reduce((sum, r) => sum + r.amountReceived, 0)
+    const legacyBilled = roundCurrency(
+      activeQuotations.reduce(
+        (sum, q) =>
+          sum +
+          (q.status === 'Refunded'
+            ? Math.max(0, q.totalPaid - q.refundedTotal)
+            : roundCurrency(q.totalPaid + q.balance)),
+        0
+      )
     );
+    const totalBilled = roundCurrency(directBilled + legacyBilled);
+
     const totalRefunded = roundCurrency(refunds.reduce((sum, r) => sum + r.totalRefundAmount, 0));
-    const outstanding = roundCurrency(
+    const totalReceived = roundCurrency(
+      Math.max(
+        0,
+        receipts.filter((r) => !r.cancelled).reduce((sum, r) => sum + r.amountReceived, 0) -
+          totalRefunded
+      )
+    );
+
+    const directOutstanding = roundCurrency(
+      directActiveBills.reduce(
+        (sum, b) => sum + Math.max(0, roundCurrency(b.totalDueThisBill - b.amountPaidAgainstBill)),
+        0
+      )
+    );
+    const legacyOutstanding = roundCurrency(
       activeQuotations.reduce((sum, q) => sum + Math.max(0, q.balance), 0)
     );
+    const outstanding = roundCurrency(directOutstanding + legacyOutstanding);
 
     const overdueByClient = new Map<
       string,
@@ -2039,6 +2456,8 @@ export class ChamberBillingService {
     >();
 
     const upcomingDues: BillingDashboardSummary['upcomingDues'] = [];
+    const pendingPayments: BillingDashboardSummary['pendingPayments'] = [];
+    const openBillSumByQuotation = new Map<string, number>();
     let overdueCount = 0;
 
     for (const b of bills) {
@@ -2046,7 +2465,28 @@ export class ChamberBillingService {
       const due = roundCurrency(Math.max(0, b.totalDueThisBill - b.amountPaidAgainstBill));
       if (due <= 0) continue;
 
+      if (b.quotationId) {
+        openBillSumByQuotation.set(
+          b.quotationId,
+          roundCurrency((openBillSumByQuotation.get(b.quotationId) || 0) + due)
+        );
+      }
+
       const c = clientMap.get(b.clientId);
+      pendingPayments.push({
+        billId: b.id,
+        quotationId: b.quotationId || undefined,
+        documentNumber: b.documentNumber,
+        clientId: b.clientId,
+        clientName: c?.name || 'Client',
+        phone: c?.phone || '',
+        date: b.billDate,
+        totalAmount: b.totalDueThisBill,
+        amountPaid: b.amountPaidAgainstBill,
+        balanceDue: due,
+        status: b.status,
+      });
+
       if (b.status === 'Overdue' || b.dueDate < asOfDate) {
         overdueCount += 1;
         const prev = overdueByClient.get(b.clientId);
@@ -2077,7 +2517,29 @@ export class ChamberBillingService {
       }
     }
 
+    // Include any historical quotations that still have a pending balance not covered by an open bill
+    for (const q of activeQuotations) {
+      if (q.balance <= 0) continue;
+      const covered = openBillSumByQuotation.get(q.id) || 0;
+      const uncovered = roundCurrency(Math.max(0, q.balance - covered));
+      if (uncovered <= 0) continue;
+      const c = clientMap.get(q.clientId);
+      pendingPayments.push({
+        quotationId: q.id,
+        documentNumber: q.documentNumber,
+        clientId: q.clientId,
+        clientName: c?.name || 'Client',
+        phone: c?.phone || '',
+        date: q.issueDate,
+        totalAmount: roundCurrency(q.feeBreakdown.total + q.lateFeesTotal),
+        amountPaid: q.totalPaid,
+        balanceDue: uncovered,
+        status: q.status,
+      });
+    }
+
     upcomingDues.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    pendingPayments.sort((a, b) => b.date.localeCompare(a.date));
 
     return {
       totalBilled,
@@ -2088,6 +2550,7 @@ export class ChamberBillingService {
       overdueCount,
       overdueClients: Array.from(overdueByClient.values()).sort((a, b) => b.overdueAmount - a.overdueAmount),
       upcomingDues,
+      pendingPayments,
     };
   }
 }
