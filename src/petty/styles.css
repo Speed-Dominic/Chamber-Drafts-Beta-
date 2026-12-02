@@ -1,0 +1,164 @@
+/* Isolated styles for Petty (विविध / पेटी कार्य) module.
+ * Bundles Noto Sans Devanagari locally via @fontsource (zero runtime CDN dependency).
+ * Mangal is primary for Hindi; Noto Sans Devanagari is the offline fallback.
+ */
+@import "@fontsource/noto-sans-devanagari/400.css";
+@import "@fontsource/noto-sans-devanagari/500.css";
+@import "@fontsource/noto-sans-devanagari/600.css";
+@import "@fontsource/noto-sans-devanagari/700.css";
+
+.petty-hindi-font {
+  font-family: "Mangal", "Noto Sans Devanagari", "Times New Roman", serif;
+  letter-spacing: normal;
+  text-transform: none;
+  font-variant-ligatures: normal;
+  font-feature-settings: "kern" 1, "liga" 1, "clig" 1;
+}
+
+.petty-sheet-hindi {
+  font-family: "Mangal", "Noto Sans Devanagari", "Times New Roman", serif;
+  color: #000000;
+  background-color: #ffffff;
+  letter-spacing: normal;
+  text-transform: none;
+  hyphens: none;
+  -webkit-hyphens: none;
+  word-break: normal;
+  overflow-wrap: break-word;
+  orphans: 2;
+  widows: 2;
+  font-variant-ligatures: normal;
+}
+
+.petty-sheet-hindi p,
+.petty-sheet-hindi td,
+.petty-sheet-hindi th,
+.petty-sheet-hindi div {
+  font-family: "Mangal", "Noto Sans Devanagari", "Times New Roman", serif;
+  letter-spacing: normal;
+  hyphens: none;
+  -webkit-hyphens: none;
+  word-break: normal;
+  overflow-wrap: break-word;
+  orphans: 2;
+  widows: 2;
+}
+
+.petty-sheet-english {
+  color: #000000;
+  background-color: #ffffff;
+  hyphens: manual;
+  orphans: 2;
+  widows: 2;
+}
+
+.petty-page-legal {
+  width: 8.5in;
+  height: 14in;
+  background: #ffffff;
+  color: #000000;
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.petty-page-a4 {
+  width: 8.27in;
+  height: 11.69in;
+  background: #ffffff;
+  color: #000000;
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.petty-placeholder-highlight {
+  background-color: #fef08a;
+  color: #713f12;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.petty-schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.petty-schedule-table th,
+.petty-schedule-table td {
+  border: 1px solid #1e293b;
+  padding: 4pt 6pt;
+  vertical-align: top;
+}
+
+.petty-schedule-table th {
+  background-color: #f8fafc;
+  font-weight: 700;
+}
+
+/* Scoped print rules active ONLY while printing a Petty document */
+@media print {
+  body.petty-printing {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.petty-printing * {
+    visibility: hidden !important;
+  }
+
+  body.petty-printing #printable-petty-document,
+  body.petty-printing #printable-petty-document * {
+    visibility: visible !important;
+  }
+
+  body.petty-printing #printable-petty-document {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  body.petty-printing .petty-page-scale-box {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.petty-printing .petty-page-legal {
+    width: 8.5in !important;
+    height: 14in !important;
+    transform: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  body.petty-printing .petty-page-a4 {
+    width: 8.27in !important;
+    height: 11.69in !important;
+    transform: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  body.petty-printing .petty-page-scale-box:last-child .petty-page-legal,
+  body.petty-printing .petty-page-scale-box:last-child .petty-page-a4 {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  body.petty-printing .petty-placeholder-highlight {
+    background-color: transparent !important;
+    color: inherit !important;
+    padding: 0 !important;
+  }
+}

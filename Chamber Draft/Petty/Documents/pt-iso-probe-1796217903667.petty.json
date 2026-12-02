@@ -1,0 +1,63 @@
+{
+  "id": "pt-iso-probe-1796217903667",
+  "language": "hindi",
+  "templateId": "pt-hi-noc",
+  "templateName": "अनापत्ति प्रमाण-पत्र",
+  "category": "सूचना, विलेख एवं अन्य",
+  "title": "अनापत्ति परीक्षण pt-iso-probe-1796217903667",
+  "subTitle": "",
+  "governingLaw": "",
+  "dateText": "०१/०१/२०२६",
+  "placeText": "जबलपुर",
+  "stampDetails": {
+    "applicable": false,
+    "value": "",
+    "serialNumber": "",
+    "purchaseDate": "",
+    "purchasedBy": ""
+  },
+  "partiesIntro": "",
+  "parties": [],
+  "recitalsHeading": "प्रस्तावना",
+  "recitals": [],
+  "clausesHeading": "शर्तें",
+  "clauses": [
+    {
+      "id": "cl-1",
+      "level": 1,
+      "text": "संयुक्ताक्षर क्ष त्र ज्ञ श्र परीक्षण।"
+    }
+  ],
+  "definedTerms": [],
+  "schedules": [],
+  "executionHeading": "साक्ष्य",
+  "executionNote": "हस्ताक्षरित।",
+  "includeWitnesses": false,
+  "witnesses": [],
+  "advocateName": "",
+  "advocateEnrollment": "",
+  "includeAdvocateFooter": false,
+  "pageSetup": {
+    "paperSize": "LEGAL",
+    "englishFont": "Times New Roman",
+    "fontSizePt": 14,
+    "lineSpacing": 1.5,
+    "margins": {
+      "top": 1,
+      "right": 1,
+      "bottom": 1,
+      "left": 1.5
+    },
+    "pageNumberDigits": "hindi",
+    "clauseDigits": "hindi",
+    "headerText": "",
+    "footerText": "",
+    "includeTableOfContents": false
+  },
+  "status": "Draft",
+  "createdAt": "2026-12-02T13:25:03.667Z",
+  "updatedAt": "2026-12-02T13:25:03.678Z",
+  "ownerUserId": "local-standalone-admin",
+  "ownerUsername": "chamber-local",
+  "isProtectedExisting": true
+}

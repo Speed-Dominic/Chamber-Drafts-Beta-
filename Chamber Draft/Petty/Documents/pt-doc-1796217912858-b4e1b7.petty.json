@@ -1,0 +1,63 @@
+{
+  "id": "pt-doc-1796217912858-b4e1b7",
+  "language": "english",
+  "templateId": "pt-en-noc",
+  "templateName": "NOC",
+  "category": "Notices, Deeds & Misc",
+  "title": "ISO CHECK 2 (Copy)",
+  "subTitle": "",
+  "governingLaw": "",
+  "dateText": "01 January 2026",
+  "placeText": "Jabalpur",
+  "stampDetails": {
+    "applicable": false,
+    "value": "",
+    "serialNumber": "",
+    "purchaseDate": "",
+    "purchasedBy": ""
+  },
+  "partiesIntro": "",
+  "parties": [],
+  "recitalsHeading": "RECITALS",
+  "recitals": [],
+  "clausesHeading": "CLAUSES",
+  "clauses": [
+    {
+      "id": "cl-1",
+      "level": 1,
+      "text": "Test."
+    }
+  ],
+  "definedTerms": [],
+  "schedules": [],
+  "executionHeading": "SIGN",
+  "executionNote": "Signed.",
+  "includeWitnesses": false,
+  "witnesses": [],
+  "advocateName": "",
+  "advocateEnrollment": "",
+  "includeAdvocateFooter": false,
+  "pageSetup": {
+    "paperSize": "A4",
+    "englishFont": "Times New Roman",
+    "fontSizePt": 12,
+    "lineSpacing": 1.5,
+    "margins": {
+      "top": 1,
+      "right": 1,
+      "bottom": 1,
+      "left": 1.5
+    },
+    "pageNumberDigits": "latin",
+    "clauseDigits": "latin",
+    "headerText": "",
+    "footerText": "",
+    "includeTableOfContents": false
+  },
+  "status": "Draft",
+  "createdAt": "2026-12-02T13:25:12.858Z",
+  "updatedAt": "2026-12-02T13:25:12.858Z",
+  "ownerUserId": "local-standalone-admin",
+  "ownerUsername": "chamber-local",
+  "isProtectedExisting": false
+}

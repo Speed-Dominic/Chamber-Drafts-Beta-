@@ -1,0 +1,83 @@
+{
+  "id": "dc-verify-iso-1",
+  "templateId": "dc-tpl-plaint",
+  "templateName": "वाद-पत्र (Plaint)",
+  "draftTitle": "वाद-पत्र परीक्षण",
+  "courtName": "न्यायालय श्रीमान् व्यवहार न्यायाधीश",
+  "districtPlace": "जबलपुर",
+  "caseType": "R.C.S.A.",
+  "caseNumber": "101",
+  "caseYear": "2026",
+  "criminalRegime": "none",
+  "statutoryProvisions": "आदेश 7 नियम 1 CPC",
+  "firstPartyLabel": "वादी",
+  "secondPartyLabel": "प्रतिवादी",
+  "firstParties": [
+    {
+      "id": "p1",
+      "name": "रामलाल",
+      "relationType": "पुत्र",
+      "relationName": "श्यामलाल",
+      "age": "40",
+      "occupation": "कृषि",
+      "address": "जबलपुर"
+    }
+  ],
+  "secondParties": [
+    {
+      "id": "p2",
+      "name": "मोहनलाल",
+      "relationType": "पुत्र",
+      "relationName": "सोहनलाल",
+      "age": "45",
+      "occupation": "व्यापार",
+      "address": "जबलपुर"
+    }
+  ],
+  "showCauseTitle": true,
+  "factsHeading": "तथ्य",
+  "facts": [
+    {
+      "id": "f1",
+      "text": "यह कि वादी निवासी है।"
+    }
+  ],
+  "showGroundsSection": false,
+  "groundsHeading": "आधार",
+  "grounds": [],
+  "prayerHeading": "प्रार्थना",
+  "prayerIntro": "अतः प्रार्थना है कि :-",
+  "prayerClauses": [
+    {
+      "id": "pr1",
+      "text": "वाद स्वीकार हो।"
+    }
+  ],
+  "showVerificationSection": true,
+  "verificationHeading": "सत्यापन",
+  "verificationText": "सत्यापित।",
+  "filingPlace": "जबलपुर",
+  "filingDate": "01/12/2026",
+  "advocateName": "अधिवक्ता क ख ग",
+  "enrollmentNo": "MP/100/2020",
+  "partySignatureLabel": "वादी",
+  "pageSetup": {
+    "paperSize": "LEGAL",
+    "fontSizePt": 14,
+    "lineSpacing": 1.5,
+    "margins": {
+      "top": 1,
+      "right": 1,
+      "bottom": 1,
+      "left": 1.5
+    },
+    "pageNumberDigits": "hindi",
+    "paragraphDigits": "hindi"
+  },
+  "status": "मसौदा",
+  "ownerUserId": "local-standalone-admin",
+  "ownerUsername": "chamber-local",
+  "isProtectedExisting": true,
+  "createdAt": "2026-12-02T13:12:08.711Z",
+  "updatedAt": "2026-12-02T13:12:08.711Z"
+}

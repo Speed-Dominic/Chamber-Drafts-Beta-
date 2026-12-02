@@ -1,0 +1,115 @@
+/* Isolated styles for District Courts Drafting (जिला न्यायालय अभिलेखन).
+ * Bundles Noto Sans Devanagari locally via @fontsource (zero CDN/internet dependency).
+ * Mangal is always primary; Noto Sans Devanagari is the offline fallback.
+ */
+@import "@fontsource/noto-sans-devanagari/400.css";
+@import "@fontsource/noto-sans-devanagari/500.css";
+@import "@fontsource/noto-sans-devanagari/600.css";
+@import "@fontsource/noto-sans-devanagari/700.css";
+
+.district-hindi-font {
+  font-family: "Mangal", "Noto Sans Devanagari", sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  font-variant-ligatures: normal;
+  font-feature-settings: "kern" 1, "liga" 1, "clig" 1;
+}
+
+.district-legal-sheet {
+  font-family: "Mangal", "Noto Sans Devanagari", sans-serif;
+  color: #000000;
+  background-color: #ffffff;
+  letter-spacing: normal;
+  text-transform: none;
+  hyphens: none;
+  -webkit-hyphens: none;
+  word-break: normal;
+  overflow-wrap: break-word;
+  orphans: 2;
+  widows: 2;
+  font-variant-ligatures: normal;
+}
+
+.district-legal-sheet p,
+.district-legal-sheet td,
+.district-legal-sheet th,
+.district-legal-sheet div {
+  font-family: "Mangal", "Noto Sans Devanagari", sans-serif;
+  letter-spacing: normal;
+  hyphens: none;
+  -webkit-hyphens: none;
+  word-break: normal;
+  overflow-wrap: break-word;
+  orphans: 2;
+  widows: 2;
+}
+
+.district-legal-page {
+  width: 8.5in;
+  height: 14in;
+  background: #ffffff;
+  color: #000000;
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.district-party-leader {
+  flex: 1 1 auto;
+  border-bottom: 1.5px dotted #111827;
+  margin: 0 6pt 4pt 6pt;
+  min-width: 24pt;
+}
+
+/* When printing from District Courts, our LegalPagePreview injects a temporary
+ * #district-print-page-override <style> tag for @page { size: 8.5in 14in; margin: 0; }
+ * and activates body.district-printing so High Court A4 print rules are untouched.
+ */
+@media print {
+  body.district-printing {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.district-printing * {
+    visibility: hidden !important;
+  }
+
+  body.district-printing #printable-district-document,
+  body.district-printing #printable-district-document * {
+    visibility: visible !important;
+  }
+
+  body.district-printing #printable-district-document {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 8.5in !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  body.district-printing .district-legal-page-scale-box {
+    width: 8.5in !important;
+    height: 14in !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.district-printing .district-legal-page {
+    transform: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  body.district-printing .district-legal-page-scale-box:last-child .district-legal-page {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
