@@ -314,7 +314,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-start justify-center pt-[8vh] px-4 pb-6"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-start justify-center pt-[8vh] px-4 pb-6"
       role="dialog"
       aria-modal="true"
       aria-label="Search Chamber Workspace"
@@ -322,23 +322,23 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="chamber-stage-enter w-full max-w-2xl bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#232B3A] rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[78vh]">
+      <div className="chamber-stage-enter w-full max-w-2xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[78vh]">
         {/* Search Input Header */}
-        <div className="px-4 py-3.5 border-b border-slate-200 dark:border-[#1B2230] flex items-center gap-3">
-          <Search className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D] shrink-0" />
+        <div className="px-4 py-3.5 border-b border-slate-200 dark:border-[#20232B] flex items-center gap-3">
+          <Search className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA] shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search matters, case numbers, drafts, documents, templates, or clients..."
-            className="flex-1 bg-transparent text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 px-1.5"
+              className="text-xs text-slate-400 dark:text-[#71717A] hover:text-slate-700 dark:hover:text-white px-1.5"
             >
               Clear
             </button>
@@ -347,14 +347,14 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#121722]"
+            className="p-1.5 rounded-xl text-slate-500 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#101010]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Category Filter Strip */}
-        <div className="px-4 py-2 bg-slate-50 dark:bg-[#0B0E14] border-b border-slate-200 dark:border-[#1B2230] flex items-center gap-1.5 overflow-x-auto">
+        <div className="px-4 py-2 bg-slate-50 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B] flex items-center gap-1.5 overflow-x-auto">
           {FILTER_TABS.map((tab) => {
             const active = category === tab.id;
             return (
@@ -362,10 +362,10 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setCategory(tab.id)}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                   active
-                    ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-[#141B26]'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                    : 'text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-200/70 dark:hover:bg-[#101010]'
                 }`}
               >
                 {tab.label}
@@ -375,13 +375,13 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
         </div>
 
         {/* Results */}
-        <div className="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-[#151B26]">
+        <div className="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-[#20232B]/70">
           {filtered.length === 0 ? (
             <div className="py-12 px-6 text-center">
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
+              <p className="text-sm font-medium text-slate-700 dark:text-white">
                 No matching records found
               </p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-1">
                 Try another case number, party name, proceeding code, or switch filter tabs.
               </p>
             </div>
@@ -393,26 +393,26 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
                   key={item.id}
                   type="button"
                   onClick={item.onSelect}
-                  className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-[#0C1018] transition-colors group"
+                  className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-[#101010] transition-colors group"
                 >
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-[#0D1119] border border-slate-200 dark:border-[#1E2533] flex items-center justify-center text-slate-600 dark:text-[#D4AE5D] shrink-0 mt-0.5">
+                    <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1677FF]/15 border border-slate-200 dark:border-[#1677FF]/30 flex items-center justify-center text-slate-600 dark:text-[#60A5FA] shrink-0 mt-0.5">
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[13px] font-medium text-slate-900 dark:text-slate-100 truncate">
+                      <div className="text-[13px] font-medium text-slate-900 dark:text-white truncate">
                         {item.title}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      <div className="text-xs text-slate-500 dark:text-[#A1A1AA] truncate mt-0.5">
                         {item.meta}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2.5 shrink-0">
-                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-[#71717A] tabular-nums">
                       {item.badgeText}
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#0A1628] dark:group-hover:text-[#D4AE5D] transition-colors" />
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-[#71717A] group-hover:text-[#0A1628] dark:group-hover:text-[#60A5FA] transition-colors" />
                   </div>
                 </button>
               );
@@ -421,7 +421,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
         </div>
 
         {/* Keyboard Hint Footer */}
-        <div className="px-4 py-2 bg-slate-50 dark:bg-[#0B0E14] border-t border-slate-200 dark:border-[#1B2230] flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+        <div className="px-4 py-2 bg-slate-50 dark:bg-[#0B0B0B] border-t border-slate-200 dark:border-[#20232B] flex items-center justify-between text-[11px] text-slate-500 dark:text-[#71717A]">
           <span className="tabular-nums">Showing {filtered.length} matching item(s)</span>
           <span>Press Esc to close</span>
         </div>

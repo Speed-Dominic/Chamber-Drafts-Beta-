@@ -228,11 +228,11 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
 
   return (
     <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 sm:p-5">
-      <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl">
+      <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-[#0A1628] dark:text-slate-100">
+            <h3 className="text-base font-bold text-[#0A1628] dark:text-white">
               {isEditing
                 ? isHindi
                   ? `टेम्पलेट संपादित करें — ${tpl.name || tpl.defaultTitle}`
@@ -248,7 +248,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131924]"
+            className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#101010]"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -273,16 +273,16 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
             className={`rounded-xl border-2 border-dashed p-4 transition-colors ${
               dragActive
                 ? 'border-[#C59B43] bg-[#C59B43]/10'
-                : 'border-slate-300 dark:border-[#2A3346] bg-slate-50/70 dark:bg-[#0F141D]'
+                : 'border-slate-300 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B]'
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="p-2.5 rounded-lg bg-[#0A1628]/10 dark:bg-[#C59B43]/15 text-[#0A1628] dark:text-[#E6C885]">
+                <div className="p-2.5 rounded-lg bg-[#0A1628]/10 dark:bg-[#1677FF]/15 text-[#0A1628] dark:text-[#60A5FA]">
                   <FileUp className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <div className="text-sm font-semibold text-slate-900 dark:text-white">
                     {isEditing
                       ? 'Optional: Re-extract Format from Word (.docx) or PDF (.pdf)'
                       : 'Extract Format & Clauses from Word (.docx) or PDF (.pdf)'}
@@ -309,7 +309,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                   type="button"
                   disabled={extracting}
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90 flex items-center gap-1.5 disabled:opacity-60"
+                  className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white hover:opacity-90 flex items-center gap-1.5 disabled:opacity-60"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>{extracting ? 'Extracting format...' : 'Choose Word / PDF File'}</span>
@@ -342,9 +342,9 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Language & Basic Metadata */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-xl border border-slate-200 dark:border-[#1E2533]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-xl border border-slate-200 dark:border-[#20232B]">
             <div>
-              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-[#A1A1AA]">
                 Template Language
               </label>
               <div className="flex gap-2">
@@ -353,8 +353,8 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                   onClick={() => handleLanguageSwitch('english')}
                   className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold border ${
                     tpl.language === 'english'
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                      : 'bg-slate-50 dark:bg-[#131924] border-slate-200 dark:border-[#232B3A]'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                      : 'bg-slate-50 dark:bg-[#101010] border-slate-200 dark:border-[#20232B]'
                   }`}
                 >
                   English
@@ -364,8 +364,8 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                   onClick={() => handleLanguageSwitch('hindi')}
                   className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold border petty-hindi-font ${
                     tpl.language === 'hindi'
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                      : 'bg-slate-50 dark:bg-[#131924] border-slate-200 dark:border-[#232B3A]'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                      : 'bg-slate-50 dark:bg-[#101010] border-slate-200 dark:border-[#20232B]'
                   }`}
                 >
                   हिंदी (Devanagari / Mangal)
@@ -374,13 +374,13 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-[#A1A1AA]">
                 Category
               </label>
               <select
                 value={tpl.category}
                 onChange={(e) => setTpl((p) => ({ ...p, category: e.target.value as PettyTemplateCategory }))}
-                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-sm"
+                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-sm"
               >
                 {categories.map((c) => (
                   <option key={c} value={c}>
@@ -391,7 +391,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-[#A1A1AA]">
                 Template Name *
               </label>
               <PettyField
@@ -403,7 +403,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-[#A1A1AA]">
                 Default Document Heading / Title *
               </label>
               <PettyField
@@ -415,7 +415,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-[#A1A1AA]">
                 Default Subtitle
               </label>
               <PettyField
@@ -427,7 +427,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
             </div>
 
             <div>
-              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-[#A1A1AA]">
                 Governing Law / Act (Editable)
               </label>
               <PettyField
@@ -439,7 +439,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-[#A1A1AA]">
                 Description
               </label>
               <PettyField
@@ -479,8 +479,8 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Extracted / Default Page Format */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#20232B] space-y-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-[#A1A1AA]">
               Page Format & Typography Defaults
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -489,7 +489,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                 <select
                   value={pageSetup.paperSize}
                   onChange={(e) => updatePageSetup({ paperSize: e.target.value as PettyPaperSize })}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-xs"
                 >
                   <option value="A4">A4 (8.27" × 11.69")</option>
                   <option value="LEGAL">Legal (8.5" × 14")</option>
@@ -502,13 +502,13 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                   <input
                     readOnly
                     value="Mangal (Noto fallback)"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#232B3A] bg-slate-100 dark:bg-[#131924] text-xs"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#20232B] bg-slate-100 dark:bg-[#101010] text-xs"
                   />
                 ) : (
                   <select
                     value={pageSetup.englishFont}
                     onChange={(e) => updatePageSetup({ englishFont: e.target.value as PettyEnglishFont })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-xs"
                   >
                     <option value="Times New Roman">Times New Roman</option>
                     <option value="Calibri">Calibri</option>
@@ -530,7 +530,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                       fontSizePt: clampPettyFontSize(Number(e.target.value), tpl.language),
                     })
                   }
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-xs"
                 />
               </div>
 
@@ -543,7 +543,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                       lineSpacing: normalizePettyLineSpacing(Number(e.target.value)) as PettyLineSpacing,
                     })
                   }
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-xs"
                 >
                   <option value={1.15}>1.15</option>
                   <option value={1.5}>1.5</option>
@@ -570,7 +570,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                         },
                       })
                     }
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-xs"
                   />
                 </div>
               ))}
@@ -578,9 +578,9 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Parties Intro & Party Roles */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] space-y-3">
+          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#20232B] space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-[#A1A1AA]">
                 Parties & Intro
               </h4>
               <button
@@ -599,7 +599,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                     ],
                   }))
                 }
-                className="text-xs px-2.5 py-1 rounded bg-slate-100 dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A] flex items-center gap-1"
+                className="text-xs px-2.5 py-1 rounded bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] flex items-center gap-1"
               >
                 <Plus className="w-3 h-3" /> Add Party Role
               </button>
@@ -627,7 +627,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                           defaultParties: p.defaultParties.map((x, i) => (i === idx ? { ...x, entityType: val } : x)),
                         }));
                       }}
-                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
+                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-xs"
                     >
                       <option value="individual">Individual</option>
                       <option value="firm">Firm</option>
@@ -681,15 +681,15 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Recitals */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] space-y-2.5">
+          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#20232B] space-y-2.5">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-[#A1A1AA]">
                 Recitals ({tpl.recitals.length})
               </h4>
               <button
                 type="button"
                 onClick={() => setTpl((p) => ({ ...p, recitals: [...p.recitals, ''] }))}
-                className="text-xs px-2.5 py-1 rounded bg-slate-100 dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A] flex items-center gap-1"
+                className="text-xs px-2.5 py-1 rounded bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] flex items-center gap-1"
               >
                 <Plus className="w-3 h-3" /> Add Recital
               </button>
@@ -725,9 +725,9 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Operative Clauses & Chapters */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] space-y-3">
+          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#20232B] space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-[#A1A1AA]">
                 Clauses & Chapters ({tpl.clauses.length})
               </h4>
               <button
@@ -738,7 +738,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                     clauses: [...p.clauses, { level: 1, heading: '', text: '' }],
                   }))
                 }
-                className="text-xs px-2.5 py-1 rounded bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black font-semibold flex items-center gap-1"
+                className="text-xs px-2.5 py-1 rounded bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white font-semibold flex items-center gap-1"
               >
                 <Plus className="w-3 h-3" /> Add Clause
               </button>
@@ -748,7 +748,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
               {tpl.clauses.map((cl, idx) => (
                 <div
                   key={idx}
-                  className="p-3 rounded-lg bg-slate-50/70 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2"
+                  className="p-3 rounded-lg bg-slate-50/70 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2"
                 >
                   <div className="flex flex-wrap items-center gap-2 justify-between">
                     <div className="flex items-center gap-2">
@@ -762,7 +762,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                             clauses: p.clauses.map((x, i) => (i === idx ? { ...x, level: lvl } : x)),
                           }));
                         }}
-                        className="px-2 py-1 rounded border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
+                        className="px-2 py-1 rounded border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-xs"
                       >
                         <option value={1}>Level 1 (Main Clause)</option>
                         <option value={2}>Level 2 (Sub-clause)</option>
@@ -780,7 +780,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                             return { ...p, clauses: next };
                           })
                         }
-                        className="p-1 rounded hover:bg-slate-200 dark:hover:bg-[#1B2230] disabled:opacity-40"
+                        className="p-1 rounded hover:bg-slate-200 dark:hover:bg-[#101010] disabled:opacity-40"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
@@ -794,7 +794,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                             return { ...p, clauses: next };
                           })
                         }
-                        className="p-1 rounded hover:bg-slate-200 dark:hover:bg-[#1B2230] disabled:opacity-40"
+                        className="p-1 rounded hover:bg-slate-200 dark:hover:bg-[#101010] disabled:opacity-40"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
@@ -859,9 +859,9 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Schedule Tables */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] space-y-2.5">
+          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#20232B] space-y-2.5">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-[#A1A1AA] flex items-center gap-1.5">
                 <FileSpreadsheet className="w-3.5 h-3.5" /> Schedules / Tables ({tpl.schedules.length})
               </h4>
               <button
@@ -879,14 +879,14 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                     ],
                   }))
                 }
-                className="text-xs px-2.5 py-1 rounded bg-slate-100 dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A] flex items-center gap-1"
+                className="text-xs px-2.5 py-1 rounded bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] flex items-center gap-1"
               >
                 <Plus className="w-3 h-3" /> Add Schedule Table
               </button>
             </div>
 
             {tpl.schedules.map((sch, sIdx) => (
-              <div key={sIdx} className="p-3 rounded-lg bg-slate-50/70 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+              <div key={sIdx} className="p-3 rounded-lg bg-slate-50/70 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex-1">
                     <PettyField
@@ -922,8 +922,8 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Execution Note */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] space-y-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#20232B] space-y-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-[#A1A1AA]">
               Execution & Closing Block
             </h4>
             <PettyField
@@ -944,7 +944,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-[#1E2533] flex flex-wrap items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-slate-500">
             Templates are stored privately in Petty SQLite storage (`petty_templates`).
           </div>
@@ -952,7 +952,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 rounded-lg text-xs border border-slate-300 dark:border-[#263042]"
+              className="px-3.5 py-2 rounded-lg text-xs border border-slate-300 dark:border-[#20232B]"
             >
               Cancel
             </button>
@@ -962,8 +962,8 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
               onClick={() => void handleSave(false)}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 disabled:opacity-60 ${
                 showStartDrafting
-                  ? 'border border-[#0A1628] dark:border-[#C59B43] text-[#0A1628] dark:text-[#E6C885]'
-                  : 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
+                  ? 'border border-[#0A1628] dark:border-[#1677FF] text-[#0A1628] dark:text-[#60A5FA]'
+                  : 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white'
               }`}
             >
               <Save className="w-3.5 h-3.5" />
@@ -974,7 +974,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSave(true)}
-                className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1.5 disabled:opacity-60"
+                className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white flex items-center gap-1.5 disabled:opacity-60"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Save & Start Drafting</span>

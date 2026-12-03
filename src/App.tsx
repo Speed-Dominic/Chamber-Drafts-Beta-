@@ -1,5 +1,19 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarDays, Lock, Plus, Search } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bell,
+  CalendarDays,
+  ChevronDown,
+  Cpu,
+  FileText,
+  Lock,
+  LogOut,
+  Moon,
+  Plus,
+  Search,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sun,
+} from 'lucide-react';
 import { AdvocateBandIcon } from './components/AdvocateBandIcon';
 import { ChamberIntroOverlay } from './components/ChamberIntroOverlay';
 import {
@@ -65,7 +79,7 @@ import { BillingView } from './billing/components/BillingView';
 import { CaseCalendarView } from './components/CaseCalendarView';
 import { AiServerStatus, CustomizeChamberModal } from './components/CustomizeChamberModal';
 import { buildAiRequestHeaders, setStoredGeminiApiKey } from './services/aiClient';
-import { normalizeToDateKey } from './utils/caseCalendar';
+import { buildCalendarEvents, getTodayDateKey, normalizeToDateKey } from './utils/caseCalendar';
 
 const SECTION_TITLES: Record<NavSection, { title: string; subtitle: string }> = {
   dashboard: {
@@ -118,6 +132,18 @@ const SECTION_TITLES: Record<NavSection, { title: string; subtitle: string }> = 
   },
 };
 
+function getInitials(rawName?: string): string {
+  if (!rawName) return 'CD';
+  const cleaned = rawName
+    .replace(/^adv\.?\s+/i, '')
+    .replace(/^advocate\s+/i, '')
+    .trim();
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'CD';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export default function App() {
   const [sessionState, setSessionState] = useState<AuthSessionState | null>(null);
   const [vault, setVault] = useState<VaultState | null>(null);
@@ -132,6 +158,11 @@ export default function App() {
   const [unlockInput, setUnlockInput] = useState('');
   const [unlockError, setUnlockError] = useState('');
   const initialLockCheckedRef = useRef(false);
+
+  // Header popovers
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const headerMenusRef = useRef<HTMLDivElement | null>(null);
 
   // Studio routing context
   const [studioMatterId, setStudioMatterId] = useState<string | undefined>(undefined);
@@ -224,8 +255,6 @@ export default function App() {
 
       let loaded = await fetchCentralBootstrap();
 
-      // Seamless upgrade path: if central DB has no cases yet on first standalone local launch,
-      // migrate any pre-existing IndexedDB records once into SQLite.
       if (
         session.standaloneLocalMode &&
         loaded.cases.length === 0 &&
@@ -278,14 +307,26 @@ export default function App() {
         setSearchInitialCategory('all');
         setSearchOpen((prev) => !prev);
       }
+      if (e.key === 'Escape') {
+        setNotificationsOpen(false);
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (headerMenusRef.current && !headerMenusRef.current.contains(e.target as Node)) {
+        setNotificationsOpen(false);
+        setProfileMenuOpen(false);
+      }
     };
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     window.addEventListener('keydown', handleGlobalKey);
+    window.addEventListener('mousedown', handleClickOutside);
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('keydown', handleGlobalKey);
+      window.removeEventListener('mousedown', handleClickOutside);
     };
   }, [refreshSessionAndVault]);
 
@@ -604,6 +645,55 @@ export default function App() {
   const isCompact = Boolean(vault?.settings.uiCompactDensity);
   const currentUser = sessionState?.currentUser || null;
   const isReadOnlyRemote = Boolean(currentUser && currentUser.role !== 'admin');
+  const isAmoled = vault?.settings.theme === 'amoled';
+
+  const displayAdvocateName =
+    currentUser && !sessionState?.standaloneLocalMode
+      ? currentUser.displayName
+      : vault?.settings.advocateName || 'Advocate';
+
+  const avatarInitials = useMemo(() => getInitials(displayAdvocateName), [displayAdvocateName]);
+
+  const notificationItems = useMemo(() => {
+    if (!vault) return [];
+    const todayKey = getTodayDateKey();
+    const unapprovedDrafts = vault.drafts
+      .filter((d) => d.approvalStatus !== 'Advocate Approved')
+      .slice(0, 4)
+      .map((d) => ({
+        id: `notif-draft-${d.id}`,
+        title: d.matterTitle,
+        meta: `${d.approvalStatus} · ${d.proceedingName}`,
+        kind: 'Pending Review',
+        onClick: () => {
+          handleOpenCaseInStudio(d.matterId, d.id);
+          setNotificationsOpen(false);
+        },
+      }));
+
+    const upcomingEvs = buildCalendarEvents({
+      cases: vault.cases,
+      mentionMemos: vault.mentionMemos || [],
+    })
+      .filter((ev) => ev.dateKey >= todayKey)
+      .slice(0, 4)
+      .map((ev) => ({
+        id: `notif-ev-${ev.id}`,
+        title: ev.title,
+        meta: `${ev.dateKey === todayKey ? 'Today' : ev.dateKey} · ${ev.courtName}`,
+        kind: 'Hearing',
+        onClick: () => {
+          if (ev.matterId) {
+            handleOpenCaseInStudio(ev.matterId);
+          } else {
+            setActiveSection('calendar');
+          }
+          setNotificationsOpen(false);
+        },
+      }));
+
+    return [...upcomingEvs, ...unapprovedDrafts];
+  }, [vault]);
 
   const handleToggleTheme = async () => {
     if (!vault) return;
@@ -632,15 +722,15 @@ export default function App() {
       <ChamberIntroOverlay vaultReady={introReady} />
 
       {bootError ? (
-        <div className="min-h-screen bg-[#050608] text-white flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-[#0B0E14] border border-red-900/50 rounded-xl p-6 text-center space-y-4">
+        <div className="min-h-screen bg-black text-white flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-[#080808] border border-red-500/40 rounded-2xl p-6 text-center space-y-4">
             <AdvocateBandIcon className="w-11 h-11 mx-auto" />
             <div className="font-serif-legal text-xl font-bold tracking-wide">CHAMBER DRAFT</div>
             <p className="text-xs text-red-300 leading-relaxed">{bootError}</p>
             <button
               type="button"
               onClick={() => void refreshSessionAndVault()}
-              className="px-4 py-2 text-xs font-medium bg-[#C59B43] hover:bg-[#D4AE5D] text-black rounded-lg transition-colors"
+              className="px-4 py-2 text-xs font-medium bg-[#1677FF] hover:bg-[#2B85FF] text-white rounded-xl transition-colors"
             >
               Retry Connection
             </button>
@@ -652,23 +742,23 @@ export default function App() {
           onAuthenticated={refreshSessionAndVault}
         />
       ) : !vault ? (
-        <div className="min-h-screen bg-[#050608] text-white flex items-center justify-center p-6">
+        <div className="min-h-screen bg-black text-white flex items-center justify-center p-6">
           <div className="text-center space-y-2">
             <AdvocateBandIcon className="w-12 h-12 mx-auto" />
             <div className="font-serif-legal text-2xl font-bold tracking-wide">CHAMBER DRAFT</div>
-            <p className="text-xs text-slate-400">Connecting to Chamber Vault...</p>
+            <p className="text-xs text-[#A1A1AA]">Connecting to Chamber Vault...</p>
           </div>
         </div>
       ) : isLocked ? (
         <div className="min-h-screen bg-[#0A1628] dark:bg-black flex items-center justify-center p-6">
-          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl max-w-md w-full p-8 space-y-5">
+          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-md w-full p-8 space-y-5 shadow-2xl">
             <div className="flex items-center gap-3">
               <AdvocateBandIcon className="w-10 h-10 shrink-0" />
               <div className="min-w-0 flex-1">
-                <h1 className="font-serif-legal text-xl font-bold text-[#0A1628] dark:text-slate-100">
+                <h1 className="font-serif-legal text-xl font-bold text-[#0A1628] dark:text-white">
                   CHAMBER DRAFT
                 </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <p className="text-xs text-slate-500 dark:text-[#A1A1AA] flex items-center gap-1.5">
                   <Lock className="w-3 h-3 shrink-0" />
                   <span>Private Advocate Chamber Vault Locked</span>
                 </p>
@@ -677,7 +767,7 @@ export default function App() {
 
             <form onSubmit={handleUnlock} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                   Chamber Passcode
                 </label>
                 <input
@@ -687,13 +777,13 @@ export default function App() {
                   value={unlockInput}
                   onChange={(e) => setUnlockInput(e.target.value)}
                   placeholder="Enter passcode to unlock local records"
-                  className="w-full px-3 py-2.5 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                  className="w-full px-3 py-2.5 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                 />
               </div>
               {unlockError && <p className="text-xs text-red-700 dark:text-red-400">{unlockError}</p>}
               <button
                 type="submit"
-                className="w-full py-2.5 px-4 bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black text-sm font-medium rounded-lg transition-colors"
+                className="w-full py-2.5 px-5 bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white text-sm font-semibold rounded-full transition-all shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.45)]"
               >
                 Unlock Chamber
               </button>
@@ -701,7 +791,7 @@ export default function App() {
           </div>
         </div>
       ) : (
-        <div className="min-h-screen flex flex-col lg:flex-row bg-[#F6F7F9] dark:bg-black text-[#0F172A] dark:text-slate-100 transition-colors">
+        <div className="min-h-screen flex flex-col lg:flex-row bg-[#F6F7F9] dark:bg-black text-[#0F172A] dark:text-white transition-colors">
           <Sidebar
             activeSection={activeSection}
             onSelectSection={setActiveSection}
@@ -739,30 +829,22 @@ export default function App() {
           <div className="flex-1 flex flex-col min-w-0">
             {/* Top Workspace Header */}
             <header
-              className={`bg-white dark:bg-[#06080C] border-b border-slate-200 dark:border-[#1A202C] flex items-center justify-between gap-4 transition-colors ${
-                isCompact ? 'px-5 lg:px-6 py-3' : 'px-5 sm:px-6 lg:px-8 py-4'
+              className={`bg-white dark:bg-[#050505] border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-3 transition-colors sticky top-0 z-20 ${
+                isCompact ? 'px-5 lg:px-6 py-2.5' : 'px-5 sm:px-6 lg:px-8 py-3.5'
               }`}
             >
-              <div className="min-w-0">
-                <h2 className="text-base sm:text-lg font-semibold text-[#0A1628] dark:text-slate-100 truncate tracking-[-0.01em]">
-                  {headerMeta.title}
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                  {headerMeta.subtitle}
-                </p>
-              </div>
-              <div className="shrink-0 flex items-center gap-2.5">
-                {activeSection !== 'calendar' && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection('calendar')}
-                    title="Open Case Management Calendar"
-                    className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-slate-50 dark:bg-[#0D1119] hover:bg-slate-100 dark:hover:bg-[#141B26] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#232B3A] rounded-lg transition-all whitespace-nowrap"
-                  >
-                    <CalendarDays className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#D4AE5D]" />
-                    <span>Calendar</span>
-                  </button>
+              <div className="flex items-center gap-4 min-w-0 flex-1">
+                {activeSection !== 'dashboard' && (
+                  <div className="min-w-0 hidden md:block">
+                    <h2 className="text-sm sm:text-base font-semibold text-[#0A1628] dark:text-white truncate tracking-[-0.01em]">
+                      {headerMeta.title}
+                    </h2>
+                    <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA] truncate">
+                      {headerMeta.subtitle}
+                    </p>
+                  </div>
                 )}
+
                 <button
                   type="button"
                   onClick={() => {
@@ -770,18 +852,218 @@ export default function App() {
                     setSearchOpen(true);
                   }}
                   title="Search chamber workspace (Ctrl+K)"
-                  className="hidden sm:inline-flex items-center gap-2 px-3 py-2 text-xs font-medium bg-slate-50 dark:bg-[#0D1119] hover:bg-slate-100 dark:hover:bg-[#141B26] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#232B3A] rounded-lg transition-all whitespace-nowrap"
+                  className={`flex items-center justify-between gap-3 px-4 py-2 text-xs rounded-full border transition-all text-left min-w-0 ${
+                    activeSection === 'dashboard'
+                      ? 'w-full max-w-xl'
+                      : 'w-full max-w-sm lg:ml-auto'
+                  } bg-slate-50 dark:bg-[#0B0B0B] hover:bg-slate-100 dark:hover:bg-[#101010] text-slate-500 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B] focus-visible:border-[#1677FF]`}
                 >
-                  <Search className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Search</span>
-                  <kbd className="text-[10px] font-mono-tabular text-slate-400 dark:text-slate-500 pl-1 border-l border-slate-200 dark:border-[#232B3A]">
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Search className="w-4 h-4 text-slate-400 dark:text-[#71717A] shrink-0" />
+                    <span className="truncate">Search drafts, templates, or cases...</span>
+                  </span>
+                  <kbd className="hidden sm:inline-block text-[10px] font-mono-tabular text-slate-400 dark:text-[#71717A] px-1.5 py-0.5 rounded bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] shrink-0">
                     Ctrl K
                   </kbd>
                 </button>
+              </div>
+
+              <div ref={headerMenusRef} className="shrink-0 flex items-center gap-2 relative">
+                {activeSection !== 'calendar' && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection('calendar')}
+                    title="Open Case Management Calendar"
+                    className="hidden xl:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-slate-50 dark:bg-[#0B0B0B] hover:bg-slate-100 dark:hover:bg-[#101010] text-slate-700 dark:text-[#A1A1AA] dark:hover:text-white border border-slate-200 dark:border-[#20232B] rounded-full transition-all whitespace-nowrap"
+                  >
+                    <CalendarDays className="w-3.5 h-3.5 text-[#1677FF] dark:text-[#60A5FA]" />
+                    <span>Calendar</span>
+                  </button>
+                )}
+
+                {/* Theme Quick Toggle */}
+                <button
+                  type="button"
+                  onClick={handleToggleTheme}
+                  title={isAmoled ? 'Switch to Parchment Light' : 'Switch to AMOLED Black'}
+                  aria-label="Toggle Light or AMOLED Dark mode"
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-full bg-slate-50 dark:bg-[#0B0B0B] hover:bg-slate-100 dark:hover:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-600 dark:text-[#A1A1AA] dark:hover:text-white transition-colors"
+                >
+                  {isAmoled ? (
+                    <Sun className="w-4 h-4 text-[#F59E0B]" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-[#0A1628]" />
+                  )}
+                </button>
+
+                {/* Functional Chamber Notifications Popover */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotificationsOpen((v) => !v);
+                      setProfileMenuOpen(false);
+                    }}
+                    title="Chamber Alerts & Upcoming Hearings"
+                    aria-label="Chamber notifications"
+                    aria-expanded={notificationsOpen}
+                    className="relative w-9 h-9 inline-flex items-center justify-center rounded-full bg-slate-50 dark:bg-[#0B0B0B] hover:bg-slate-100 dark:hover:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-600 dark:text-[#A1A1AA] dark:hover:text-white transition-colors"
+                  >
+                    <Bell className="w-4 h-4" />
+                    {notificationItems.length > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-red-600 text-white text-[10px] font-mono-tabular font-semibold flex items-center justify-center">
+                        {notificationItems.length}
+                      </span>
+                    )}
+                  </button>
+
+                  {notificationsOpen && (
+                    <div className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden z-40">
+                      <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
+                        <span className="text-xs font-semibold text-[#0A1628] dark:text-white">
+                          Chamber Alerts
+                        </span>
+                        <span className="text-[11px] font-mono-tabular text-slate-500 dark:text-[#71717A]">
+                          {notificationItems.length} items
+                        </span>
+                      </div>
+                      {notificationItems.length === 0 ? (
+                        <div className="p-5 text-center text-xs text-slate-500 dark:text-[#A1A1AA]">
+                          No pending draft reviews or upcoming hearings right now.
+                        </div>
+                      ) : (
+                        <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70 max-h-72 overflow-y-auto">
+                          {notificationItems.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={item.onClick}
+                              className="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-[#101010] transition-colors flex items-start gap-2.5"
+                            >
+                              <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#1677FF]/15 text-[#0A1628] dark:text-[#60A5FA] flex items-center justify-center shrink-0 mt-0.5">
+                                {item.kind === 'Hearing' ? (
+                                  <CalendarDays className="w-3.5 h-3.5" />
+                                ) : (
+                                  <FileText className="w-3.5 h-3.5" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-semibold text-[#0A1628] dark:text-white truncate">
+                                  {item.title}
+                                </div>
+                                <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] truncate mt-0.5">
+                                  {item.kind} · {item.meta}
+                                </div>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Advocate Initials Account Menu */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen((v) => !v);
+                      setNotificationsOpen(false);
+                    }}
+                    title={displayAdvocateName}
+                    aria-label="Chamber Profile Menu"
+                    aria-expanded={profileMenuOpen}
+                    className="flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full bg-slate-50 dark:bg-[#0B0B0B] hover:bg-slate-100 dark:hover:bg-[#101010] border border-slate-200 dark:border-[#20232B] transition-colors"
+                  >
+                    <span className="w-7 h-7 rounded-full bg-[#0A1628] dark:bg-[#1677FF] text-white text-[11px] font-semibold flex items-center justify-center shrink-0">
+                      {avatarInitials}
+                    </span>
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-[#A1A1AA]" />
+                  </button>
+
+                  {profileMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-60 bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden z-40">
+                      <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B]">
+                        <div className="text-xs font-semibold text-[#0A1628] dark:text-white truncate">
+                          {displayAdvocateName}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-[#71717A] truncate mt-0.5">
+                          {vault.settings.chamberLocation}
+                        </div>
+                      </div>
+                      <div className="p-1.5 space-y-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomizeTab('theme');
+                            setProfileMenuOpen(false);
+                          }}
+                          className="w-full px-3 py-2 rounded-xl text-left text-xs text-slate-700 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#101010] flex items-center gap-2"
+                        >
+                          <SlidersHorizontal className="w-3.5 h-3.5 text-[#1677FF]" />
+                          <span>Appearance &amp; Display</span>
+                        </button>
+                        {!isReadOnlyRemote && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCustomizeTab('ai');
+                              setProfileMenuOpen(false);
+                            }}
+                            className="w-full px-3 py-2 rounded-xl text-left text-xs text-slate-700 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#101010] flex items-center gap-2"
+                          >
+                            <Cpu className="w-3.5 h-3.5 text-[#9333EA]" />
+                            <span>AI Engine &amp; API Setup</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveSection('vault');
+                            setProfileMenuOpen(false);
+                          }}
+                          className="w-full px-3 py-2 rounded-xl text-left text-xs text-slate-700 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#101010] flex items-center gap-2"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A]" />
+                          <span>Vault &amp; Security</span>
+                        </button>
+                        {(sessionState && !sessionState.standaloneLocalMode) || vault.settings.lockEnabled ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              if (sessionState && !sessionState.standaloneLocalMode) {
+                                void handleLogout();
+                              } else {
+                                setIsLocked(true);
+                              }
+                            }}
+                            className="w-full px-3 py-2 rounded-xl text-left text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center gap-2"
+                          >
+                            {sessionState && !sessionState.standaloneLocalMode ? (
+                              <>
+                                <LogOut className="w-3.5 h-3.5" />
+                                <span>Sign Out</span>
+                              </>
+                            ) : (
+                              <>
+                                <Lock className="w-3.5 h-3.5" />
+                                <span>Lock Chamber Vault</span>
+                              </>
+                            )}
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Primary Create Draft Action */}
                 <button
                   type="button"
                   onClick={() => handleStartProceedingDraft('proc-regular-bail')}
-                  className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-all active:scale-[0.985] whitespace-nowrap shrink-0"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white rounded-full transition-all active:scale-[0.985] whitespace-nowrap shrink-0 dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.45)]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>New Draft</span>
@@ -818,6 +1100,10 @@ export default function App() {
                   onOpenSearch={(category) => {
                     setSearchInitialCategory(category || 'all');
                     setSearchOpen(true);
+                  }}
+                  onOpenCustomize={(tab) => {
+                    if (tab === 'ai' && isReadOnlyRemote) return;
+                    setCustomizeTab(tab);
                   }}
                   onStartProceedingDraft={handleStartProceedingDraft}
                   onOpenCaseInStudio={handleOpenCaseInStudio}

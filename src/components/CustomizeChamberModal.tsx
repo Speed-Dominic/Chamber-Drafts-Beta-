@@ -235,21 +235,21 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
       aria-modal="true"
       aria-label="Chamber Customization and AI Setup"
     >
-      <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-[#1A202C] flex items-center justify-between gap-4">
+        <div className="px-6 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+            <h3 className="text-base font-semibold text-[#0A1628] dark:text-white">
               Chamber Preferences &amp; AI Access
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">
               Customize display theme, workspace density, and server-side AI configuration.
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#111622] transition-colors"
+            className="p-2 rounded-xl text-slate-400 dark:text-[#A1A1AA] hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#101010] transition-colors"
             title="Close"
           >
             <X className="w-4 h-4" />
@@ -258,14 +258,14 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
 
         {/* Segmented Control */}
         <div className="px-6 pt-4">
-          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-[#0D1119] border border-slate-200 dark:border-[#1B2230]">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B]">
             <button
               type="button"
               onClick={() => setActiveTab('theme')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'theme'
-                  ? 'bg-white dark:bg-[#161C29] text-[#0A1628] dark:text-[#E6C885] border border-slate-200/80 dark:border-[#C59B43]/35'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-slate-200'
+                  ? 'bg-white dark:bg-[#1677FF] text-[#0A1628] dark:text-white border border-slate-200/80 dark:border-[#3B82F6]/40 shadow-xs'
+                  : 'text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
               }`}
             >
               <Sun className="w-3.5 h-3.5" />
@@ -274,10 +274,10 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('ai')}
-              className={`px-3.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'ai'
-                  ? 'bg-white dark:bg-[#161C29] text-[#0A1628] dark:text-[#E6C885] border border-slate-200/80 dark:border-[#C59B43]/35'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-slate-200'
+                  ? 'bg-white dark:bg-[#1677FF] text-[#0A1628] dark:text-white border border-slate-200/80 dark:border-[#3B82F6]/40 shadow-xs'
+                  : 'text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
               }`}
             >
               <Cpu className="w-3.5 h-3.5" />
@@ -291,7 +291,7 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
           {activeTab === 'theme' ? (
             <>
               <div>
-                <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100 mb-3">
+                <div className="text-xs font-semibold text-[#0A1628] dark:text-white mb-3">
                   Color Theme
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -299,13 +299,13 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSelectTheme('light')}
-                    className={`text-left p-4 rounded-xl border transition-colors ${
+                    className={`text-left p-4 rounded-2xl border transition-colors ${
                       currentTheme === 'light'
-                        ? 'border-[#C59B43] bg-[#FFFDF8] dark:bg-[#10151F]'
-                        : 'border-slate-200 dark:border-[#1E2533] bg-slate-50/70 dark:bg-[#0B0F17] hover:border-slate-300 dark:hover:border-slate-700'
+                        ? 'border-[#C59B43] dark:border-[#1677FF] bg-[#FFFDF8] dark:bg-[#101010]'
+                        : 'border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B] hover:border-slate-300 dark:hover:border-zinc-700'
                     }`}
                   >
-                    <div className="h-20 rounded-lg border border-slate-200 bg-[#F6F7F9] overflow-hidden flex mb-3">
+                    <div className="h-20 rounded-xl border border-slate-200 bg-[#F6F7F9] overflow-hidden flex mb-3">
                       <div className="w-9 bg-[#0A1628] h-full p-1.5 space-y-1">
                         <div className="h-1.5 w-5 rounded bg-[#D4AE5D]/80" />
                         <div className="h-1 w-full rounded bg-slate-600/70" />
@@ -320,15 +320,15 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                       </div>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 flex items-center gap-1.5">
-                        <Sun className="w-4 h-4 text-[#B4882E]" />
+                      <span className="text-sm font-semibold text-[#0A1628] dark:text-white flex items-center gap-1.5">
+                        <Sun className="w-4 h-4 text-[#B4882E] dark:text-[#F59E0B]" />
                         Parchment Light
                       </span>
                       {currentTheme === 'light' && (
-                        <CheckCircle2 className="w-4 h-4 text-[#B4882E] shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-[#B4882E] dark:text-[#1677FF] shrink-0" />
                       )}
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-1">
                       Crisp judicial white surfaces with deep chamber navy chrome for daytime work.
                     </p>
                   </button>
@@ -337,23 +337,23 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSelectTheme('amoled')}
-                    className={`text-left p-4 rounded-xl border transition-colors ${
+                    className={`text-left p-4 rounded-2xl border transition-colors ${
                       currentTheme === 'amoled'
-                        ? 'border-[#C59B43] bg-[#0B0E14] dark:bg-[#0D1119]'
-                        : 'border-slate-200 dark:border-[#1E2533] bg-slate-50/70 dark:bg-[#0B0F17] hover:border-slate-300 dark:hover:border-slate-700'
+                        ? 'border-[#1677FF] bg-[#0B0B0B] shadow-[0_0_24px_-8px_rgba(22,119,255,0.45)]'
+                        : 'border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B] hover:border-slate-300 dark:hover:border-zinc-700'
                     }`}
                   >
-                    <div className="h-20 rounded-lg border border-[#1E2533] bg-black overflow-hidden flex mb-3">
-                      <div className="w-9 bg-black border-r border-[#1A202C] h-full p-1.5 space-y-1">
-                        <div className="h-1.5 w-5 rounded bg-[#D4AE5D]" />
-                        <div className="h-1 w-full rounded bg-slate-700" />
-                        <div className="h-1 w-4 rounded bg-slate-800" />
+                    <div className="h-20 rounded-xl border border-[#20232B] bg-black overflow-hidden flex mb-3">
+                      <div className="w-9 bg-[#050505] border-r border-[#20232B] h-full p-1.5 space-y-1">
+                        <div className="h-1.5 w-5 rounded bg-[#1677FF]" />
+                        <div className="h-1 w-full rounded bg-zinc-700" />
+                        <div className="h-1 w-4 rounded bg-zinc-800" />
                       </div>
                       <div className="flex-1 p-2 space-y-1.5 bg-black">
-                        <div className="h-2 w-16 rounded bg-slate-200/80" />
-                        <div className="h-8 rounded bg-[#07090D] border border-[#1E2533] p-1.5 space-y-1">
-                          <div className="h-1 w-12 rounded bg-slate-600" />
-                          <div className="h-1 w-20 rounded bg-slate-700" />
+                        <div className="h-2 w-16 rounded bg-white/80" />
+                        <div className="h-8 rounded bg-[#080808] border border-[#20232B] p-1.5 space-y-1">
+                          <div className="h-1 w-12 rounded bg-[#1677FF]/60" />
+                          <div className="h-1 w-20 rounded bg-zinc-700" />
                         </div>
                       </div>
                     </div>
@@ -361,33 +361,33 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                       <span
                         className={`text-sm font-semibold flex items-center gap-1.5 ${
                           currentTheme === 'amoled'
-                            ? 'text-[#E6C885]'
-                            : 'text-[#0A1628] dark:text-slate-100'
+                            ? 'text-white'
+                            : 'text-[#0A1628] dark:text-white'
                         }`}
                       >
-                        <Moon className="w-4 h-4 text-[#D4AE5D]" />
-                        AMOLED Obsidian Black
+                        <Moon className="w-4 h-4 text-[#1677FF]" />
+                        True AMOLED Black
                       </span>
                       {currentTheme === 'amoled' && (
-                        <CheckCircle2 className="w-4 h-4 text-[#D4AE5D] shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-[#1677FF] shrink-0" />
                       )}
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                      Pure #000000 black canvas for OLED displays &amp; late-night drafting while keeping A4 paper sheets crisp white.
+                    <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-1">
+                      Pure #000000 black canvas with electric blue focus accents while keeping court sheets crisp white.
                     </p>
                   </button>
                 </div>
               </div>
 
               {/* Workspace Density */}
-              <div className="pt-4 border-t border-slate-200 dark:border-[#1A202C] flex items-center justify-between gap-4">
+              <div className="pt-4 border-t border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-4">
                 <div className="flex items-start gap-3">
-                  <LayoutGrid className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D] mt-0.5 shrink-0" />
+                  <LayoutGrid className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA] mt-0.5 shrink-0" />
                   <div>
-                    <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
+                    <div className="text-xs font-semibold text-[#0A1628] dark:text-white">
                       Compact Workspace Density
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">
                       Reduces outer viewport padding so longer case lists, grounds, and document tables fit cleanly on laptop screens.
                     </p>
                   </div>
@@ -397,10 +397,10 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                   role="switch"
                   aria-checked={isCompact}
                   onClick={handleToggleCompact}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                     isCompact
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-[#0A1628] dark:border-[#C59B43]'
-                      : 'bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-[#232B3A]'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-[#0A1628] dark:border-[#3B82F6]/40'
+                      : 'bg-white dark:bg-[#101010] text-slate-700 dark:text-[#A1A1AA] border-slate-300 dark:border-[#20232B]'
                   }`}
                 >
                   {isCompact ? 'Compact: On' : 'Standard'}
@@ -410,15 +410,15 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
           ) : (
             <>
               {/* Live Server API Status */}
-              <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] bg-slate-50/70 dark:bg-[#0B0F17] space-y-3">
+              <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <Server className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D] shrink-0" />
+                    <Server className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA] shrink-0" />
                     <div>
-                      <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
+                      <div className="text-xs font-semibold text-[#0A1628] dark:text-white">
                         Server-Side Gemini AI Gateway
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono-tabular">
+                      <div className="text-[11px] text-slate-500 dark:text-[#71717A] font-mono-tabular">
                         GET /api/health · {aiServerStatus.mode || 'chamber-server'}
                       </div>
                     </div>
@@ -428,24 +428,24 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                     type="button"
                     onClick={handleTestConnection}
                     disabled={isTesting}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:bg-[#132644] dark:hover:bg-[#D4AE5D] disabled:opacity-50 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                    className="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white hover:bg-[#132644] dark:hover:bg-[#2B85FF] disabled:opacity-50 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isTesting ? 'animate-spin' : ''}`} />
                     {isTesting ? 'Checking...' : 'Check Server API'}
                   </button>
                 </div>
 
-                <div className="pt-2 border-t border-slate-200 dark:border-[#1A202C] flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-600 dark:text-slate-400">Cloud AI Status</span>
+                <div className="pt-2 border-t border-slate-200 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-600 dark:text-[#A1A1AA]">Cloud AI Status</span>
                   {aiServerStatus.aiConfigured ? (
-                    <span className="font-medium text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                    <span className="font-medium text-emerald-700 dark:text-[#16A34A] flex items-center gap-1.5">
                       <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                       {aiServerStatus.keySource === 'chamber_app'
                         ? `Active via In-App Key (${maskApiKeyPreview(settings.customGeminiApiKey) || 'Configured'})`
                         : 'Active via Server .env (GEMINI_API_KEY)'}
                     </span>
                   ) : (
-                    <span className="font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                    <span className="font-medium text-amber-700 dark:text-[#F59E0B] flex items-center gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                       Not Configured (Offline Compiler active)
                     </span>
@@ -453,37 +453,37 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                 </div>
 
                 {testNotice && (
-                  <p className="text-xs text-slate-700 dark:text-slate-300 pt-1">{testNotice}</p>
+                  <p className="text-xs text-slate-700 dark:text-[#A1A1AA] pt-1">{testNotice}</p>
                 )}
               </div>
 
               {/* In-App Gemini API Key Form */}
               <form
                 onSubmit={handleSaveAndVerifyApiKey}
-                className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] bg-white dark:bg-[#0D1119] space-y-3.5"
+                className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] space-y-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <KeyRound className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
-                    <h4 className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
+                    <KeyRound className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
+                    <h4 className="text-xs font-semibold text-[#0A1628] dark:text-white">
                       Gemini API Key (Set or Change Inside App)
                     </h4>
                   </div>
                   {settings.customGeminiApiKey && (
-                    <span className="text-[11px] font-mono-tabular text-emerald-700 dark:text-emerald-400">
+                    <span className="text-[11px] font-mono-tabular text-emerald-700 dark:text-[#16A34A]">
                       Saved: {maskApiKeyPreview(settings.customGeminiApiKey)}
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-[#A1A1AA] leading-relaxed">
                   Paste or update your Gemini API key directly here — no <span className="font-mono-tabular">.env</span> file edit required. The key stays stored in your local Chamber Vault and is forwarded per request to the app&apos;s server gateway to power AI Draft Generation, Rough Lab Structuring, Brief Generator, and Template AI Slot Fitting.
                 </p>
 
                 <div className="space-y-2">
                   <label
                     htmlFor="chamber-gemini-api-key"
-                    className="block text-[11px] font-medium text-slate-700 dark:text-slate-300"
+                    className="block text-[11px] font-medium text-slate-700 dark:text-[#A1A1AA]"
                   >
                     Gemini API Key
                   </label>
@@ -496,12 +496,12 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                       placeholder="AIzaSy... (enter or paste new Gemini API key)"
                       autoComplete="off"
                       spellCheck={false}
-                      className="w-full pl-3 pr-10 py-2.5 text-xs font-mono-tabular bg-slate-50 dark:bg-black text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                      className="w-full pl-3 pr-10 py-2.5 text-xs font-mono-tabular bg-slate-50 dark:bg-black text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowApiKey((v) => !v)}
-                      className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                      className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
                       title={showApiKey ? 'Hide API key' : 'Show API key'}
                       aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
                     >
@@ -516,12 +516,12 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
 
                 {keyFeedback && (
                   <div
-                    className={`px-3 py-2 rounded-lg border text-xs ${
+                    className={`px-3 py-2 rounded-xl border text-xs ${
                       keyFeedback.type === 'success'
-                        ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900/60 text-emerald-900 dark:text-emerald-200'
+                        ? 'bg-emerald-50 dark:bg-[#16A34A]/10 border-emerald-200 dark:border-[#16A34A]/35 text-emerald-900 dark:text-emerald-200'
                         : keyFeedback.type === 'error'
-                          ? 'bg-red-50 dark:bg-red-950/35 border-red-200 dark:border-red-900/60 text-red-900 dark:text-red-200'
-                          : 'bg-slate-50 dark:bg-[#111622] border-slate-200 dark:border-[#232B3A] text-slate-700 dark:text-slate-300'
+                          ? 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/35 text-red-900 dark:text-red-200'
+                          : 'bg-slate-50 dark:bg-[#101010] border-slate-200 dark:border-[#20232B] text-slate-700 dark:text-[#A1A1AA]'
                     }`}
                   >
                     {keyFeedback.message}
@@ -532,7 +532,7 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                   <button
                     type="submit"
                     disabled={isVerifyingKey || isSavingKey}
-                    className="px-4 py-2 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black disabled:opacity-50 transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                    className="px-4 py-2 rounded-xl text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white disabled:opacity-50 transition-colors flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isVerifyingKey ? 'animate-spin' : ''}`} />
                     {isVerifyingKey ? 'Verifying Key...' : 'Save & Verify Key'}
@@ -542,7 +542,7 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                     type="button"
                     onClick={handleSaveApiKeyOnly}
                     disabled={isVerifyingKey || isSavingKey}
-                    className="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#07090D] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] disabled:opacity-50 transition-colors whitespace-nowrap"
+                    className="px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#16181E] disabled:opacity-50 transition-colors whitespace-nowrap"
                   >
                     Save Locally
                   </button>
@@ -552,7 +552,7 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                       type="button"
                       onClick={handleClearApiKey}
                       disabled={isVerifyingKey || isSavingKey}
-                      className="ml-auto px-3 py-2 rounded-lg text-xs font-medium text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900/50 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-50 transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                      className="ml-auto px-3 py-2 rounded-xl text-xs font-medium text-red-700 dark:text-red-400 border border-red-200 dark:border-red-500/35 hover:bg-red-50 dark:hover:bg-red-500/10 disabled:opacity-50 transition-colors flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       Clear Key
@@ -562,11 +562,11 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
               </form>
 
               {/* Optional .env Fallback Note */}
-              <div className="rounded-lg border border-slate-200 dark:border-[#1A202C] bg-slate-50/50 dark:bg-[#0A0D14]">
+              <div className="rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50/50 dark:bg-[#0B0B0B]">
                 <button
                   type="button"
                   onClick={() => setShowEnvFallback((prev) => !prev)}
-                  className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300 hover:text-[#0A1628] dark:hover:text-slate-100 transition-colors"
+                  className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white transition-colors"
                 >
                   <span>Optional: Server .env Fallback Configuration</span>
                   {showEnvFallback ? (
@@ -576,11 +576,11 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                   )}
                 </button>
                 {showEnvFallback && (
-                  <div className="px-3.5 pb-3.5 space-y-2 border-t border-slate-200 dark:border-[#1A202C] pt-2.5">
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <div className="px-3.5 pb-3.5 space-y-2 border-t border-slate-200 dark:border-[#20232B] pt-2.5">
+                    <p className="text-[11px] text-slate-600 dark:text-[#A1A1AA] leading-relaxed">
                       When no in-app key is entered (or after clicking <strong>Clear Key</strong>), Chamber Draft automatically falls back to <span className="font-mono-tabular">GEMINI_API_KEY</span> from your server environment variables if configured.
                     </p>
-                    <div className="p-2.5 rounded-md bg-slate-900 dark:bg-black border border-slate-800 dark:border-[#1E2533] text-[11px] font-mono-tabular text-[#E6C885]">
+                    <div className="p-2.5 rounded-lg bg-slate-900 dark:bg-black border border-slate-800 dark:border-[#20232B] text-[11px] font-mono-tabular text-[#E6C885] dark:text-[#60A5FA]">
                       GEMINI_API_KEY=AIzaSy_your_server_key_here
                     </div>
                   </div>
@@ -588,36 +588,36 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
               </div>
 
               {/* AI Redaction & Confirmation Policy */}
-              <div className="pt-4 border-t border-slate-200 dark:border-[#1A202C] space-y-3">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#0A1628] dark:text-slate-100">
-                  <ShieldCheck className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+              <div className="pt-4 border-t border-slate-200 dark:border-[#20232B] space-y-3">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#0A1628] dark:text-white">
+                  <ShieldCheck className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
                   <span>Client Confidentiality Before Cloud AI Calls</span>
                 </div>
 
-                <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-[#A1A1AA] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={settings.redactBeforeCloudAI}
                     onChange={() => handleToggleFlag('redactBeforeCloudAI')}
-                    className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
+                    className="mt-0.5 rounded border-slate-300 dark:border-zinc-700 accent-[#1677FF]"
                   />
                   <span>
-                    <strong className="text-[#0A1628] dark:text-slate-100 block">
+                    <strong className="text-[#0A1628] dark:text-white block">
                       Mask Personal Particulars (PII Redaction) by Default
                     </strong>
                     Replaces client names, phone numbers, addresses, and crime numbers with reversible tokens before sending text to <span className="font-mono-tabular">/api/ai/*</span>.
                   </span>
                 </label>
 
-                <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-[#A1A1AA] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={settings.requireManualCloudConfirmation}
                     onChange={() => handleToggleFlag('requireManualCloudConfirmation')}
-                    className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
+                    className="mt-0.5 rounded border-slate-300 dark:border-zinc-700 accent-[#1677FF]"
                   />
                   <span>
-                    <strong className="text-[#0A1628] dark:text-slate-100 block">
+                    <strong className="text-[#0A1628] dark:text-white block">
                       Require Manual Payload Confirmation
                     </strong>
                     Lets you review and approve the exact redacted prompt before any Cloud AI call is dispatched.
@@ -629,11 +629,11 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-slate-200 dark:border-[#1A202C] bg-slate-50 dark:bg-[#0A0D14] flex items-center justify-end">
+        <div className="px-6 py-3.5 border-t border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] flex items-center justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:bg-[#132644] dark:hover:bg-[#D4AE5D] transition-colors"
+            className="px-4 py-2 rounded-xl text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white hover:bg-[#132644] dark:hover:bg-[#2B85FF] transition-colors"
           >
             Done
           </button>

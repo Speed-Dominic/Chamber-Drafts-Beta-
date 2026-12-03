@@ -50,6 +50,11 @@ import {
   validateOptionalAadhaar,
 } from '../utils';
 import { BillingDocumentPreviewModal } from './BillingDocumentPreviewModal';
+import {
+  AccentStatCard,
+  ChamberHeroBanner,
+  SurfaceCard,
+} from '../../components/ui/ChamberPrimitives';
 
 interface BillingViewProps {
   cases: CaseMatter[];
@@ -428,7 +433,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
 
   if (loading && !data) {
     return (
-      <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+      <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl p-8 text-center text-sm text-slate-500 dark:text-[#A1A1AA]">
         Loading Chamber Billing Module...
       </div>
     );
@@ -472,8 +477,65 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
 
   return (
     <div className="space-y-5">
-      {/* Top Action Header & Simplified Tabs */}
-      <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      {/* Home-Style Hero Banner */}
+      <ChamberHeroBanner
+        compact
+        icon={IndianRupee}
+        title="Chamber Fee Billing & Client Ledger"
+        subtitle="Issue Fee Bills, track client accounts, record receipts, and export A4 legal fee statements offline."
+        contextChips={
+          <>
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
+              {data.clients.length} client(s)
+            </span>
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
+              {data.dashboard.pendingPayments.length} pending due
+            </span>
+          </>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowChamberDetailsModal(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium whitespace-nowrap transition-colors"
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Chamber Details</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowClientModal('new')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium whitespace-nowrap transition-colors"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Add Client</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowPaymentModal({})}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#16A34A] hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap transition-colors shadow-xs"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              <span>Record Payment</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowCreateBillModal({})}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#0A1628] hover:bg-blue-50 dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white text-xs font-semibold whitespace-nowrap transition-all shadow-xs"
+            >
+              <FilePlus2 className="w-3.5 h-3.5" />
+              <span>Create Bill</span>
+            </button>
+          </>
+        }
+      />
+
+      {/* Segmented Billing Tabs Bar */}
+      <SurfaceCard padding="sm" className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'dashboard' as const, label: 'Dashboard', icon: IndianRupee },
@@ -487,10 +549,10 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                    : 'bg-slate-100 dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-[#151C28]'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white shadow-xs'
+                    : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#101010]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -499,49 +561,14 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
             );
           })}
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowChamberDetailsModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131926] hover:bg-slate-200 dark:hover:bg-[#1C2436] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#232B3A]"
-          >
-            <Building2 className="w-3.5 h-3.5" />
-            <span>Chamber Details</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowClientModal('new')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131926] hover:bg-slate-200 dark:hover:bg-[#1C2436] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#232B3A]"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>Add Client</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowPaymentModal({})}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
-          >
-            <CreditCard className="w-3.5 h-3.5" />
-            <span>Record Payment</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowCreateBillModal({})}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black"
-          >
-            <FilePlus2 className="w-3.5 h-3.5" />
-            <span>Create Bill</span>
-          </button>
-        </div>
-      </div>
+        <span className="text-xs font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
+          Active Tab: {activeTab === 'dashboard' ? 'Overview' : activeTab === 'documents' ? 'Bills & Receipts' : 'Client Ledger'}
+        </span>
+      </SurfaceCard>
 
       {(error || notice) && (
         <div
-          className={`px-4 py-3 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+          className={`px-4 py-3 rounded-2xl border text-xs flex items-center justify-between gap-3 ${
             error
               ? 'bg-red-50 dark:bg-red-950/35 border-red-200 dark:border-red-900 text-red-800 dark:text-red-200'
               : 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-200'
@@ -564,16 +591,24 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
       {/* ==================== 1. SIMPLIFIED DASHBOARD TAB ==================== */}
       {activeTab === 'dashboard' && (
         <div className="space-y-5">
-          {/* 3 Summary Metrics Only */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* 4 Home-Style Wave Metrics */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             <SummaryCard label="Total Billed" value={formatINR(data.dashboard.totalBilled)} tone="navy" />
             <SummaryCard label="Total Received" value={formatINR(data.dashboard.totalReceived)} tone="green" />
             <SummaryCard label="Outstanding Balance" value={formatINR(data.dashboard.outstanding)} tone="gold" />
+            <AccentStatCard
+              tone="purple"
+              icon={Users}
+              label="Client Accounts"
+              value={data.clients.length}
+              delta={`${data.dashboard.pendingPayments.length} pending`}
+              onClick={() => setActiveTab('clients')}
+            />
           </div>
 
           {/* Pending Payments */}
-          <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
+          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold text-[#0A1628] dark:text-white">
                 <CreditCard className="w-4 h-4 text-[#C59B43]" />
                 <span>Pending Payments</span>
@@ -582,7 +617,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                 {data.dashboard.pendingPayments.length} item(s)
               </span>
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-[#1A202C]">
+            <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
               {data.dashboard.pendingPayments.length === 0 ? (
                 <div className="p-6 text-center text-xs text-slate-500">
                   No pending payments right now.
@@ -615,7 +650,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                           <div className="text-[10px] uppercase tracking-wider text-slate-400">
                             Outstanding
                           </div>
-                          <div className="text-sm font-bold font-mono-tabular text-amber-700 dark:text-[#D4AE5D]">
+                          <div className="text-sm font-bold font-mono-tabular text-amber-700 dark:text-[#60A5FA]">
                             {formatINR(item.balanceDue)}
                           </div>
                         </div>
@@ -624,7 +659,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                           <button
                             type="button"
                             onClick={() => openBillPdf(billObj)}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131926] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-[#1C2436]"
+                            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-white hover:bg-slate-200 dark:hover:bg-[#101010]"
                           >
                             PDF
                           </button>
@@ -643,7 +678,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                                 settings: data.settings,
                               });
                             }}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131926] text-slate-700 dark:text-slate-200"
+                            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-white"
                           >
                             PDF
                           </button>
@@ -672,10 +707,10 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
           {/* Recent Bills & Recent Payments */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Recent Bills */}
-            <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
+            <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#0A1628] dark:text-white">
-                  <FileText className="w-4 h-4 text-[#0A1628] dark:text-[#D4AE5D]" />
+                  <FileText className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA]" />
                   <span>Recent Bills</span>
                 </div>
                 <button
@@ -684,12 +719,12 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                     setDocTypeFilter('BILL');
                     setActiveTab('documents');
                   }}
-                  className="text-xs font-medium text-[#0A1628] dark:text-[#D4AE5D] hover:underline"
+                  className="text-xs font-medium text-[#0A1628] dark:text-[#60A5FA] hover:underline"
                 >
                   View All
                 </button>
               </div>
-              <div className="divide-y divide-slate-100 dark:divide-[#1A202C]">
+              <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
                 {recentBills.length === 0 ? (
                   <div className="p-6 text-center text-xs text-slate-500">
                     No bills created yet. Click &ldquo;Create Bill&rdquo; to issue your first bill.
@@ -715,7 +750,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                               {formatINR(bill.totalDueThisBill)}
                             </div>
                             {bal > 0 && (
-                              <div className="text-[10px] font-mono-tabular text-amber-600 dark:text-[#D4AE5D]">
+                              <div className="text-[10px] font-mono-tabular text-amber-600 dark:text-[#60A5FA]">
                                 Bal: {formatINR(bal)}
                               </div>
                             )}
@@ -723,7 +758,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                           <button
                             type="button"
                             onClick={() => openBillPdf(bill)}
-                            className="px-2.5 py-1 rounded-md text-xs bg-[#0A1628] dark:bg-[#1A2538] text-white hover:opacity-90"
+                            className="px-2.5 py-1 rounded-md text-xs bg-[#0A1628] dark:bg-[#101010] text-white hover:opacity-90"
                           >
                             PDF
                           </button>
@@ -736,8 +771,8 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
             </div>
 
             {/* Recent Payments */}
-            <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
+            <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#0A1628] dark:text-white">
                   <Receipt className="w-4 h-4 text-emerald-600" />
                   <span>Recent Payments</span>
@@ -748,12 +783,12 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                     setDocTypeFilter('RECEIPT');
                     setActiveTab('documents');
                   }}
-                  className="text-xs font-medium text-[#0A1628] dark:text-[#D4AE5D] hover:underline"
+                  className="text-xs font-medium text-[#0A1628] dark:text-[#60A5FA] hover:underline"
                 >
                   View All
                 </button>
               </div>
-              <div className="divide-y divide-slate-100 dark:divide-[#1A202C]">
+              <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
                 {recentPayments.length === 0 ? (
                   <div className="p-6 text-center text-xs text-slate-500">
                     No payments recorded yet.
@@ -766,7 +801,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                         <div className="min-w-0">
                           <div className="text-xs font-semibold text-[#0A1628] dark:text-white flex items-center gap-2">
                             <span className="font-mono-tabular">{rec.documentNumber}</span>
-                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            <span className="text-[11px] font-medium text-slate-500 dark:text-[#A1A1AA]">
                               · {formatPaymentMethodLabel(rec.paymentMethod)}
                             </span>
                           </div>
@@ -789,7 +824,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                           <button
                             type="button"
                             onClick={() => openReceiptPdf(rec)}
-                            className="px-2.5 py-1 rounded-md text-xs bg-[#0A1628] dark:bg-[#1A2538] text-white hover:opacity-90"
+                            className="px-2.5 py-1 rounded-md text-xs bg-[#0A1628] dark:bg-[#101010] text-white hover:opacity-90"
                           >
                             Receipt
                           </button>
@@ -807,15 +842,15 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
       {/* ==================== 2. BILLS & RECEIPTS TAB ==================== */}
       {activeTab === 'documents' && (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search client name, phone, case no., bill or receipt #..."
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="w-full pl-9 pr-3.5 py-2 text-xs rounded-full border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] text-slate-900 dark:text-white focus:outline-none focus:border-[#1677FF]"
               />
             </div>
 
@@ -834,10 +869,10 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                   key={f.id}
                   type="button"
                   onClick={() => setDocTypeFilter(f.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap ${
                     docTypeFilter === f.id
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                      : 'bg-slate-100 dark:bg-[#131926] text-slate-700 dark:text-slate-300'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                      : 'bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-[#A1A1AA]'
                   }`}
                 >
                   {f.label}
@@ -846,10 +881,10 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-x-auto">
+          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="bg-slate-50 dark:bg-[#111723] border-b border-slate-200 dark:border-[#1E2533] text-slate-500 uppercase tracking-wider">
+                <tr className="bg-slate-50 dark:bg-[#101010] border-b border-slate-200 dark:border-[#20232B] text-slate-500 uppercase tracking-wider">
                   <th className="px-4 py-3">Document #</th>
                   <th className="px-4 py-3">Document Type</th>
                   <th className="px-4 py-3">Date</th>
@@ -859,7 +894,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-[#1A202C]">
+              <tbody className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
                 {unifiedDocs.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
@@ -878,11 +913,11 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                       bill.status !== 'Paid' &&
                       bill.status !== 'Draft';
                     return (
-                      <tr key={`${row.docType}-${row.id}`} className="hover:bg-slate-50/70 dark:hover:bg-[#121826]">
-                        <td className="px-4 py-3 font-mono-tabular font-semibold text-[#0A1628] dark:text-[#D4AE5D]">
+                      <tr key={`${row.docType}-${row.id}`} className="hover:bg-slate-50/70 dark:hover:bg-[#101010]">
+                        <td className="px-4 py-3 font-mono-tabular font-semibold text-[#0A1628] dark:text-[#60A5FA]">
                           {row.documentNumber}
                         </td>
-                        <td className="px-4 py-3 font-medium text-slate-700 dark:text-slate-300">
+                        <td className="px-4 py-3 font-medium text-slate-700 dark:text-[#A1A1AA]">
                           {row.docType === 'BILL'
                             ? 'Bill / Fee Statement'
                             : row.docType === 'RECEIPT'
@@ -904,7 +939,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                         <td className="px-4 py-3 text-right font-mono-tabular font-semibold">
                           {formatINR(row.amount)}
                           {row.docType === 'BILL' && billBalance > 0 && (
-                            <div className="text-[10px] text-amber-600 dark:text-[#D4AE5D] font-normal">
+                            <div className="text-[10px] text-amber-600 dark:text-[#60A5FA] font-normal">
                               Bal: {formatINR(billBalance)}
                             </div>
                           )}
@@ -917,7 +952,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                             <button
                               type="button"
                               onClick={() => openDocPreview(row)}
-                              className="px-2.5 py-1 rounded bg-[#0A1628] dark:bg-[#1A2538] text-white hover:opacity-90"
+                              className="px-2.5 py-1 rounded bg-[#0A1628] dark:bg-[#101010] text-white hover:opacity-90"
                             >
                               PDF / Print
                             </button>
@@ -943,7 +978,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                                 setShowLegacyForClient(false);
                                 setActiveTab('clients');
                               }}
-                              className="px-2.5 py-1 rounded bg-slate-100 dark:bg-[#151C2B] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#263044]"
+                              className="px-2.5 py-1 rounded bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-[#A1A1AA] border border-slate-200 dark:border-[#20232B]"
                             >
                               Client Account
                             </button>
@@ -963,8 +998,8 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
       {activeTab === 'clients' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* Left: Clients Directory */}
-          <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden flex flex-col">
-            <div className="px-4 py-3 border-b border-slate-200 dark:border-[#1E2533] space-y-2.5">
+          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl overflow-hidden flex flex-col">
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-[#0A1628] dark:text-white">
                   Clients ({data.clients.length})
@@ -972,7 +1007,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                 <button
                   type="button"
                   onClick={() => setShowClientModal('new')}
-                  className="text-xs font-medium text-[#0A1628] dark:text-[#D4AE5D] hover:underline"
+                  className="text-xs font-medium text-[#0A1628] dark:text-[#60A5FA] hover:underline"
                 >
                   + Add Client
                 </button>
@@ -984,12 +1019,12 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                   value={clientSearchQuery}
                   onChange={(e) => setClientSearchQuery(e.target.value)}
                   placeholder="Filter clients..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
                 />
               </div>
             </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-[#1A202C] max-h-[560px] overflow-y-auto">
+            <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70 max-h-[560px] overflow-y-auto">
               {filteredClients.map((c) => {
                 const selected = selectedClientId === c.id;
                 const stats = getClientAccountStats(c.id);
@@ -1002,8 +1037,8 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                     }}
                     className={`p-3.5 cursor-pointer transition-colors ${
                       selected
-                        ? 'bg-[#0A1628]/5 dark:bg-[#C59B43]/10 border-l-4 border-[#C59B43]'
-                        : 'hover:bg-slate-50 dark:hover:bg-[#121826]'
+                        ? 'bg-blue-50/80 dark:bg-[#1677FF]/12 ring-1 ring-inset ring-[#1677FF]/35'
+                        : 'hover:bg-slate-50 dark:hover:bg-[#101010]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -1014,7 +1049,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                         <div className="text-xs text-slate-500">Ph: +91 {c.phone}</div>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="text-xs font-bold font-mono-tabular text-[#0A1628] dark:text-[#D4AE5D]">
+                        <div className="text-xs font-bold font-mono-tabular text-[#0A1628] dark:text-[#60A5FA]">
                           {formatINR(stats.outstanding)}
                         </div>
                         <button
@@ -1047,7 +1082,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
             {selectedClient ? (
               <>
                 {/* Client Header & Actions */}
-                <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 flex flex-wrap items-start justify-between gap-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl p-4 flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="text-base font-bold text-[#0A1628] dark:text-white">
                       {selectedClient.name}
@@ -1064,7 +1099,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                     <button
                       type="button"
                       onClick={() => setShowClientModal(selectedClient)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131926] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#232B3A]"
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-white border border-slate-200 dark:border-[#20232B]"
                     >
                       Edit Client
                     </button>
@@ -1078,7 +1113,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                     <button
                       type="button"
                       onClick={() => setShowCreateBillModal({ defaultClientId: selectedClient.id })}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white"
                     >
                       + Create Bill
                     </button>
@@ -1105,8 +1140,8 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                 </div>
 
                 {/* Associated Bills */}
-                <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
                     <span className="text-sm font-semibold text-[#0A1628] dark:text-white">
                       Associated Bills ({selectedClientBills.length})
                     </span>
@@ -1114,7 +1149,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
                       <thead>
-                        <tr className="bg-slate-50 dark:bg-[#111723] border-b border-slate-200 dark:border-[#1E2533] text-slate-500">
+                        <tr className="bg-slate-50 dark:bg-[#101010] border-b border-slate-200 dark:border-[#20232B] text-slate-500">
                           <th className="px-4 py-2.5">Bill #</th>
                           <th className="px-4 py-2.5">Date</th>
                           <th className="px-4 py-2.5">Linked Case</th>
@@ -1125,7 +1160,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                           <th className="px-4 py-2.5 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-[#1A202C]">
+                      <tbody className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
                         {selectedClientBills.length === 0 ? (
                           <tr>
                             <td colSpan={8} className="px-4 py-6 text-center text-slate-500">
@@ -1143,13 +1178,13 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                               bill.status !== 'Draft';
                             return (
                               <tr key={bill.id}>
-                                <td className="px-4 py-2.5 font-mono-tabular font-semibold text-[#0A1628] dark:text-[#D4AE5D]">
+                                <td className="px-4 py-2.5 font-mono-tabular font-semibold text-[#0A1628] dark:text-[#60A5FA]">
                                   {bill.documentNumber}
                                 </td>
                                 <td className="px-4 py-2.5 font-mono-tabular">
                                   {formatIsoDateDisplay(bill.billDate)}
                                 </td>
-                                <td className="px-4 py-2.5 text-slate-600 dark:text-slate-300">
+                                <td className="px-4 py-2.5 text-slate-600 dark:text-[#A1A1AA]">
                                   {bc?.caseNumber || bc?.caseTitle || '—'}
                                 </td>
                                 <td className="px-4 py-2.5 text-right font-mono-tabular">
@@ -1168,7 +1203,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                                   <button
                                     type="button"
                                     onClick={() => openBillPdf(bill)}
-                                    className="px-2 py-1 rounded bg-[#0A1628] dark:bg-[#1A2538] text-white"
+                                    className="px-2 py-1 rounded bg-[#0A1628] dark:bg-[#101010] text-white"
                                   >
                                     PDF
                                   </button>
@@ -1198,8 +1233,8 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                 </div>
 
                 {/* Payment History & Receipts */}
-                <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-                  <div className="px-4 py-3 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
                     <span className="text-sm font-semibold text-[#0A1628] dark:text-white">
                       Payment History &amp; Receipts ({selectedClientReceipts.length})
                     </span>
@@ -1207,7 +1242,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
                       <thead>
-                        <tr className="bg-slate-50 dark:bg-[#111723] border-b border-slate-200 dark:border-[#1E2533] text-slate-500">
+                        <tr className="bg-slate-50 dark:bg-[#101010] border-b border-slate-200 dark:border-[#20232B] text-slate-500">
                           <th className="px-4 py-2.5">Receipt #</th>
                           <th className="px-4 py-2.5">Date</th>
                           <th className="px-4 py-2.5">Against</th>
@@ -1217,7 +1252,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                           <th className="px-4 py-2.5 text-right">Receipt PDF</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-[#1A202C]">
+                      <tbody className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
                         {selectedClientReceipts.length === 0 ? (
                           <tr>
                             <td colSpan={7} className="px-4 py-6 text-center text-slate-500">
@@ -1227,13 +1262,13 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                         ) : (
                           selectedClientReceipts.map((rec) => (
                             <tr key={rec.id} className={rec.cancelled ? 'opacity-60' : ''}>
-                              <td className="px-4 py-2.5 font-mono-tabular font-semibold text-[#0A1628] dark:text-[#D4AE5D]">
+                              <td className="px-4 py-2.5 font-mono-tabular font-semibold text-[#0A1628] dark:text-[#60A5FA]">
                                 {rec.documentNumber}
                               </td>
                               <td className="px-4 py-2.5 font-mono-tabular">
                                 {formatIsoDateDisplay(rec.paymentDate)}
                               </td>
-                              <td className="px-4 py-2.5 font-mono-tabular text-slate-600 dark:text-slate-300">
+                              <td className="px-4 py-2.5 font-mono-tabular text-slate-600 dark:text-[#A1A1AA]">
                                 {rec.referencedDocNumber}
                               </td>
                               <td className="px-4 py-2.5">
@@ -1254,7 +1289,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                                 <button
                                   type="button"
                                   onClick={() => openReceiptPdf(rec)}
-                                  className="px-2.5 py-1 rounded bg-[#0A1628] dark:bg-[#1A2538] text-white"
+                                  className="px-2.5 py-1 rounded bg-[#0A1628] dark:bg-[#101010] text-white"
                                 >
                                   PDF
                                 </button>
@@ -1269,11 +1304,11 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
 
                 {/* Historical Legacy Records Accordion (rendered ONLY when legacy records exist) */}
                 {selectedClientHasLegacy && (
-                  <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
+                  <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setShowLegacyForClient((v) => !v)}
-                      className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#121826]"
+                      className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-50 dark:hover:bg-[#101010]"
                     >
                       <span>
                         Historical Records (Legacy Quotations: {selectedClientLegacyQuotes.length}, Refunds:{' '}
@@ -1287,11 +1322,11 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                     </button>
 
                     {showLegacyForClient && (
-                      <div className="border-t border-slate-200 dark:border-[#1E2533] p-4 space-y-3 text-xs">
+                      <div className="border-t border-slate-200 dark:border-[#20232B] p-4 space-y-3 text-xs">
                         {selectedClientLegacyQuotes.map((q) => (
                           <div
                             key={q.id}
-                            className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-[#111723]"
+                            className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-[#101010]"
                           >
                             <div>
                               <span className="font-mono-tabular font-semibold">{q.documentNumber}</span> ·{' '}
@@ -1334,7 +1369,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                         {selectedClientLegacyRefunds.map((rv) => (
                           <div
                             key={rv.id}
-                            className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-[#111723]"
+                            className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-[#101010]"
                           >
                             <div>
                               <span className="font-mono-tabular font-semibold">{rv.voucherNumber}</span> · Refund{' '}
@@ -1363,7 +1398,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                         {selectedClientLegacyCreditNotes.map((cn) => (
                           <div
                             key={cn.id}
-                            className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-[#111723]"
+                            className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-[#101010]"
                           >
                             <div>
                               <span className="font-mono-tabular font-semibold">{cn.creditNoteNumber}</span> · Adj{' '}
@@ -1393,7 +1428,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                 )}
               </>
             ) : (
-              <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-xl p-8 text-center text-xs text-slate-500">
+              <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl p-8 text-center text-xs text-slate-500">
                 Select a client on the left or click &ldquo;Add Client&rdquo; to view account history and balances.
               </div>
             )}
@@ -1498,18 +1533,9 @@ const SummaryCard: React.FC<{
   value: string;
   tone: 'navy' | 'green' | 'gold';
 }> = ({ label, value, tone }) => {
-  const styles = {
-    navy: 'bg-[#0A1628] text-white border-[#172C4D]',
-    green: 'bg-white dark:bg-[#07090D] text-emerald-800 dark:text-emerald-400 border-slate-200 dark:border-[#1E2533]',
-    gold: 'bg-white dark:bg-[#07090D] text-[#7A5810] dark:text-[#D4AE5D] border-slate-200 dark:border-[#1E2533]',
-  }[tone];
-
-  return (
-    <div className={`rounded-xl border p-4 ${styles}`}>
-      <div className="text-[11px] uppercase tracking-wider font-semibold opacity-75">{label}</div>
-      <div className="text-xl font-bold font-mono-tabular mt-1">{value}</div>
-    </div>
-  );
+  const mappedTone = tone === 'navy' ? 'blue' : tone === 'green' ? 'green' : 'amber';
+  const Icon = tone === 'navy' ? IndianRupee : tone === 'green' ? CheckCircle2 : CreditCard;
+  return <AccentStatCard tone={mappedTone} icon={Icon} label={label} value={value} />;
 };
 
 const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
@@ -1521,7 +1547,7 @@ const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
         ? 'text-amber-700 dark:text-amber-400'
         : s === 'overdue' || s === 'cancelled' || s === 'refunded'
           ? 'text-red-700 dark:text-red-400'
-          : 'text-slate-600 dark:text-slate-300';
+          : 'text-slate-600 dark:text-[#A1A1AA]';
   return (
     <span className={`inline-block text-[11px] font-semibold ${cls}`}>
       · {status}
@@ -1586,7 +1612,7 @@ const ClientFormModal: React.FC<{
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
           <label className="text-xs space-y-1">
@@ -1596,7 +1622,7 @@ const ClientFormModal: React.FC<{
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="9826012345"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
         </div>
@@ -1607,7 +1633,7 @@ const ClientFormModal: React.FC<{
             rows={2}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
           />
         </label>
 
@@ -1618,7 +1644,7 @@ const ClientFormModal: React.FC<{
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
           <label className="text-xs space-y-1">
@@ -1629,19 +1655,19 @@ const ClientFormModal: React.FC<{
               value={aadhaar}
               onChange={(e) => setAadhaar(e.target.value)}
               placeholder="12 digits (encrypted & masked)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs bg-slate-100 dark:bg-[#131926]">
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs bg-slate-100 dark:bg-[#101010]">
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black disabled:opacity-50"
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save Client'}
           </button>
@@ -1805,20 +1831,20 @@ const CreateBillModal: React.FC<{
         {err && <div className="p-2.5 rounded-lg bg-red-50 text-red-700 text-xs">{err}</div>}
 
         {/* Step 1: Select or Add Client */}
-        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#111723] border border-slate-200 dark:border-[#1E2533] space-y-3">
+        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[#0A1628] dark:text-white">
               1. Client Details
             </span>
             {clients.length > 0 && (
-              <div className="inline-flex rounded-lg border border-slate-200 dark:border-[#232B3A] overflow-hidden text-[11px]">
+              <div className="inline-flex rounded-lg border border-slate-200 dark:border-[#20232B] overflow-hidden text-[11px]">
                 <button
                   type="button"
                   onClick={() => setClientMode('existing')}
                   className={`px-2.5 py-1 font-medium ${
                     clientMode === 'existing'
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                      : 'bg-white dark:bg-[#0D1119] text-slate-600 dark:text-slate-300'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white'
+                      : 'bg-white dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA]'
                   }`}
                 >
                   Existing Client
@@ -1828,8 +1854,8 @@ const CreateBillModal: React.FC<{
                   onClick={() => setClientMode('new')}
                   className={`px-2.5 py-1 font-medium ${
                     clientMode === 'new'
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                      : 'bg-white dark:bg-[#0D1119] text-slate-600 dark:text-slate-300'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white'
+                      : 'bg-white dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA]'
                   }`}
                 >
                   + New Client
@@ -1842,7 +1868,7 @@ const CreateBillModal: React.FC<{
             <select
               value={clientId}
               onChange={(e) => setClientId(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             >
               {clients.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -1858,7 +1884,7 @@ const CreateBillModal: React.FC<{
                 value={newClientName}
                 onChange={(e) => setNewClientName(e.target.value)}
                 placeholder="Client Full Name *"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
               <input
                 type="text"
@@ -1866,28 +1892,28 @@ const CreateBillModal: React.FC<{
                 value={newClientPhone}
                 onChange={(e) => setNewClientPhone(e.target.value)}
                 placeholder="10-Digit Phone *"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
               <input
                 type="text"
                 value={newClientAddress}
                 onChange={(e) => setNewClientAddress(e.target.value)}
                 placeholder="Address (optional)"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
               <input
                 type="email"
                 value={newClientEmail}
                 onChange={(e) => setNewClientEmail(e.target.value)}
                 placeholder="Email (optional)"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
             </div>
           )}
         </div>
 
         {/* Step 2: Optional Case Linking */}
-        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#111723] border border-slate-200 dark:border-[#1E2533] space-y-2.5">
+        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#0A1628] dark:text-white flex items-center gap-1.5">
               <Briefcase className="w-3.5 h-3.5 text-[#C59B43]" />
@@ -1899,8 +1925,8 @@ const CreateBillModal: React.FC<{
                 onClick={() => setCaseMode('none')}
                 className={`px-2.5 py-1 rounded-md border ${
                   caseMode === 'none'
-                    ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                    : 'bg-white dark:bg-[#0D1119] border-slate-200 dark:border-[#232B3A]'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                    : 'bg-white dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B]'
                 }`}
               >
                 No Case
@@ -1911,8 +1937,8 @@ const CreateBillModal: React.FC<{
                   onClick={() => setCaseMode('existing')}
                   className={`px-2.5 py-1 rounded-md border ${
                     caseMode === 'existing'
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                      : 'bg-white dark:bg-[#0D1119] border-slate-200 dark:border-[#232B3A]'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                      : 'bg-white dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B]'
                   }`}
                 >
                   Client Case ({clientExistingCases.length})
@@ -1924,8 +1950,8 @@ const CreateBillModal: React.FC<{
                   onClick={() => setCaseMode('chamber')}
                   className={`px-2.5 py-1 rounded-md border ${
                     caseMode === 'chamber'
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                      : 'bg-white dark:bg-[#0D1119] border-slate-200 dark:border-[#232B3A]'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                      : 'bg-white dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B]'
                   }`}
                 >
                   Chamber Case
@@ -1936,8 +1962,8 @@ const CreateBillModal: React.FC<{
                 onClick={() => setCaseMode('new')}
                 className={`px-2.5 py-1 rounded-md border ${
                   caseMode === 'new'
-                    ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                    : 'bg-white dark:bg-[#0D1119] border-slate-200 dark:border-[#232B3A]'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                    : 'bg-white dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B]'
                 }`}
               >
                 Enter Case Details
@@ -1949,7 +1975,7 @@ const CreateBillModal: React.FC<{
             <select
               value={selectedBillingCaseId}
               onChange={(e) => setSelectedBillingCaseId(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             >
               {clientExistingCases.map((bc) => (
                 <option key={bc.id} value={bc.id}>
@@ -1963,7 +1989,7 @@ const CreateBillModal: React.FC<{
             <select
               value={selectedChamberCaseId}
               onChange={(e) => setSelectedChamberCaseId(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             >
               {chamberCases.map((cm) => (
                 <option key={cm.id} value={cm.id}>
@@ -1980,21 +2006,21 @@ const CreateBillModal: React.FC<{
                 value={newCaseNumber}
                 onChange={(e) => setNewCaseNumber(e.target.value)}
                 placeholder="Case No. (e.g. W.P. 1234/2026)"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
               <input
                 type="text"
                 value={newCourtName}
                 onChange={(e) => setNewCourtName(e.target.value)}
                 placeholder="Court / Forum"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
               <input
                 type="text"
                 value={newCaseTitle}
                 onChange={(e) => setNewCaseTitle(e.target.value)}
                 placeholder="Case Title / Parties"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
             </div>
           )}
@@ -2010,7 +2036,7 @@ const CreateBillModal: React.FC<{
               step="1"
               value={professionalFee}
               onChange={(e) => setProfessionalFee(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] font-mono-tabular"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] font-mono-tabular"
             />
           </label>
           <label className="text-xs space-y-1">
@@ -2021,7 +2047,7 @@ const CreateBillModal: React.FC<{
               step="1"
               value={filingCourtFee}
               onChange={(e) => setFilingCourtFee(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] font-mono-tabular"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] font-mono-tabular"
             />
           </label>
           <label className="text-xs space-y-1">
@@ -2032,7 +2058,7 @@ const CreateBillModal: React.FC<{
               step="1"
               value={otherCharges}
               onChange={(e) => setOtherCharges(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] font-mono-tabular"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] font-mono-tabular"
             />
           </label>
           <label className="text-xs space-y-1">
@@ -2041,13 +2067,13 @@ const CreateBillModal: React.FC<{
               type="date"
               value={billDate}
               onChange={(e) => setBillDate(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-[#FEF9EE] dark:bg-[#231B0B] border border-[#E7CFA0] dark:border-[#493817] flex items-center justify-between text-xs">
-          <span className="font-semibold text-[#7A5810] dark:text-[#E5C16C]">
+        <div className="p-3.5 rounded-xl bg-[#FEF9EE] dark:bg-[#F59E0B]/10 border border-[#E7CFA0] dark:border-[#F59E0B]/35 flex items-center justify-between text-xs">
+          <span className="font-semibold text-[#7A5810] dark:text-[#F59E0B]">
             Calculated Total Amount:
           </span>
           <span className="text-base font-bold font-mono-tabular text-[#0A1628] dark:text-white">
@@ -2062,18 +2088,18 @@ const CreateBillModal: React.FC<{
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="e.g. Appearance, drafting & filing charges for writ petition..."
-            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
           />
         </label>
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs bg-slate-100 dark:bg-[#131926]">
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs bg-slate-100 dark:bg-[#101010]">
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black disabled:opacity-50"
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white disabled:opacity-50"
           >
             {saving ? 'Creating Bill...' : 'Create Bill & Preview A4 PDF'}
           </button>
@@ -2267,7 +2293,7 @@ const RecordPaymentModal: React.FC<{
       {allPendingTargets.length === 0 ? (
         <div className="py-6 text-center space-y-3">
           <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-          <p className="text-xs text-slate-600 dark:text-slate-300">
+          <p className="text-xs text-slate-600 dark:text-[#A1A1AA]">
             All bills are settled. Create a new bill first before recording a payment.
           </p>
           <button
@@ -2295,7 +2321,7 @@ const RecordPaymentModal: React.FC<{
                   setAmount(firstForCli ? String(firstForCli.remaining) : '');
                   setIdempotencyKey(createPaymentIdempotencyKey());
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               >
                 {clientsWithPending.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -2316,7 +2342,7 @@ const RecordPaymentModal: React.FC<{
                   setAmount(found ? String(found.remaining) : '');
                   setIdempotencyKey(createPaymentIdempotencyKey());
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               >
                 {clientPendingTargets.map((t) => (
                   <option key={t.key} value={t.key}>
@@ -2328,7 +2354,7 @@ const RecordPaymentModal: React.FC<{
           </div>
 
           {activeTarget && (
-            <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#111723] border border-slate-200 dark:border-[#1E2533] grid grid-cols-3 gap-2 text-xs">
+            <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] grid grid-cols-3 gap-2 text-xs">
               <div>
                 <div className="text-[10px] text-slate-500">Bill Total</div>
                 <div className="font-bold font-mono-tabular">{formatINR(activeTarget.totalAmount)}</div>
@@ -2341,7 +2367,7 @@ const RecordPaymentModal: React.FC<{
               </div>
               <div>
                 <div className="text-[10px] text-slate-500">Outstanding</div>
-                <div className="font-bold font-mono-tabular text-amber-700 dark:text-[#D4AE5D]">
+                <div className="font-bold font-mono-tabular text-amber-700 dark:text-[#60A5FA]">
                   {formatINR(activeTarget.remaining)}
                 </div>
               </div>
@@ -2369,7 +2395,7 @@ const RecordPaymentModal: React.FC<{
                 required
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] font-mono-tabular"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] font-mono-tabular"
               />
             </label>
 
@@ -2380,7 +2406,7 @@ const RecordPaymentModal: React.FC<{
                 required
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
             </label>
           </div>
@@ -2395,8 +2421,8 @@ const RecordPaymentModal: React.FC<{
                   onClick={() => setPaymentMethod(opt.value)}
                   className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors ${
                     paymentMethod === opt.value
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                      : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-300'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                      : 'bg-white dark:bg-[#0B0B0B] border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-[#A1A1AA]'
                   }`}
                 >
                   {opt.label}
@@ -2413,7 +2439,7 @@ const RecordPaymentModal: React.FC<{
                 value={referenceNumber}
                 onChange={(e) => setReferenceNumber(e.target.value)}
                 placeholder="e.g. UPI Ref / Cheque No."
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
             </label>
             <label className="text-xs space-y-1">
@@ -2423,7 +2449,7 @@ const RecordPaymentModal: React.FC<{
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Optional payment note"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
             </label>
           </div>
@@ -2450,7 +2476,7 @@ const RecordPaymentModal: React.FC<{
           )}
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs bg-slate-100 dark:bg-[#131926]">
+            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs bg-slate-100 dark:bg-[#101010]">
               Cancel
             </button>
             <button
@@ -2556,7 +2582,7 @@ const ChamberDetailsModal: React.FC<{
               value={advocateName}
               onChange={(e) => setAdvocateName(e.target.value)}
               placeholder="e.g. Anurag Verma"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
           <label className="text-xs space-y-1">
@@ -2565,7 +2591,7 @@ const ChamberDetailsModal: React.FC<{
               value={designation}
               onChange={(e) => setDesignation(e.target.value)}
               placeholder="e.g. Advocate"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
           <label className="text-xs space-y-1">
@@ -2574,7 +2600,7 @@ const ChamberDetailsModal: React.FC<{
               value={courtLine}
               onChange={(e) => setCourtLine(e.target.value)}
               placeholder="e.g. M.P. High Court"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
           <label className="text-xs space-y-1">
@@ -2582,7 +2608,7 @@ const ChamberDetailsModal: React.FC<{
             <input
               value={officeName}
               onChange={(e) => setOfficeName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
           <label className="text-xs space-y-1">
@@ -2590,7 +2616,7 @@ const ChamberDetailsModal: React.FC<{
             <input
               value={enrollmentNo}
               onChange={(e) => setEnrollmentNo(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
           <label className="text-xs space-y-1">
@@ -2599,7 +2625,7 @@ const ChamberDetailsModal: React.FC<{
               value={officePhone}
               onChange={(e) => setOfficePhone(e.target.value)}
               placeholder="e.g. 9826012345, 8989101023"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
         </div>
@@ -2611,12 +2637,12 @@ const ChamberDetailsModal: React.FC<{
             value={officeAddress}
             onChange={(e) => setOfficeAddress(e.target.value)}
             placeholder={'e.g. 1219, Napier Town,\nJabalpur, 484001'}
-            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
           />
         </label>
 
         {/* UPI & Payment QR Section */}
-        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#111723] border border-slate-200 dark:border-[#1E2533] space-y-3">
+        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] space-y-3">
           <div className="text-xs font-semibold text-[#0A1628] dark:text-white">
             Payment QR &amp; UPI Details (Footer of Fee Bill)
           </div>
@@ -2627,7 +2653,7 @@ const ChamberDetailsModal: React.FC<{
                 value={upiId}
                 onChange={(e) => setUpiId(e.target.value)}
                 placeholder="e.g. chamber@okaxis or 9826012345"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
               <span className="block text-[10px] text-slate-500">
                 Leave blank to fall back to the first 10-digit Mobile No. if available.
@@ -2639,7 +2665,7 @@ const ChamberDetailsModal: React.FC<{
                 value={upiLabel}
                 onChange={(e) => setUpiLabel(e.target.value)}
                 placeholder="Google Pay / PhonePe"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119]"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
             </label>
           </div>
@@ -2667,7 +2693,7 @@ const ChamberDetailsModal: React.FC<{
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-3 rounded-lg border border-slate-200 dark:border-[#232B3A] space-y-2">
+          <div className="p-3 rounded-lg border border-slate-200 dark:border-[#20232B] space-y-2">
             <div className="text-xs font-medium">Chamber Logo (PNG/JPG)</div>
             <input
               type="file"
@@ -2689,7 +2715,7 @@ const ChamberDetailsModal: React.FC<{
             )}
           </div>
 
-          <div className="p-3 rounded-lg border border-slate-200 dark:border-[#232B3A] space-y-2">
+          <div className="p-3 rounded-lg border border-slate-200 dark:border-[#20232B] space-y-2">
             <div className="text-xs font-medium">Advocate Signature Image (PNG/JPG)</div>
             <input
               type="file"
@@ -2713,23 +2739,23 @@ const ChamberDetailsModal: React.FC<{
         </div>
 
         {/* Collapsible Page 2 Terms & Conditions */}
-        <div className="border border-slate-200 dark:border-[#232B3A] rounded-xl overflow-hidden">
+        <div className="border border-slate-200 dark:border-[#20232B] rounded-xl overflow-hidden">
           <button
             type="button"
             onClick={() => setShowTermsEditor((v) => !v)}
-            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium bg-slate-50 dark:bg-[#111723] hover:bg-slate-100 dark:hover:bg-[#171F30]"
+            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium bg-slate-50 dark:bg-[#101010] hover:bg-slate-100 dark:hover:bg-[#101010]"
           >
             <span>Terms &amp; Conditions (Page 2 of Fee Bill)</span>
             {showTermsEditor ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </button>
           {showTermsEditor && (
-            <div className="p-3.5 space-y-2 border-t border-slate-200 dark:border-[#232B3A]">
+            <div className="p-3.5 space-y-2 border-t border-slate-200 dark:border-[#20232B]">
               <div className="flex items-center justify-between text-[11px] text-slate-500">
                 <span>Separate clauses with a blank line. Prefix bullet sub-points with &ldquo;• &rdquo;.</span>
                 <button
                   type="button"
                   onClick={() => setTermsText(DEFAULT_BILLING_TERMS_CLAUSES.join('\n\n'))}
-                  className="text-[#0A1628] dark:text-[#D4AE5D] font-medium hover:underline"
+                  className="text-[#0A1628] dark:text-[#60A5FA] font-medium hover:underline"
                 >
                   Reset to Default Clauses
                 </button>
@@ -2738,20 +2764,20 @@ const ChamberDetailsModal: React.FC<{
                 rows={8}
                 value={termsText}
                 onChange={(e) => setTermsText(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] font-mono"
+                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] font-mono"
               />
             </div>
           )}
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs bg-slate-100 dark:bg-[#131926]">
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs bg-slate-100 dark:bg-[#101010]">
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black disabled:opacity-50"
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save Chamber Details'}
           </button>
@@ -2771,7 +2797,7 @@ const ModalShell: React.FC<{
 }> = ({ title, onClose, maxWidth = 'max-w-lg', children }) => (
   <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
     <div
-      className={`bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-2xl w-full ${maxWidth} max-h-[90vh] flex flex-col shadow-2xl overflow-hidden`}
+      className={`bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl w-full ${maxWidth} max-h-[90vh] flex flex-col shadow-2xl overflow-hidden`}
     >
       <div className="px-5 py-3.5 bg-[#0A1628] text-white flex items-center justify-between">
         <h3 className="text-sm font-semibold">{title}</h3>

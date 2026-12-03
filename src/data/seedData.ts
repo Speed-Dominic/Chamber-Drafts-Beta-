@@ -265,7 +265,7 @@ export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
   lockEnabled: false,
   redactBeforeCloudAI: true,
   requireManualCloudConfirmation: true,
-  theme: 'light',
+  theme: 'amoled',
   uiCompactDensity: false,
 };
 

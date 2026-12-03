@@ -10,6 +10,7 @@ import {
   FileDown,
   FilePlus2,
   FolderOpen,
+  Landmark,
   Plus,
   Printer,
   RotateCcw,
@@ -20,6 +21,10 @@ import {
   X,
 } from 'lucide-react';
 import '../styles.css';
+import {
+  ChamberHeroBanner,
+  SurfaceCard,
+} from '../../components/ui/ChamberPrimitives';
 import type { ChamberUser, SecuritySettings } from '../../types/legal';
 import type {
   DistrictClauseSnippet,
@@ -543,7 +548,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
 
   if (loading) {
     return (
-      <div className="p-8 text-center text-sm text-slate-600 dark:text-slate-300 district-hindi-font">
+      <div className="p-8 text-center text-sm text-slate-600 dark:text-[#A1A1AA] district-hindi-font">
         जिला न्यायालय अभिलेखन कार्यक्षेत्र लोड हो रहा है...
       </div>
     );
@@ -570,34 +575,84 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
         </div>
       )}
 
-      {/* Top Action Toolbar */}
-      <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+      {/* Home-Style Hero Banner */}
+      <ChamberHeroBanner
+        compact
+        icon={Landmark}
+        title={activeDraft.draftTitle || activeDraft.templateName || 'जिला न्यायालय हिंदी प्रारूपण'}
+        subtitle={`${activeDraft.courtName || 'जिला एवं सत्र न्यायालय'} · Legal Paper (8.5" × 14") · Mangal Unicode`}
+        contextChips={
+          <>
+            <span
+              className={`inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular ${
+                saveStatus === 'error'
+                  ? 'text-red-200 dark:text-red-400'
+                  : saveStatus === 'saving' || saveStatus === 'dirty'
+                    ? 'text-amber-200 dark:text-amber-300'
+                    : 'text-emerald-200 dark:text-emerald-300'
+              }`}
+            >
+              {saveStatus === 'saving'
+                ? 'सहेजा जा रहा है...'
+                : saveStatus === 'dirty'
+                  ? 'असहेजे परिवर्तन'
+                  : saveStatus === 'error'
+                    ? saveMessage || 'त्रुटि'
+                    : 'स्वतः सहेजा गया'}
+            </span>
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
+              {drafts.length} सहेजे गए मसौदे
+            </span>
+          </>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setShowTemplatesModal(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium whitespace-nowrap transition-colors"
+            >
+              <FilePlus2 className="w-3.5 h-3.5" />
+              <span>नया मसौदा / टेम्पलेट ({allTemplates.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowDraftsModal(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium whitespace-nowrap transition-colors"
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>मसौदे ({drafts.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleExportAction('docx')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium whitespace-nowrap transition-colors"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              <span>DOCX (Mangal)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleExportAction('pdf')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#0A1628] hover:bg-blue-50 dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white text-xs font-semibold whitespace-nowrap transition-all shadow-xs"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>PDF / प्रिंट</span>
+            </button>
+          </>
+        }
+      />
+
+      {/* Secondary Action & Quick-Tools Bar */}
+      <SurfaceCard padding="sm" className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setShowTemplatesModal(true)}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90 flex items-center gap-1.5"
-          >
-            <FilePlus2 className="w-3.5 h-3.5" />
-            <span>नया मसौदा / टेम्पलेट ({allTemplates.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowDraftsModal(true)}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131924] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#232B3A] hover:bg-slate-200/70 flex items-center gap-1.5"
-          >
-            <FolderOpen className="w-3.5 h-3.5" />
-            <span>सहेजे गए मसौदे ({drafts.length})</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setShowSnippetsDrawer((v) => !v)}
-            className={`px-3 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 ${
+            className={`px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               showSnippetsDrawer
-                ? 'bg-[#C59B43]/15 border-[#C59B43] text-[#0A1628] dark:text-[#E6C885]'
-                : 'bg-slate-100 dark:bg-[#131924] text-slate-800 dark:text-slate-200 border-slate-200 dark:border-[#232B3A]'
+                ? 'bg-[#1677FF]/10 border-[#1677FF]/40 text-[#1677FF] dark:text-[#60A5FA]'
+                : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-800 dark:text-white border-slate-200 dark:border-[#20232B] hover:bg-slate-100 dark:hover:bg-[#101010]'
             }`}
           >
             <BookMarked className="w-3.5 h-3.5" />
@@ -607,38 +662,19 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
           <button
             type="button"
             onClick={() => setShowSaveTemplateDialog(true)}
-            className="px-2.5 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131924] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#232B3A] hover:bg-slate-200/70 flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border border-slate-200 dark:border-[#20232B] hover:bg-slate-100 dark:hover:bg-[#101010] flex items-center gap-1.5 whitespace-nowrap transition-colors"
             title="वर्तमान मसौदे को कस्टम टेम्पलेट के रूप में सहेजें"
           >
             <BookmarkPlus className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">टेम्पलेट सहेजें</span>
+            <span>टेम्पलेट सहेजें</span>
           </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Save status & manual save */}
-          <span
-            className={`text-xs font-medium tabular-nums ${
-              saveStatus === 'error'
-                ? 'text-red-700 dark:text-red-400'
-                : saveStatus === 'saving' || saveStatus === 'dirty'
-                  ? 'text-amber-700 dark:text-amber-400'
-                  : 'text-emerald-700 dark:text-emerald-400'
-            }`}
-          >
-            {saveStatus === 'saving'
-              ? 'सहेजा जा रहा है...'
-              : saveStatus === 'dirty'
-                ? 'असहेजे परिवर्तन'
-                : saveStatus === 'error'
-                  ? saveMessage || 'त्रुटि'
-                  : 'स्वतः सहेजा गया'}
-          </span>
-
           <button
             type="button"
             onClick={() => void persistDraft(activeDraft)}
-            className="px-2.5 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131924] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#232B3A] hover:bg-slate-200/70 flex items-center gap-1.5"
+            className="px-3 py-2 rounded-xl text-xs font-medium bg-slate-50 dark:bg-[#0B0B0B] text-slate-800 dark:text-white border border-slate-200 dark:border-[#20232B] hover:bg-slate-100 dark:hover:bg-[#101010] flex items-center gap-1.5 whitespace-nowrap transition-colors"
           >
             <Save className="w-3.5 h-3.5" />
             <span>सहेजें</span>
@@ -647,7 +683,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
           <button
             type="button"
             onClick={() => setShowFinalCheckModal({ open: true })}
-            className={`px-2.5 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 ${
+            className={`px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               errorCount > 0
                 ? 'bg-red-50 dark:bg-red-950/35 border-red-300 dark:border-red-700/60 text-red-800 dark:text-red-200'
                 : 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-200'
@@ -656,37 +692,19 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
             <ClipboardCheck className="w-3.5 h-3.5" />
             <span>अंतिम जाँच ({finalCheckIssues.length})</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => void handleExportAction('docx')}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-[#132644] text-white hover:bg-[#1A345C] flex items-center gap-1.5"
-          >
-            <FileDown className="w-3.5 h-3.5" />
-            <span>DOCX (Mangal)</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleExportAction('pdf')}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90 flex items-center gap-1.5"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>PDF / प्रिंट</span>
-          </button>
         </div>
-      </div>
+      </SurfaceCard>
 
       {/* View Mode Switcher + Sub-navigation */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1 bg-white dark:bg-[#0B0E14] p-1 rounded-xl border border-slate-200 dark:border-[#1E2533]">
+        <div className="flex flex-wrap items-center gap-1 bg-white dark:bg-[#080808] p-1 rounded-full border border-slate-200 dark:border-[#20232B]">
           <button
             type="button"
             onClick={() => setEditorTab('case')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
               editorTab === 'case'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#131924]'
+                ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                : 'text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#101010]'
             }`}
           >
             १. प्रकरण व पक्षकार
@@ -694,10 +712,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
           <button
             type="button"
             onClick={() => setEditorTab('body')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
               editorTab === 'body'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#131924]'
+                ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                : 'text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#101010]'
             }`}
           >
             २. कंडिकाएँ, आधार व प्रार्थना
@@ -705,10 +723,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
           <button
             type="button"
             onClick={() => setEditorTab('layout')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap ${
               editorTab === 'layout'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#131924]'
+                ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                : 'text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#101010]'
             }`}
           >
             <Sliders className="w-3.5 h-3.5" />
@@ -716,14 +734,14 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
           </button>
         </div>
 
-        <div className="flex items-center gap-1 bg-white dark:bg-[#0B0E14] p-1 rounded-xl border border-slate-200 dark:border-[#1E2533]">
+        <div className="flex items-center gap-1 bg-white dark:bg-[#080808] p-1 rounded-full border border-slate-200 dark:border-[#20232B]">
           <button
             type="button"
             onClick={() => setViewMode('editor')}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium ${
+            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
               viewMode === 'editor'
-                ? 'bg-slate-200 dark:bg-[#1A2233] text-slate-900 dark:text-white'
-                : 'text-slate-500 dark:text-slate-400'
+                ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                : 'text-slate-500 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
             }`}
           >
             केवल संपादन
@@ -731,10 +749,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
           <button
             type="button"
             onClick={() => setViewMode('split')}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium ${
+            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
               viewMode === 'split'
-                ? 'bg-slate-200 dark:bg-[#1A2233] text-slate-900 dark:text-white'
-                : 'text-slate-500 dark:text-slate-400'
+                ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                : 'text-slate-500 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
             }`}
           >
             द्वि-स्तंभ
@@ -742,10 +760,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
           <button
             type="button"
             onClick={() => setViewMode('preview')}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium ${
+            className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors ${
               viewMode === 'preview'
-                ? 'bg-slate-200 dark:bg-[#1A2233] text-slate-900 dark:text-white'
-                : 'text-slate-500 dark:text-slate-400'
+                ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                : 'text-slate-500 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
             }`}
           >
             केवल पूर्वावलोकन
@@ -755,13 +773,13 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
 
       {/* Collapsible Snippet Bank Drawer */}
       {showSnippetsDrawer && (
-        <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+        <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
+              <h3 className="text-sm font-bold text-[#0A1628] dark:text-white">
                 मानक हिंदी वाक्यांश बैंक (Reusable Clause Bank)
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
                 किसी भी कंडिका पर क्लिक कर कर्सर स्थान पर डालें अथवा नया वाक्यांश सहेजें।
               </p>
             </div>
@@ -773,8 +791,8 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                   onClick={() => setSnippetCategoryFilter(cat)}
                   className={`px-2.5 py-1 rounded-md text-xs ${
                     snippetCategoryFilter === cat
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black font-medium'
-                      : 'bg-slate-100 dark:bg-[#131924] text-slate-700 dark:text-slate-300'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white font-medium'
+                      : 'bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-[#A1A1AA]'
                   }`}
                 >
                   {cat}
@@ -798,26 +816,26 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
               .map((snip) => (
                 <div
                   key={snip.id}
-                  className="p-2.5 rounded-lg border border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0F141D] flex flex-col justify-between gap-2"
+                  className="p-2.5 rounded-lg border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] flex flex-col justify-between gap-2"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-bold text-[#0A1628] dark:text-slate-100">
+                      <span className="text-xs font-bold text-[#0A1628] dark:text-white">
                         {snip.title}
                       </span>
-                      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      <span className="text-[11px] font-medium text-slate-500 dark:text-[#A1A1AA]">
                         {snip.category}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 line-clamp-3">
+                    <p className="text-xs text-slate-600 dark:text-[#A1A1AA] mt-1 line-clamp-3">
                       {snip.text}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/70 dark:border-[#1E2533]">
+                  <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/70 dark:border-[#20232B]">
                     <button
                       type="button"
                       onClick={() => insertAtCaretOrAppend(snip.text, snip.category)}
-                      className="text-xs font-medium text-[#0A1628] dark:text-[#E6C885] hover:underline"
+                      className="text-xs font-medium text-[#0A1628] dark:text-[#60A5FA] hover:underline"
                     >
                       + मसौदे में जोड़ें
                     </button>
@@ -851,21 +869,21 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
 
           <form
             onSubmit={handleSaveSnippetForm}
-            className="pt-3 border-t border-slate-200 dark:border-[#1E2533] grid grid-cols-1 md:grid-cols-12 gap-2 items-end"
+            className="pt-3 border-t border-slate-200 dark:border-[#20232B] grid grid-cols-1 md:grid-cols-12 gap-2 items-end"
           >
             <div className="md:col-span-3">
-              <label className="block text-[11px] text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-[11px] text-slate-600 dark:text-[#A1A1AA] mb-1">
                 शीर्षक
               </label>
               <HindiField
                 value={newSnippetTitle}
                 onChange={setNewSnippetTitle}
                 placeholder="वाक्यांश का शीर्षक"
-                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
               />
             </div>
             <div className="md:col-span-2">
-              <label className="block text-[11px] text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-[11px] text-slate-600 dark:text-[#A1A1AA] mb-1">
                 श्रेणी
               </label>
               <select
@@ -873,7 +891,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 onChange={(e) =>
                   setNewSnippetCategory(e.target.value as DistrictClauseSnippet['category'])
                 }
-                className="w-full px-2 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                className="w-full px-2 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
               >
                 {SNIPPET_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -883,20 +901,20 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
               </select>
             </div>
             <div className="md:col-span-5">
-              <label className="block text-[11px] text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-[11px] text-slate-600 dark:text-[#A1A1AA] mb-1">
                 हिंदी पाठ
               </label>
               <HindiField
                 value={newSnippetText}
                 onChange={setNewSnippetText}
                 placeholder="यहाँ नया मानक हिंदी वाक्यांश लिखें..."
-                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
               />
             </div>
             <div className="md:col-span-2 flex gap-1">
               <button
                 type="submit"
-                className="flex-1 py-1.5 px-3 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg"
+                className="flex-1 py-1.5 px-3 text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white rounded-lg"
               >
                 {editingSnippetId ? 'अपडेट करें' : 'जोड़ें'}
               </button>
@@ -908,7 +926,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     setNewSnippetTitle('');
                     setNewSnippetText('');
                   }}
-                  className="py-1.5 px-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A]"
+                  className="py-1.5 px-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B]"
                 >
                   रद्द
                 </button>
@@ -934,12 +952,12 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
             {/* TAB 1: CASE DETAILS & PARTIES */}
             {editorTab === 'case' && (
               <div className="space-y-4">
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 sm:p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-[#0A1628] dark:text-white">
                       न्यायालय एवं प्रकरण विवरण
                     </h3>
-                    <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-[#A1A1AA] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={activeDraft.showCauseTitle}
@@ -952,7 +970,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                       शीघ्र न्यायालय चयन (वैकल्पिक सुझाव)
                     </label>
                     <select
@@ -962,7 +980,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         const val = e.target.value;
                         updateDraft((prev) => ({ ...prev, courtName: val }));
                       }}
-                      className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg mb-2"
+                      className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg mb-2"
                     >
                       <option value="">-- मानक जिला न्यायालय पदनाम चुनें --</option>
                       {DISTRICT_COURT_NAME_SUGGESTIONS.map((c) => (
@@ -971,20 +989,20 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         </option>
                       ))}
                     </select>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                       न्यायालय का पूरा नाम (मुक्त पाठ / Free Text)
                     </label>
                     <HindiField
                       value={activeDraft.courtName}
                       onChange={(val) => updateDraft((prev) => ({ ...prev, courtName: val }))}
                       placeholder="न्यायालय श्रीमान् ... व्यवहार न्यायाधीश वर्ग-1 / जिला एवं सत्र न्यायाधीश"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                         जिला / स्थान
                       </label>
                       <HindiField
@@ -993,11 +1011,11 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           updateDraft((prev) => ({ ...prev, districtPlace: val }))
                         }
                         placeholder="उदा. जबलपुर (म.प्र.)"
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                         प्रकरण का प्रकार
                       </label>
                       <input
@@ -1008,7 +1026,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         onChange={(e) =>
                           updateDraft((prev) => ({ ...prev, caseType: e.target.value }))
                         }
-                        className="district-hindi-font w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="district-hindi-font w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                       />
                       <datalist id="dc-case-types-list">
                         {DISTRICT_CASE_TYPE_SUGGESTIONS.map((ct) => (
@@ -1017,7 +1035,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                       </datalist>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                         प्रकरण क्रमांक
                       </label>
                       <HindiField
@@ -1026,37 +1044,37 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           updateDraft((prev) => ({ ...prev, caseNumber: val }))
                         }
                         placeholder="क्रमांक (यदि पंजीबद्ध हो)"
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                         वर्ष
                       </label>
                       <HindiField
                         value={activeDraft.caseYear}
                         onChange={(val) => updateDraft((prev) => ({ ...prev, caseYear: val }))}
                         placeholder="2026"
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                       अभिलेख / आवेदन का शीर्षक (रेखांकित मुख्य शीर्षक)
                     </label>
                     <HindiField
                       value={activeDraft.draftTitle}
                       onChange={(val) => updateDraft((prev) => ({ ...prev, draftTitle: val }))}
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                     />
                   </div>
 
                   {/* Statutory Regime selector (especially for Criminal IPC/CrPC vs BNS/BNSS) */}
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                      <span className="text-xs font-semibold text-slate-700 dark:text-white">
                         विधिक धाराएँ एवं संहिता चयन (संपादनीय)
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -1065,8 +1083,8 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           onClick={() => handleSwitchCriminalRegime('bns_bnss')}
                           className={`px-2 py-1 rounded text-[11px] font-medium border ${
                             activeDraft.criminalRegime === 'bns_bnss'
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                              : 'bg-white dark:bg-[#0B0B0B] border-slate-300 dark:border-[#20232B]'
                           }`}
                         >
                           BNS / BNSS (2023)
@@ -1076,8 +1094,8 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           onClick={() => handleSwitchCriminalRegime('ipc_crpc')}
                           className={`px-2 py-1 rounded text-[11px] font-medium border ${
                             activeDraft.criminalRegime === 'ipc_crpc'
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                              : 'bg-white dark:bg-[#0B0B0B] border-slate-300 dark:border-[#20232B]'
                           }`}
                         >
                           IPC / CrPC (1973)
@@ -1087,8 +1105,8 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           onClick={() => handleSwitchCriminalRegime('none')}
                           className={`px-2 py-1 rounded text-[11px] font-medium border ${
                             activeDraft.criminalRegime === 'none'
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                              : 'bg-white dark:bg-[#0B0B0B] border-slate-300 dark:border-[#20232B]'
                           }`}
                         >
                           दीवानी / अन्य
@@ -1101,15 +1119,15 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         updateDraft((prev) => ({ ...prev, statutoryProvisions: val }))
                       }
                       placeholder="अधिनियम एवं धाराएँ स्पष्ट लिखें (यहाँ कुछ स्वतः अनुमान नहीं लगाया जाता)"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                     />
                   </div>
                 </div>
 
                 {/* Parties Card */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-4">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 sm:p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-[#0A1628] dark:text-white">
                       पक्षकार विवरण (बहु-पक्षकार समर्थित)
                     </h3>
                     <div className="flex flex-wrap gap-1.5">
@@ -1125,7 +1143,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                               partySignatureLabel: preset.sign,
                             }))
                           }
-                          className="px-2 py-1 rounded text-[11px] bg-slate-100 dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A] hover:border-[#C59B43]"
+                          className="px-2 py-1 rounded text-[11px] bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] hover:border-[#C59B43]"
                         >
                           {preset.label}
                         </button>
@@ -1134,10 +1152,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                   </div>
 
                   {/* First Side Parties */}
-                  <div className="space-y-2.5 p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A]">
+                  <div className="space-y-2.5 p-3 rounded-lg bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-[#0A1628] dark:text-slate-100">
+                        <span className="text-xs font-bold text-[#0A1628] dark:text-white">
                           प्रथम पक्ष लेबल:
                         </span>
                         <HindiField
@@ -1145,7 +1163,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           onChange={(val) =>
                             updateDraft((prev) => ({ ...prev, firstPartyLabel: val }))
                           }
-                          className="px-2.5 py-1 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md w-44"
+                          className="px-2.5 py-1 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md w-44"
                         />
                       </div>
                       <button
@@ -1159,7 +1177,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                             ],
                           }))
                         }
-                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white flex items-center gap-1"
                       >
                         <UserPlus className="w-3.5 h-3.5" />
                         <span>पक्षकार जोड़ें</span>
@@ -1169,10 +1187,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     {activeDraft.firstParties.map((party, idx) => (
                       <div
                         key={party.id}
-                        className="p-2.5 rounded-lg bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] space-y-2"
+                        className="p-2.5 rounded-lg bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] space-y-2"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                          <span className="text-xs font-semibold text-slate-600 dark:text-[#A1A1AA]">
                             {activeDraft.firstPartyLabel || 'प्रथम पक्ष'} #
                             {formatDistrictNumeral(idx + 1, paraDigitMode)}
                           </span>
@@ -1199,7 +1217,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('firstParties', party.id, 'name', val)
                               }
                               placeholder="पूरा नाम"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                             />
                           </div>
                           <div className="md:col-span-2">
@@ -1213,7 +1231,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                   e.target.value
                                 )
                               }
-                              className="w-full px-2 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                             >
                               {PARTY_RELATIONS.map((r) => (
                                 <option key={r || 'none'} value={r}>
@@ -1229,7 +1247,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('firstParties', party.id, 'relationName', val)
                               }
                               placeholder="पिता / पति का नाम"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                             />
                           </div>
                           <div className="md:col-span-2">
@@ -1239,7 +1257,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('firstParties', party.id, 'age', val)
                               }
                               placeholder="आयु"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                             />
                           </div>
                           <div className="md:col-span-3">
@@ -1249,7 +1267,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('firstParties', party.id, 'occupation', val)
                               }
                               placeholder="व्यवसाय (वैकल्पिक)"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                             />
                           </div>
                           <div className="md:col-span-7">
@@ -1259,7 +1277,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('firstParties', party.id, 'address', val)
                               }
                               placeholder="पूर्ण पता (निवासी / थाना / जिला)"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                             />
                           </div>
                         </div>
@@ -1268,10 +1286,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                   </div>
 
                   {/* Second Side Parties */}
-                  <div className="space-y-2.5 p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A]">
+                  <div className="space-y-2.5 p-3 rounded-lg bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-[#0A1628] dark:text-slate-100">
+                        <span className="text-xs font-bold text-[#0A1628] dark:text-white">
                           द्वितीय पक्ष लेबल:
                         </span>
                         <HindiField
@@ -1279,7 +1297,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           onChange={(val) =>
                             updateDraft((prev) => ({ ...prev, secondPartyLabel: val }))
                           }
-                          className="px-2.5 py-1 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md w-44"
+                          className="px-2.5 py-1 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md w-44"
                         />
                       </div>
                       <button
@@ -1293,7 +1311,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                             ],
                           }))
                         }
-                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white flex items-center gap-1"
                       >
                         <UserPlus className="w-3.5 h-3.5" />
                         <span>पक्षकार जोड़ें</span>
@@ -1303,10 +1321,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     {activeDraft.secondParties.map((party, idx) => (
                       <div
                         key={party.id}
-                        className="p-2.5 rounded-lg bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] space-y-2"
+                        className="p-2.5 rounded-lg bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] space-y-2"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                          <span className="text-xs font-semibold text-slate-600 dark:text-[#A1A1AA]">
                             {activeDraft.secondPartyLabel || 'द्वितीय पक्ष'} #
                             {formatDistrictNumeral(idx + 1, paraDigitMode)}
                           </span>
@@ -1335,7 +1353,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('secondParties', party.id, 'name', val)
                               }
                               placeholder="पूरा नाम / शासन"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                             />
                           </div>
                           <div className="md:col-span-2">
@@ -1349,7 +1367,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                   e.target.value
                                 )
                               }
-                              className="w-full px-2 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                             >
                               {PARTY_RELATIONS.map((r) => (
                                 <option key={r || 'none'} value={r}>
@@ -1365,7 +1383,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('secondParties', party.id, 'relationName', val)
                               }
                               placeholder="पिता / पति / द्वारा"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                             />
                           </div>
                           <div className="md:col-span-2">
@@ -1375,7 +1393,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('secondParties', party.id, 'age', val)
                               }
                               placeholder="आयु"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                             />
                           </div>
                           <div className="md:col-span-3">
@@ -1385,7 +1403,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('secondParties', party.id, 'occupation', val)
                               }
                               placeholder="व्यवसाय (वैकल्पिक)"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                             />
                           </div>
                           <div className="md:col-span-7">
@@ -1395,7 +1413,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('secondParties', party.id, 'address', val)
                               }
                               placeholder="पूर्ण पता"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                             />
                           </div>
                         </div>
@@ -1405,13 +1423,13 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 </div>
 
                 {/* Advocate, Place & Date */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
-                  <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 sm:p-5 space-y-3">
+                  <h3 className="text-sm font-bold text-[#0A1628] dark:text-white">
                     अधिवक्ता, दिनांक एवं प्रस्तुति स्थान
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                         अधिवक्ता का नाम
                       </label>
                       <HindiField
@@ -1420,11 +1438,11 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           updateDraft((prev) => ({ ...prev, advocateName: val }))
                         }
                         placeholder="अधिवक्ता का नाम"
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                         बार पंजीयन क्रमांक (Enrollment No.)
                       </label>
                       <HindiField
@@ -1433,11 +1451,11 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           updateDraft((prev) => ({ ...prev, enrollmentNo: val }))
                         }
                         placeholder="MP/..../20.."
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                         प्रस्तुति स्थान
                       </label>
                       <HindiField
@@ -1445,11 +1463,11 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         onChange={(val) =>
                           updateDraft((prev) => ({ ...prev, filingPlace: val }))
                         }
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                         दिनांक
                       </label>
                       <HindiField
@@ -1457,11 +1475,11 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         onChange={(val) =>
                           updateDraft((prev) => ({ ...prev, filingDate: val }))
                         }
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                         हस्ताक्षरकर्ता पक्षकार लेबल (अंतिम हस्ताक्षर ब्लॉक)
                       </label>
                       <HindiField
@@ -1469,7 +1487,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         onChange={(val) =>
                           updateDraft((prev) => ({ ...prev, partySignatureLabel: val }))
                         }
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                       />
                     </div>
                   </div>
@@ -1481,10 +1499,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
             {editorTab === 'body' && (
               <div className="space-y-4">
                 {/* Facts Section */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 sm:p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-[#0A1628] dark:text-slate-100">
+                      <span className="text-xs font-bold text-[#0A1628] dark:text-white">
                         अनुभाग शीर्षक:
                       </span>
                       <HindiField
@@ -1492,7 +1510,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         onChange={(val) =>
                           updateDraft((prev) => ({ ...prev, factsHeading: val }))
                         }
-                        className="px-2.5 py-1 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md w-56"
+                        className="px-2.5 py-1 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md w-56"
                       />
                     </div>
                     <button
@@ -1506,14 +1524,14 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           ],
                         }))
                       }
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white flex items-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>नई कंडिका जोड़ें</span>
                     </button>
                   </div>
 
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
                     कंडिका क्रमांक स्वतः अद्यतन होते हैं (ऊपर/नीचे करने, बीच में जोड़ने या हटाने पर भी)।
                     अंतःसंदर्भ हेतु किसी अन्य कंडिका के लिए &quot;पैरा संदर्भ&quot; बटन दबाएँ।
                   </p>
@@ -1522,10 +1540,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     {activeDraft.facts.map((fact, idx) => (
                       <div
                         key={fact.id}
-                        className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-1.5"
+                        className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-1.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-[#0A1628] dark:text-[#E6C885]">
+                          <span className="text-xs font-bold text-[#0A1628] dark:text-[#60A5FA]">
                             कंडिका {formatDistrictNumeral(idx + 1, paraDigitMode)}.
                           </span>
                           <div className="flex flex-wrap items-center gap-1">
@@ -1544,7 +1562,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                   ),
                                 }));
                               }}
-                              className="px-1.5 py-1 text-[11px] bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                              className="px-1.5 py-1 text-[11px] bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded"
                               title="दूसरी कंडिका का सुरक्षित क्रॉस-रेफ़रेंस जोड़ें"
                             >
                               <option value="">+ पैरा संदर्भ</option>
@@ -1568,7 +1586,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 })
                               }
                               title="नीचे नई कंडिका डालें"
-                              className="px-2 py-1 text-[11px] rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A]"
+                              className="px-2 py-1 text-[11px] rounded bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B]"
                             >
                               + नीचे
                             </button>
@@ -1582,7 +1600,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                   facts: moveItem(prev.facts, idx, -1),
                                 }))
                               }
-                              className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] disabled:opacity-40"
+                              className="p-1 rounded bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] disabled:opacity-40"
                               title="ऊपर ले जाएँ"
                             >
                               <ArrowUp className="w-3 h-3" />
@@ -1596,7 +1614,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                   facts: moveItem(prev.facts, idx, 1),
                                 }))
                               }
-                              className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] disabled:opacity-40"
+                              className="p-1 rounded bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] disabled:opacity-40"
                               title="नीचे ले जाएँ"
                             >
                               <ArrowDown className="w-3 h-3" />
@@ -1634,7 +1652,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                               ),
                             }))
                           }
-                          className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg leading-relaxed"
+                          className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg leading-relaxed"
                         />
                       </div>
                     ))}
@@ -1642,9 +1660,9 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 </div>
 
                 {/* Optional Grounds Section */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 sm:p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 text-sm font-bold text-[#0A1628] dark:text-slate-100 cursor-pointer">
+                    <label className="flex items-center gap-2 text-sm font-bold text-[#0A1628] dark:text-white cursor-pointer">
                       <input
                         type="checkbox"
                         checked={activeDraft.showGroundsSection}
@@ -1673,7 +1691,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                             ],
                           }))
                         }
-                        className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white flex items-center gap-1"
                       >
                         <Plus className="w-3.5 h-3.5" /> आधार जोड़ें
                       </button>
@@ -1688,13 +1706,13 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           updateDraft((prev) => ({ ...prev, groundsHeading: val }))
                         }
                         placeholder="आधार"
-                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md w-48"
+                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md w-48"
                       />
 
                       {activeDraft.grounds.map((g, idx) => (
                         <div
                           key={g.id}
-                          className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-1.5"
+                          className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-1.5"
                         >
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-bold">
@@ -1710,7 +1728,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                     grounds: moveItem(prev.grounds, idx, -1),
                                   }))
                                 }
-                                className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] disabled:opacity-40"
+                                className="p-1 rounded bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] disabled:opacity-40"
                               >
                                 <ArrowUp className="w-3 h-3" />
                               </button>
@@ -1723,7 +1741,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                     grounds: moveItem(prev.grounds, idx, 1),
                                   }))
                                 }
-                                className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] disabled:opacity-40"
+                                className="p-1 rounded bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] disabled:opacity-40"
                               >
                                 <ArrowDown className="w-3 h-3" />
                               </button>
@@ -1756,7 +1774,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 ),
                               }))
                             }
-                            className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                            className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                           />
                         </div>
                       ))}
@@ -1765,9 +1783,9 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 </div>
 
                 {/* Prayer Section */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 sm:p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-[#0A1628] dark:text-white">
                       प्रार्थना (Prayer)
                     </h3>
                     <button
@@ -1781,7 +1799,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           ],
                         }))
                       }
-                      className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white flex items-center gap-1"
                     >
                       <Plus className="w-3.5 h-3.5" /> उप-कंडिका जोड़ें
                     </button>
@@ -1794,7 +1812,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     }}
                     onChange={(val) => updateDraft((prev) => ({ ...prev, prayerIntro: val }))}
                     placeholder="अतः माननीय न्यायालय से विनम्र प्रार्थना है कि :-"
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                   />
 
                   <div className="space-y-2">
@@ -1822,7 +1840,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                               ),
                             }))
                           }
-                          className="flex-1 px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                          className="flex-1 px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                         />
                         {activeDraft.prayerClauses.length > 1 && (
                           <button
@@ -1844,8 +1862,8 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 </div>
 
                 {/* Verification Section */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-2.5">
-                  <label className="flex items-center gap-2 text-sm font-bold text-[#0A1628] dark:text-slate-100 cursor-pointer">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 sm:p-5 space-y-2.5">
+                  <label className="flex items-center gap-2 text-sm font-bold text-[#0A1628] dark:text-white cursor-pointer">
                     <input
                       type="checkbox"
                       checked={activeDraft.showVerificationSection}
@@ -1869,7 +1887,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                       onChange={(val) =>
                         updateDraft((prev) => ({ ...prev, verificationText: val }))
                       }
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                     />
                   )}
                 </div>
@@ -1878,13 +1896,13 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
 
             {/* TAB 3: PAGE FORMAT & TYPOGRAPHY */}
             {editorTab === 'layout' && (
-              <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-4">
+              <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 sm:p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
+                    <h3 className="text-sm font-bold text-[#0A1628] dark:text-white">
                       लीगल पृष्ठ एवं मंगल टाइपोग्राफी सेटिंग
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
                       पेपर आकार: <strong>Legal (8.5&quot; × 14&quot; / 216 × 356 mm) Portrait</strong> ·
                       फ़ॉन्ट: <strong>Mangal</strong> (ऑफ़लाइन फ़ॉलबैक: Noto Sans Devanagari)
                     </p>
@@ -1900,14 +1918,14 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         },
                       }))
                     }
-                    className="px-2.5 py-1.5 rounded-lg text-xs border border-slate-300 dark:border-[#232B3A] flex items-center gap-1"
+                    className="px-2.5 py-1.5 rounded-lg text-xs border border-slate-300 dark:border-[#20232B] flex items-center gap-1"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> मानक सेटिंग रीसेट
                   </button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <div className="flex items-center justify-between text-xs font-semibold">
                       <span>मुख्य पाठ आकार (Font Size)</span>
                       <span>{activeDraft.pageSetup.fontSizePt} pt</span>
@@ -1936,7 +1954,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <span className="block text-xs font-semibold">पंक्ति अंतराल (Line Spacing)</span>
                     <div className="grid grid-cols-3 gap-2">
                       {([1.15, 1.5, 2.0] as DistrictLineSpacing[]).map((ls) => (
@@ -1954,8 +1972,8 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           }
                           className={`py-2 rounded-lg text-xs font-medium border ${
                             activeDraft.pageSetup.lineSpacing === ls
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                              : 'bg-white dark:bg-[#0B0B0B] border-slate-300 dark:border-[#20232B]'
                           }`}
                         >
                           {ls === 1.5 ? '1.5 (मानक)' : ls.toFixed(ls === 1.15 ? 2 : 1)}
@@ -1966,7 +1984,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 </div>
 
                 {/* Margins */}
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                   <span className="block text-xs font-semibold">
                     पृष्ठ हाशिया (Margins — इंच में · डिफ़ॉल्ट बायाँ 1.5&quot;, अन्य 1.0&quot;)
                   </span>
@@ -1980,7 +1998,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                       ] as const
                     ).map(([key, label]) => (
                       <div key={key}>
-                        <label className="block text-[11px] text-slate-600 dark:text-slate-300 mb-1">
+                        <label className="block text-[11px] text-slate-600 dark:text-[#A1A1AA] mb-1">
                           {label}
                         </label>
                         <input
@@ -2002,7 +2020,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                               },
                             }));
                           }}
-                          className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                          className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-md"
                         />
                       </div>
                     ))}
@@ -2011,7 +2029,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
 
                 {/* Numeral toggles */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <span className="block text-xs font-semibold">
                       पृष्ठ क्रमांक अंक प्रणाली (Bottom Centre)
                     </span>
@@ -2033,8 +2051,8 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           }
                           className={`py-1.5 px-2 rounded-lg text-xs font-medium border ${
                             activeDraft.pageSetup.pageNumberDigits === mode
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                              : 'bg-white dark:bg-[#0B0B0B] border-slate-300 dark:border-[#20232B]'
                           }`}
                         >
                           {lbl}
@@ -2043,7 +2061,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <span className="block text-xs font-semibold">कंडिका क्रमांक अंक प्रणाली</span>
                     <div className="grid grid-cols-2 gap-2">
                       {(
@@ -2063,8 +2081,8 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           }
                           className={`py-1.5 px-2 rounded-lg text-xs font-medium border ${
                             activeDraft.pageSetup.paragraphDigits === mode
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                              : 'bg-white dark:bg-[#0B0B0B] border-slate-300 dark:border-[#20232B]'
                           }`}
                         >
                           {lbl}
@@ -2096,26 +2114,26 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
       {/* TEMPLATES MODAL */}
       {showTemplatesModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
+          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#0A1628] dark:text-slate-100">
+                <h3 className="text-base font-bold text-[#0A1628] dark:text-white">
                   जिला न्यायालय हिंदी टेम्पलेट पुस्तकालय
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
                   प्रारंभ करने हेतु कोई भी टेम्पलेट चुनें (चयन के बाद प्रत्येक भाग पूर्णतः संपादनीय है)
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowTemplatesModal(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131924]"
+                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#101010]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="px-5 py-2.5 border-b border-slate-100 dark:border-[#1A202C] flex flex-wrap gap-1.5">
+            <div className="px-5 py-2.5 border-b border-slate-100 dark:border-[#20232B] flex flex-wrap gap-1.5">
               {[
                 'सभी',
                 'दीवानी (Civil)',
@@ -2129,8 +2147,8 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                   onClick={() => setTemplateCategoryFilter(cat)}
                   className={`px-3 py-1 rounded-lg text-xs font-medium ${
                     templateCategoryFilter === cat
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                      : 'bg-slate-100 dark:bg-[#131924] text-slate-700 dark:text-slate-300'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white'
+                      : 'bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-[#A1A1AA]'
                   }`}
                 >
                   {cat}
@@ -2147,21 +2165,21 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 .map((tpl) => (
                   <div
                     key={tpl.id}
-                    className="p-3.5 rounded-xl border border-slate-200 dark:border-[#232B3A] bg-slate-50/70 dark:bg-[#0F141D] flex flex-col justify-between gap-3"
+                    className="p-3.5 rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B] flex flex-col justify-between gap-3"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <h4 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
+                        <h4 className="text-sm font-bold text-[#0A1628] dark:text-white">
                           {tpl.name}
                         </h4>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-slate-200 dark:bg-[#1A2233] text-slate-700 dark:text-slate-300 shrink-0">
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-slate-200 dark:bg-[#101010] text-slate-700 dark:text-[#A1A1AA] shrink-0">
                           {tpl.category}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA] mt-0.5">
                         {tpl.englishSubtitle}
                       </p>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5">
+                      <p className="text-xs text-slate-600 dark:text-[#A1A1AA] mt-1.5">
                         {tpl.defaultDraftTitle}
                       </p>
                     </div>
@@ -2169,7 +2187,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                       <button
                         type="button"
                         onClick={() => void handleStartFromTemplate(tpl)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90"
+                        className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white hover:opacity-90"
                       >
                         इस टेम्पलेट से नया मसौदा खोलें
                       </button>
@@ -2196,20 +2214,20 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
       {/* SAVED DRAFTS MODAL */}
       {showDraftsModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
+          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#0A1628] dark:text-slate-100">
+                <h3 className="text-base font-bold text-[#0A1628] dark:text-white">
                   सहेजे गए जिला न्यायालय मसौदे ({drafts.length})
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
                   उच्च न्यायालय अभिलेखों से पूर्णतः पृथक स्थानीय संग्रह
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowDraftsModal(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131924]"
+                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#101010]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2228,14 +2246,14 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
                       d.id === activeDraft.id
                         ? 'border-[#C59B43] bg-[#C59B43]/10'
-                        : 'border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0F141D]'
+                        : 'border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B]'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-bold text-[#0A1628] dark:text-slate-100 truncate">
+                      <div className="text-sm font-bold text-[#0A1628] dark:text-white truncate">
                         {d.draftTitle || d.templateName}
                       </div>
-                      <div className="text-xs text-slate-600 dark:text-slate-300 truncate">
+                      <div className="text-xs text-slate-600 dark:text-[#A1A1AA] truncate">
                         {d.firstParties[0]?.name || d.firstPartyLabel} बनाम{' '}
                         {d.secondParties[0]?.name || d.secondPartyLabel} · {d.districtPlace}
                       </div>
@@ -2252,7 +2270,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           setActiveDraft(d);
                           setShowDraftsModal(false);
                         }}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black"
+                        className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white"
                       >
                         खोलें
                       </button>
@@ -2260,7 +2278,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         type="button"
                         onClick={() => void handleDuplicateDraft(d.id)}
                         title="प्रतिलिपि बनाएँ"
-                        className="p-1.5 rounded-lg border border-slate-300 dark:border-[#232B3A]"
+                        className="p-1.5 rounded-lg border border-slate-300 dark:border-[#20232B]"
                       >
                         <Copy className="w-3.5 h-3.5" />
                       </button>
@@ -2286,10 +2304,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveCurrentAsTemplate}
-            className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-2xl max-w-md w-full p-5 space-y-3"
+            className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-md w-full p-5 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
+              <h3 className="text-sm font-bold text-[#0A1628] dark:text-white">
                 कस्टम टेम्पलेट के रूप में सहेजें
               </h3>
               <button
@@ -2306,7 +2324,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 value={customTemplateName}
                 onChange={setCustomTemplateName}
                 placeholder="जैसे — मेरा वसूली वाद प्रारूप"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
               />
             </div>
             <div>
@@ -2316,7 +2334,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 onChange={(e) =>
                   setCustomTemplateCategory(e.target.value as DistrictTemplateCategory)
                 }
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
               >
                 <option value="कस्टम (Custom)">कस्टम (Custom)</option>
                 <option value="दीवानी (Civil)">दीवानी (Civil)</option>
@@ -2330,13 +2348,13 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
               <button
                 type="button"
                 onClick={() => setShowSaveTemplateDialog(false)}
-                className="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A]"
+                className="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-[#20232B]"
               >
                 रद्द करें
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 text-xs font-medium rounded-lg bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black"
+                className="px-4 py-1.5 text-xs font-medium rounded-lg bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white"
               >
                 टेम्पलेट सहेजें
               </button>
@@ -2352,7 +2370,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
             <button
               type="button"
               onClick={() => setShowFinalCheckModal({ open: false })}
-              className="absolute top-3 right-3 p-1.5 rounded-lg bg-slate-100 dark:bg-[#131924] text-slate-600 dark:text-slate-300 z-10"
+              className="absolute top-3 right-3 p-1.5 rounded-lg bg-slate-100 dark:bg-[#101010] text-slate-600 dark:text-[#A1A1AA] z-10"
               aria-label="बंद करें"
             >
               <X className="w-4 h-4" />

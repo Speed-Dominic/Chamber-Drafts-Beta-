@@ -535,8 +535,8 @@ export const PettyPagePreview: React.FC<PettyPagePreviewProps> = ({ doc, onReque
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-100 dark:bg-[#0D1119] border border-slate-200 dark:border-[#1E2533] rounded-t-xl">
-        <div className={`text-xs font-medium text-slate-700 dark:text-slate-200 ${isHindi ? 'petty-hindi-font' : ''}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-100 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] rounded-t-xl">
+        <div className={`text-xs font-medium text-slate-700 dark:text-white ${isHindi ? 'petty-hindi-font' : ''}`}>
           {isHindi
             ? `पूर्वावलोकन (${isLegal ? 'Legal 8.5" × 14"' : 'A4'}) · कुल पृष्ठ: ${formatPettyDigit(paginatedIndices.length, doc.pageSetup.pageNumberDigits)}`
             : `Preview (${isLegal ? 'Legal 8.5" × 14"' : 'A4'}) · Pages: ${paginatedIndices.length}`}
@@ -547,7 +547,7 @@ export const PettyPagePreview: React.FC<PettyPagePreviewProps> = ({ doc, onReque
             type="button"
             onClick={() => setZoom((z) => Math.max(0.45, Number((z - 0.1).toFixed(2))))}
             title="Zoom Out"
-            className="p-1.5 rounded-lg bg-white dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A]"
+            className="p-1.5 rounded-lg bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B]"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
@@ -558,7 +558,7 @@ export const PettyPagePreview: React.FC<PettyPagePreviewProps> = ({ doc, onReque
             type="button"
             onClick={() => setZoom((z) => Math.min(1.0, Number((z + 0.1).toFixed(2))))}
             title="Zoom In"
-            className="p-1.5 rounded-lg bg-white dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A]"
+            className="p-1.5 rounded-lg bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B]"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
@@ -566,7 +566,7 @@ export const PettyPagePreview: React.FC<PettyPagePreviewProps> = ({ doc, onReque
             <button
               type="button"
               onClick={onRequestPrintPdf}
-              className="ml-2 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90 flex items-center gap-1.5"
+              className="ml-2 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white hover:opacity-90 flex items-center gap-1.5"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{isHindi ? 'PDF / प्रिंट' : 'PDF / Print'}</span>
@@ -595,7 +595,7 @@ export const PettyPagePreview: React.FC<PettyPagePreviewProps> = ({ doc, onReque
       </div>
 
       {/* Paginated WYSIWYG Preview */}
-      <div className="flex-1 overflow-auto bg-slate-200/80 dark:bg-[#05070B] border-x border-b border-slate-200 dark:border-[#1E2533] rounded-b-xl p-4">
+      <div className="flex-1 overflow-auto bg-slate-200/80 dark:bg-black border-x border-b border-slate-200 dark:border-[#20232B] rounded-b-xl p-4">
         <div id="printable-petty-document" className="flex flex-col items-center gap-6">
           {paginatedIndices.map((blockIdxs, pageIndex) => (
             <div

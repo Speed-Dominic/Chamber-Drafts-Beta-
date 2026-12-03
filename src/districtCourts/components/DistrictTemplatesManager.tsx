@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Copy,
-  Database,
   Edit3,
   Eye,
   Landmark,
@@ -22,6 +21,7 @@ import {
   saveDistrictTemplate,
 } from '../districtApiClient';
 import { HindiField } from './HindiField';
+import { SurfaceCard } from '../../components/ui/ChamberPrimitives';
 
 interface DistrictTemplatesManagerProps {
   readOnly?: boolean;
@@ -234,30 +234,29 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
 
   if (loading) {
     return (
-      <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-10 text-center text-xs text-slate-500 dark:text-slate-400">
-        Loading District Court Case Templates (`district_templates`)...
-      </div>
+      <SurfaceCard padding="lg" className="text-center text-xs text-slate-500 dark:text-[#A1A1AA]">
+        Loading District Court Case Templates (district_templates)...
+      </SurfaceCard>
     );
   }
 
   return (
     <div className="space-y-4">
-      {/* Header & Isolated Backend Banner */}
-      <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+      {/* Header & Isolated Backend Card */}
+      <SurfaceCard padding="md" className="space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <Landmark className="w-4 h-4 text-[#C59B43]" />
-              <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
+              <Landmark className="w-4 h-4 text-[#F59E0B] shrink-0" />
+              <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white">
                 District Court Case Templates (जिला न्यायालय हिंदी प्रारूप)
               </h3>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/35 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/50">
-                <Database className="w-3 h-3" />
-                Isolated Store: district_templates
-              </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Manage Hindi Mangal Legal (8.5&quot; × 14&quot;) templates for Civil, Criminal &amp; Family District Court proceedings. Kept strictly separate from High Court and Petty databases.
+            <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-1">
+              Hindi Mangal Legal (8.5&quot; × 14&quot;) templates for Civil, Criminal &amp; Family District Court proceedings · Store:{' '}
+              <span className="font-mono-tabular text-emerald-700 dark:text-emerald-400">
+                district_templates
+              </span>
             </p>
           </div>
 
@@ -266,7 +265,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
               <button
                 type="button"
                 onClick={() => void handleRestoreHidden()}
-                className="h-9 px-3 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded-lg inline-flex items-center gap-1.5"
+                className="h-9 px-3.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white rounded-full inline-flex items-center gap-1.5 whitespace-nowrap transition-colors hover:bg-slate-50 dark:hover:bg-[#101010]"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Restore Hidden ({hiddenBuiltIns.length})</span>
@@ -274,7 +273,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
             )}
 
             {readOnly ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
                 <Lock className="w-3.5 h-3.5" />
                 Read-Only for Remote Users
               </span>
@@ -282,31 +281,31 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
               <button
                 type="button"
                 onClick={() => setEditingTpl(createBlankDistrictTemplate())}
-                className="h-9 px-3.5 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg inline-flex items-center gap-1.5"
+                className="h-9 px-4 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white rounded-full inline-flex items-center gap-1.5 whitespace-nowrap transition-all shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.4)]"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>+ New District Template</span>
+                <span>New District Template</span>
               </button>
             )}
           </div>
         </div>
 
         {error && (
-          <div className="px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-300">
+          <div className="px-3.5 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-300">
             {error}
           </div>
         )}
 
         {/* Filter Bar */}
-        <div className="pt-3 border-t border-slate-100 dark:border-[#161B26] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="pt-3 border-t border-slate-100 dark:border-[#20232B] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-slate-400 dark:text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="खोजें: वाद-पत्र, जमानत, परिवाद, Civil, Criminal..."
-              className="w-full h-9 pl-9 pr-3 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
+              className="w-full h-9 pl-9 pr-4 text-xs border border-slate-300 dark:border-[#20232B] rounded-full bg-slate-50 dark:bg-[#0B0B0B] text-slate-900 dark:text-white focus:outline-none focus:border-[#1677FF]"
             />
           </div>
 
@@ -316,10 +315,10 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                 key={cat}
                 type="button"
                 onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
                   categoryFilter === cat
-                    ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                    : 'bg-slate-100 dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#232B3A]'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                    : 'bg-slate-100 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border border-slate-200 dark:border-[#20232B] hover:text-[#0A1628] dark:hover:text-white'
                 }`}
               >
                 {cat}
@@ -327,15 +326,15 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
             ))}
           </div>
         </div>
-      </div>
+      </SurfaceCard>
 
       {/* Templates Grid */}
       {filteredTemplates.length === 0 ? (
-        <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-8 text-center text-xs text-slate-500 dark:text-slate-400">
+        <SurfaceCard padding="lg" className="text-center text-xs text-slate-500 dark:text-[#A1A1AA]">
           No District Court templates match your filter.
-        </div>
+        </SurfaceCard>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {filteredTemplates.map((tpl) => {
             const isConfirmingDel = confirmDeleteId === tpl.id;
             const isOverriddenBuiltIn = builtInIds.has(tpl.id) && tpl.isCustom;
@@ -343,56 +342,61 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
             return (
               <article
                 key={tpl.id}
-                className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 flex flex-col justify-between gap-3 district-hindi-font"
+                className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] hover:border-amber-300/80 dark:hover:border-[#F59E0B]/40 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 district-hindi-font transition-colors"
               >
                 <div className="space-y-1.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
-                        {tpl.name}
-                      </h4>
+                  <div className="min-w-0">
+                    <h4 className="text-sm font-bold text-[#0A1628] dark:text-white">
+                      {tpl.name}
+                    </h4>
+                    <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] font-sans flex flex-wrap items-center gap-x-2 mt-0.5">
+                      <span>{tpl.category}</span>
                       {tpl.englishSubtitle && (
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 font-sans">
-                          {tpl.englishSubtitle}
-                        </p>
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span>{tpl.englishSubtitle}</span>
+                        </>
                       )}
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0 font-sans">
                       {isPureCustom && (
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/35 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/40">
-                          Custom
-                        </span>
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                            Custom
+                          </span>
+                        </>
                       )}
                       {isOverriddenBuiltIn && (
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/35 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/40">
-                          Customized
-                        </span>
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-amber-700 dark:text-[#F59E0B] font-medium">
+                            Customized
+                          </span>
+                        </>
                       )}
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-[#131926] text-slate-700 dark:text-slate-300">
-                        {tpl.category}
-                      </span>
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-700 dark:text-slate-300 line-clamp-2">
+                  <p className="text-xs text-slate-700 dark:text-[#A1A1AA] line-clamp-2">
                     {tpl.defaultDraftTitle || tpl.defaultCaseType}
                   </p>
 
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap gap-x-3 gap-y-1 pt-1">
+                  <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] flex flex-wrap gap-x-3 gap-y-1 pt-1 font-mono-tabular">
                     <span>प्रकरण: {tpl.defaultCaseType}</span>
+                    <span aria-hidden="true">·</span>
                     <span>पक्षकार: {tpl.defaultFirstPartyLabel} / {tpl.defaultSecondPartyLabel}</span>
+                    <span aria-hidden="true">·</span>
                     <span>
                       कंडिकाएँ: {tpl.facts.length} तथ्य · {tpl.prayerClauses.length} प्रार्थना
                     </span>
                   </div>
                 </div>
 
-                <div className="pt-2.5 border-t border-slate-100 dark:border-[#161B26] flex flex-wrap items-center justify-between gap-2 font-sans">
+                <div className="pt-2.5 border-t border-slate-100 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-2 font-sans">
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setPreviewTpl(tpl)}
-                      className="h-8 px-2.5 text-xs font-medium border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded-lg inline-flex items-center gap-1"
+                      className="h-8 px-2.5 text-xs font-medium border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white rounded-lg inline-flex items-center gap-1"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Preview</span>
@@ -409,7 +413,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                               prayerClauses: [...tpl.prayerClauses],
                             })
                           }
-                          className="h-8 px-2.5 text-xs font-medium border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded-lg inline-flex items-center gap-1"
+                          className="h-8 px-2.5 text-xs font-medium border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white rounded-lg inline-flex items-center gap-1"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>Edit</span>
@@ -417,7 +421,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                         <button
                           type="button"
                           onClick={() => void handleDuplicateTemplate(tpl)}
-                          className="h-8 px-2.5 text-xs font-medium border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded-lg inline-flex items-center gap-1"
+                          className="h-8 px-2.5 text-xs font-medium border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white rounded-lg inline-flex items-center gap-1"
                         >
                           <Copy className="w-3.5 h-3.5" />
                           <span>Duplicate</span>
@@ -440,7 +444,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="h-8 px-2 text-xs border border-slate-200 dark:border-[#232B3A] rounded-lg"
+                            className="h-8 px-2 text-xs border border-slate-200 dark:border-[#20232B] rounded-lg"
                           >
                             Cancel
                           </button>
@@ -467,10 +471,10 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
       {/* PREVIEW MODAL */}
       {previewTpl && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#232B3A] rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col">
-            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
+          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col">
+            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#0A1628] dark:text-slate-100 district-hindi-font">
+                <h3 className="text-base font-bold text-[#0A1628] dark:text-white district-hindi-font">
                   {previewTpl.name}
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -480,12 +484,12 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
               <button
                 type="button"
                 onClick={() => setPreviewTpl(null)}
-                className="p-1.5 rounded-lg border border-slate-200 dark:border-[#232B3A]"
+                className="p-1.5 rounded-lg border border-slate-200 dark:border-[#20232B]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-6 overflow-y-auto bg-slate-50 dark:bg-[#05070A] district-hindi-font text-sm">
+            <div className="p-6 overflow-y-auto bg-slate-50 dark:bg-black district-hindi-font text-sm">
               <div className="bg-white text-slate-900 border border-slate-200 p-7 rounded-lg space-y-4 leading-relaxed">
                 <div className="text-center font-bold underline text-base">
                   {previewTpl.defaultDraftTitle || previewTpl.name}
@@ -546,11 +550,11 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
         <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleSaveTemplateForm}
-            className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#232B3A] rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col"
+            className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col"
           >
-            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
+            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold text-[#0A1628] dark:text-slate-100">
+                <h3 className="text-base font-bold text-[#0A1628] dark:text-white">
                   {editingTpl.name ? `Edit District Template — ${editingTpl.name}` : 'New District Court Template (Hindi)'}
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -576,7 +580,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                     value={editingTpl.name}
                     onChange={(v) => setEditingTpl((p) => (p ? { ...p, name: v } : p))}
                     placeholder="उदा. अस्थायी निषेधाज्ञा आवेदन"
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                   />
                 </div>
                 <div>
@@ -590,7 +594,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                       setEditingTpl((p) => (p ? { ...p, englishSubtitle: e.target.value } : p))
                     }
                     placeholder="e.g., Order 39 Rule 1 & 2 CPC Application"
-                    className="w-full px-3 py-2 text-xs font-sans bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-full px-3 py-2 text-xs font-sans bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                   />
                 </div>
                 <div>
@@ -602,7 +606,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                         p ? { ...p, category: e.target.value as DistrictTemplateCategory } : p
                       )
                     }
-                    className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                   >
                     {DISTRICT_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -620,7 +624,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                     onChange={(v) =>
                       setEditingTpl((p) => (p ? { ...p, defaultCaseType: v } : p))
                     }
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                   />
                 </div>
               </div>
@@ -635,7 +639,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                     onChange={(v) =>
                       setEditingTpl((p) => (p ? { ...p, defaultDraftTitle: v } : p))
                     }
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                   />
                 </div>
                 <div>
@@ -647,7 +651,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                     onChange={(v) =>
                       setEditingTpl((p) => (p ? { ...p, defaultStatutoryProvisions: v } : p))
                     }
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                   />
                 </div>
                 <div>
@@ -659,7 +663,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                     onChange={(v) =>
                       setEditingTpl((p) => (p ? { ...p, defaultFirstPartyLabel: v } : p))
                     }
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                   />
                 </div>
                 <div>
@@ -671,13 +675,13 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                     onChange={(v) =>
                       setEditingTpl((p) => (p ? { ...p, defaultSecondPartyLabel: v } : p))
                     }
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                   />
                 </div>
               </div>
 
               {/* Starter Facts */}
-              <div className="space-y-2 p-3 rounded-xl border border-slate-200 dark:border-[#1E2533]">
+              <div className="space-y-2 p-3 rounded-xl border border-slate-200 dark:border-[#20232B]">
                 <div className="flex items-center justify-between font-sans">
                   <span className="text-xs font-semibold">Starter Facts Paragraphs ({editingTpl.factsHeading})</span>
                   <button
@@ -687,7 +691,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                         p ? { ...p, facts: [...p.facts, 'यह कि '] } : p
                       )
                     }
-                    className="px-2 py-1 text-xs rounded bg-slate-100 dark:bg-[#131926] border border-slate-200 dark:border-[#232B3A]"
+                    className="px-2 py-1 text-xs rounded bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B]"
                   >
                     + Add Fact
                   </button>
@@ -708,7 +712,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                             : p
                         )
                       }
-                      className="flex-1 px-3 py-1.5 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="flex-1 px-3 py-1.5 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                     />
                     {editingTpl.facts.length > 1 && (
                       <button
@@ -730,7 +734,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
               </div>
 
               {/* Grounds Toggle & List */}
-              <div className="space-y-2 p-3 rounded-xl border border-slate-200 dark:border-[#1E2533]">
+              <div className="space-y-2 p-3 rounded-xl border border-slate-200 dark:border-[#20232B]">
                 <div className="flex items-center justify-between font-sans">
                   <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
                     <input
@@ -752,7 +756,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                           p ? { ...p, grounds: [...p.grounds, 'यह कि '] } : p
                         )
                       }
-                      className="px-2 py-1 text-xs rounded bg-slate-100 dark:bg-[#131926] border border-slate-200 dark:border-[#232B3A]"
+                      className="px-2 py-1 text-xs rounded bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B]"
                     >
                       + Add Ground
                     </button>
@@ -775,7 +779,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                               : p
                           )
                         }
-                        className="flex-1 px-3 py-1.5 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="flex-1 px-3 py-1.5 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                       />
                       <button
                         type="button"
@@ -795,7 +799,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
               </div>
 
               {/* Starter Prayer Clauses */}
-              <div className="space-y-2 p-3 rounded-xl border border-slate-200 dark:border-[#1E2533]">
+              <div className="space-y-2 p-3 rounded-xl border border-slate-200 dark:border-[#20232B]">
                 <div className="flex items-center justify-between font-sans">
                   <span className="text-xs font-semibold">Prayer Intro &amp; Relief Clauses</span>
                   <button
@@ -805,7 +809,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                         p ? { ...p, prayerClauses: [...p.prayerClauses, ''] } : p
                       )
                     }
-                    className="px-2 py-1 text-xs rounded bg-slate-100 dark:bg-[#131926] border border-slate-200 dark:border-[#232B3A]"
+                    className="px-2 py-1 text-xs rounded bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B]"
                   >
                     + Add Prayer Clause
                   </button>
@@ -816,7 +820,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                     setEditingTpl((p) => (p ? { ...p, prayerIntro: v } : p))
                   }
                   placeholder="प्रार्थना भूमिका"
-                  className="w-full px-3 py-1.5 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                  className="w-full px-3 py-1.5 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                 />
                 {editingTpl.prayerClauses.map((pr, idx) => (
                   <div key={idx} className="flex items-start gap-2">
@@ -836,7 +840,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                             : p
                         )
                       }
-                      className="flex-1 px-3 py-1.5 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="flex-1 px-3 py-1.5 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                     />
                     {editingTpl.prayerClauses.length > 1 && (
                       <button
@@ -861,7 +865,7 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
               </div>
             </div>
 
-            <div className="px-5 py-3.5 border-t border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
+            <div className="px-5 py-3.5 border-t border-slate-200 dark:border-[#20232B] flex items-center justify-between">
               <span className="text-[11px] text-slate-500">
                 Stored privately in `district_templates`
               </span>
@@ -869,14 +873,14 @@ export const DistrictTemplatesManager: React.FC<DistrictTemplatesManagerProps> =
                 <button
                   type="button"
                   onClick={() => setEditingTpl(null)}
-                  className="px-3.5 py-2 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                  className="px-3.5 py-2 text-xs border border-slate-300 dark:border-[#20232B] rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving || !editingTpl.name.trim()}
-                  className="px-4 py-2 text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{saving ? 'Saving...' : 'Save District Template'}</span>

@@ -12,13 +12,13 @@ interface ChamberButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const BUTTON_VARIANTS: Record<ChamberButtonVariant, string> = {
   primary:
-    'bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black border border-transparent shadow-xs',
+    'bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white border border-transparent dark:border-[#3B82F6]/30 shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.35)]',
   gold:
-    'bg-[#C59B43] hover:bg-[#D4AE5D] text-[#0A1628] border border-transparent font-semibold shadow-xs',
+    'bg-[#C59B43] hover:bg-[#D4AE5D] text-[#0A1628] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white border border-transparent font-semibold shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.35)]',
   secondary:
-    'bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#151C28] text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-[#232B3A]',
+    'bg-white dark:bg-[#101010] hover:bg-slate-50 dark:hover:bg-[#16181E] text-slate-800 dark:text-white border border-slate-200 dark:border-[#20232B]',
   ghost:
-    'bg-transparent hover:bg-slate-100 dark:hover:bg-[#121722] text-slate-700 dark:text-slate-300 border border-transparent',
+    'bg-transparent hover:bg-slate-100 dark:hover:bg-[#101010] text-slate-700 dark:text-[#A1A1AA] dark:hover:text-white border border-transparent',
   danger:
     'bg-red-700 hover:bg-red-800 text-white border border-transparent dark:bg-red-600 dark:hover:bg-red-500',
 };
@@ -39,7 +39,7 @@ export const ChamberButton: React.FC<ChamberButtonProps> = ({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center font-medium rounded-lg transition-all duration-150 active:scale-[0.985] whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}
+      className={`inline-flex items-center justify-center font-medium rounded-xl transition-all duration-150 active:scale-[0.985] whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}
       {...rest}
     >
       {children}
@@ -67,7 +67,7 @@ export const SurfaceCard: React.FC<SurfaceCardProps> = ({
 }) => {
   return (
     <section
-      className={`bg-white dark:bg-[#07090D] border border-slate-200/90 dark:border-[#1B2230] rounded-xl ${PADDING_MAP[padding]} ${className}`}
+      className={`bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl ${PADDING_MAP[padding]} ${className}`}
     >
       {children}
     </section>
@@ -90,11 +90,11 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
   return (
     <div className={`flex flex-wrap items-start justify-between gap-3 ${className}`}>
       <div className="min-w-0">
-        <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 tracking-[-0.01em]">
+        <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white tracking-[-0.01em]">
           {title}
         </h3>
         {subtitle && (
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>
+          <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">{subtitle}</p>
         )}
       </div>
       {action && <div className="shrink-0 flex items-center gap-2">{action}</div>}
@@ -123,11 +123,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         compact ? 'py-7 px-4' : 'py-10 px-6'
       }`}
     >
-      <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-[#0D1119] border border-slate-200 dark:border-[#1E2533] flex items-center justify-center text-slate-500 dark:text-slate-400 mb-3">
+      <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] flex items-center justify-center text-slate-500 dark:text-[#A1A1AA] mb-3">
         <Icon className="w-5 h-5" />
       </div>
-      <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{title}</h4>
-      <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1 leading-relaxed">
+      <h4 className="text-sm font-semibold text-slate-800 dark:text-white">{title}</h4>
+      <p className="text-xs text-slate-500 dark:text-[#A1A1AA] max-w-sm mt-1 leading-relaxed">
         {description}
       </p>
       {action && <div className="mt-4">{action}</div>}
@@ -144,13 +144,13 @@ interface StatusNoticeProps {
 }
 
 const NOTICE_STYLES: Record<StatusNoticeProps['tone'], string> = {
-  info: 'bg-slate-50 dark:bg-[#0D1119] border-slate-200 dark:border-[#232B3A] text-slate-800 dark:text-slate-200',
+  info: 'bg-slate-50 dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B] text-slate-800 dark:text-white',
   success:
-    'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50 text-emerald-900 dark:text-emerald-200',
+    'bg-emerald-50 dark:bg-[#16A34A]/10 border-emerald-200 dark:border-[#16A34A]/35 text-emerald-900 dark:text-emerald-200',
   warning:
-    'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/50 text-amber-950 dark:text-amber-200',
+    'bg-amber-50 dark:bg-[#F59E0B]/10 border-amber-200 dark:border-[#F59E0B]/35 text-amber-950 dark:text-amber-200',
   error:
-    'bg-red-50 dark:bg-red-950/35 border-red-200 dark:border-red-900/50 text-red-900 dark:text-red-200',
+    'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/35 text-red-900 dark:text-red-200',
 };
 
 export const StatusNotice: React.FC<StatusNoticeProps> = ({
@@ -220,7 +220,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -229,22 +229,22 @@ export const ModalShell: React.FC<ModalShellProps> = ({
       }}
     >
       <div
-        className={`chamber-stage-enter w-full ${maxWidthClass} bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#232B3A] rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]`}
+        className={`chamber-stage-enter w-full ${maxWidthClass} bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]`}
       >
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1B2230] flex items-start justify-between gap-4">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+            <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white truncate">
               {title}
             </h3>
             {subtitle && (
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>
+              <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#121722] shrink-0"
+            className="p-1.5 rounded-lg text-slate-500 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#101010] shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -253,7 +253,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
         <div className="p-5 overflow-y-auto flex-1">{children}</div>
 
         {footer && (
-          <div className="px-5 py-3.5 bg-slate-50 dark:bg-[#0B0E14] border-t border-slate-200 dark:border-[#1B2230] flex items-center justify-end gap-2">
+          <div className="px-5 py-3.5 bg-slate-50 dark:bg-[#0B0B0B] border-t border-slate-200 dark:border-[#20232B] flex items-center justify-end gap-2">
             {footer}
           </div>
         )}
@@ -307,9 +307,306 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         </>
       }
     >
-      <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+      <p className="text-xs sm:text-[13px] text-slate-600 dark:text-[#A1A1AA] leading-relaxed">
         {description}
       </p>
     </ModalShell>
   );
 };
+
+export type ChamberAccentTone = 'blue' | 'purple' | 'amber' | 'green';
+
+const ACCENT_STAT_STYLES: Record<
+  ChamberAccentTone,
+  {
+    card: string;
+    activeRing: string;
+    wave: string;
+    iconBadge: string;
+    delta: string;
+  }
+> = {
+  blue: {
+    card: 'border-blue-200/80 dark:border-[#1677FF]/35 bg-gradient-to-br from-white to-blue-50/70 dark:from-[#080808] dark:to-[#040B1A]',
+    activeRing: 'ring-2 ring-[#1677FF]/60 dark:ring-[#1677FF]/70',
+    wave: 'text-[#1677FF]/20 dark:text-[#1677FF]/30',
+    iconBadge:
+      'bg-blue-100 dark:bg-[#1677FF]/20 border border-blue-200 dark:border-[#1677FF]/40 text-[#1677FF] dark:text-[#60A5FA]',
+    delta: 'text-[#1677FF] dark:text-[#60A5FA]',
+  },
+  purple: {
+    card: 'border-purple-200/80 dark:border-[#9333EA]/35 bg-gradient-to-br from-white to-purple-50/70 dark:from-[#080808] dark:to-[#11051C]',
+    activeRing: 'ring-2 ring-[#9333EA]/60 dark:ring-[#9333EA]/70',
+    wave: 'text-[#9333EA]/20 dark:text-[#9333EA]/30',
+    iconBadge:
+      'bg-purple-100 dark:bg-[#9333EA]/20 border border-purple-200 dark:border-[#9333EA]/40 text-[#9333EA] dark:text-purple-400',
+    delta: 'text-[#9333EA] dark:text-purple-400',
+  },
+  amber: {
+    card: 'border-amber-200/80 dark:border-[#F59E0B]/35 bg-gradient-to-br from-white to-amber-50/70 dark:from-[#080808] dark:to-[#190F02]',
+    activeRing: 'ring-2 ring-[#F59E0B]/60 dark:ring-[#F59E0B]/70',
+    wave: 'text-[#F59E0B]/20 dark:text-[#F59E0B]/30',
+    iconBadge:
+      'bg-amber-100 dark:bg-[#F59E0B]/20 border border-amber-200 dark:border-[#F59E0B]/40 text-amber-600 dark:text-[#F59E0B]',
+    delta: 'text-amber-700 dark:text-[#F59E0B]',
+  },
+  green: {
+    card: 'border-emerald-200/80 dark:border-[#16A34A]/35 bg-gradient-to-br from-white to-emerald-50/70 dark:from-[#080808] dark:to-[#031509]',
+    activeRing: 'ring-2 ring-[#16A34A]/60 dark:ring-[#16A34A]/70',
+    wave: 'text-[#16A34A]/20 dark:text-[#16A34A]/30',
+    iconBadge:
+      'bg-emerald-100 dark:bg-[#16A34A]/20 border border-emerald-200 dark:border-[#16A34A]/40 text-[#16A34A] dark:text-emerald-400',
+    delta: 'text-[#16A34A] dark:text-emerald-400',
+  },
+};
+
+const QUICK_ACTION_STYLES: Record<
+  ChamberAccentTone,
+  {
+    card: string;
+    activeRing: string;
+    circle: string;
+    arrow: string;
+  }
+> = {
+  blue: {
+    card: 'border-blue-200/80 dark:border-[#1677FF]/35 bg-gradient-to-br from-blue-50/90 to-blue-100/50 dark:from-[#071633] dark:to-[#040B1A]',
+    activeRing: 'ring-2 ring-[#1677FF]/70',
+    circle: 'bg-[#1677FF] text-white shadow-[0_4px_12px_-2px_rgba(22,119,255,0.5)]',
+    arrow: 'text-[#1677FF] dark:text-[#60A5FA]',
+  },
+  purple: {
+    card: 'border-purple-200/80 dark:border-[#9333EA]/35 bg-gradient-to-br from-purple-50/90 to-purple-100/50 dark:from-[#170928] dark:to-[#0C0416]',
+    activeRing: 'ring-2 ring-[#9333EA]/70',
+    circle: 'bg-[#9333EA] text-white shadow-[0_4px_12px_-2px_rgba(147,51,234,0.45)]',
+    arrow: 'text-[#9333EA] dark:text-purple-400',
+  },
+  green: {
+    card: 'border-emerald-200/80 dark:border-[#16A34A]/35 bg-gradient-to-br from-emerald-50/90 to-emerald-100/50 dark:from-[#062011] dark:to-[#031008]',
+    activeRing: 'ring-2 ring-[#16A34A]/70',
+    circle: 'bg-[#16A34A] text-white shadow-[0_4px_12px_-2px_rgba(22,163,74,0.45)]',
+    arrow: 'text-[#16A34A] dark:text-emerald-400',
+  },
+  amber: {
+    card: 'border-amber-200/80 dark:border-[#F59E0B]/35 bg-gradient-to-br from-amber-50/90 to-amber-100/50 dark:from-[#211303] dark:to-[#120A01]',
+    activeRing: 'ring-2 ring-[#F59E0B]/70',
+    circle: 'bg-[#F59E0B] text-white shadow-[0_4px_12px_-2px_rgba(245,158,11,0.45)]',
+    arrow: 'text-amber-600 dark:text-[#F59E0B]',
+  },
+};
+
+interface ChamberHeroBannerProps {
+  title: string;
+  subtitle?: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  contextChips?: React.ReactNode;
+  actions?: React.ReactNode;
+  compact?: boolean;
+  className?: string;
+}
+
+export const ChamberHeroBanner: React.FC<ChamberHeroBannerProps> = ({
+  title,
+  subtitle,
+  icon: Icon,
+  contextChips,
+  actions,
+  compact = false,
+  className = '',
+}) => {
+  return (
+    <section
+      className={`relative overflow-hidden rounded-2xl border border-blue-900/20 dark:border-[#20232B] bg-gradient-to-r from-[#21469C] via-[#2C58BA] to-[#17306F] dark:from-[#061332] dark:via-[#07132D] dark:to-[#000000] ${
+        compact ? 'px-5 py-4' : 'p-5 sm:p-6'
+      } shadow-sm ${className}`}
+    >
+      {/* Subtle architectural / court motif graphic on the right matching Home Screen */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 320 140"
+        className="pointer-events-none select-none absolute right-0 bottom-0 h-full w-64 sm:w-80 text-white/10 dark:text-[#1677FF]/15"
+        fill="currentColor"
+      >
+        <path d="M180 18c-22 0-40 14-44 34h88c-4-20-22-34-44-34zm-54 40h108v9H126v-9zm10 14h14v48h-14V72zm24 0h14v48h-14V72zm24 0h14v48h-14V72zm24 0h14v48h-14V72zM110 124h140v12H110v-12z" />
+        <path
+          d="M20 128 Q 95 92, 175 112 T 320 84 L 320 140 L 20 140 Z"
+          opacity="0.45"
+        />
+      </svg>
+
+      {/* Readability gradient overlay */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1E4298]/95 via-[#234BA7]/80 to-transparent dark:from-[#051029]/95 dark:via-[#06122C]/85 dark:to-transparent"
+      />
+
+      <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-3 min-w-0">
+            {Icon && (
+              <div className="w-10 h-10 rounded-xl bg-white/15 dark:bg-[#1677FF]/20 border border-white/25 dark:border-[#1677FF]/40 flex items-center justify-center text-white dark:text-[#60A5FA] shrink-0 shadow-xs">
+                <Icon className="w-5 h-5" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <h2 className="text-lg sm:text-xl font-semibold text-white tracking-[-0.015em] truncate">
+                {title}
+              </h2>
+              {subtitle && (
+                <p className="text-xs sm:text-[13px] text-blue-100/90 dark:text-[#A1A1AA] mt-0.5 line-clamp-2">
+                  {subtitle}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {contextChips && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-blue-100/95 dark:text-slate-300">
+              {contextChips}
+            </div>
+          )}
+        </div>
+
+        {actions && (
+          <div className="shrink-0 flex flex-wrap items-center gap-2">{actions}</div>
+        )}
+      </div>
+    </section>
+  );
+};
+
+interface AccentStatCardProps {
+  tone: ChamberAccentTone;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: React.ReactNode;
+  delta?: React.ReactNode;
+  onClick?: () => void;
+  active?: boolean;
+  className?: string;
+}
+
+export const AccentStatCard: React.FC<AccentStatCardProps> = ({
+  tone,
+  icon: Icon,
+  label,
+  value,
+  delta,
+  onClick,
+  active = false,
+  className = '',
+}) => {
+  const styles = ACCENT_STAT_STYLES[tone];
+  const baseClass = `relative overflow-hidden rounded-2xl border ${styles.card} ${
+    active ? styles.activeRing : ''
+  } ${onClick ? 'chamber-card-interactive text-left cursor-pointer' : ''} p-4 min-h-[118px] flex flex-col justify-between transition-all ${className}`;
+
+  const content = (
+    <>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 180 70"
+        className={`pointer-events-none absolute right-0 bottom-0 w-36 h-16 ${styles.wave}`}
+        fill="currentColor"
+      >
+        <path d="M0 56 Q 48 20, 96 42 T 180 16 L 180 70 L 0 70 Z" />
+      </svg>
+
+      <div className="relative z-10 flex items-center justify-between gap-2">
+        <div
+          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${styles.iconBadge}`}
+        >
+          <Icon className="w-3.5 h-3.5" />
+        </div>
+        {delta !== undefined && delta !== null && (
+          <span className={`text-[11px] font-mono-tabular font-medium truncate ${styles.delta}`}>
+            {delta}
+          </span>
+        )}
+      </div>
+
+      <div className="relative z-10 mt-3 min-w-0">
+        <div className="text-xl sm:text-2xl font-bold text-[#0A1628] dark:text-white font-mono-tabular leading-none truncate">
+          {value}
+        </div>
+        <div className="text-xs text-slate-600 dark:text-[#A1A1AA] mt-1.5 font-medium truncate">
+          {label}
+        </div>
+      </div>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={baseClass}>
+        {content}
+      </button>
+    );
+  }
+
+  return <div className={baseClass}>{content}</div>;
+};
+
+interface QuickActionTileProps {
+  tone: ChamberAccentTone;
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  subtitle: string;
+  onClick: () => void;
+  active?: boolean;
+  trailing?: React.ReactNode;
+  className?: string;
+}
+
+export const QuickActionTile: React.FC<QuickActionTileProps> = ({
+  tone,
+  icon: Icon,
+  title,
+  subtitle,
+  onClick,
+  active = false,
+  trailing,
+  className = '',
+}) => {
+  const styles = QUICK_ACTION_STYLES[tone];
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`chamber-card-interactive group rounded-2xl border ${styles.card} ${
+        active ? styles.activeRing : ''
+      } p-4 text-left flex flex-col justify-between min-h-[104px] transition-all ${className}`}
+    >
+      <div className="flex items-center justify-between gap-2 w-full">
+        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${styles.circle}`}>
+          <Icon className="w-4 h-4" />
+        </div>
+        {trailing}
+      </div>
+      <div className="flex items-end justify-between gap-2 mt-3 w-full">
+        <div className="min-w-0">
+          <div className="text-[13px] font-semibold text-[#0A1628] dark:text-white truncate">
+            {title}
+          </div>
+          <div className="text-[11px] text-slate-600 dark:text-[#A1A1AA] truncate">
+            {subtitle}
+          </div>
+        </div>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={`w-3.5 h-3.5 shrink-0 group-hover:translate-x-0.5 transition-transform ${styles.arrow}`}
+        >
+          <path d="M5 12h14" />
+          <path d="m12 5 7 7-7 7" />
+        </svg>
+      </div>
+    </button>
+  );
+};
+

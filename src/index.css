@@ -12,29 +12,46 @@
     --chamber-gold-hover: #D4AE5D;
     --chamber-bg: #F6F7F9;
     --chamber-surface: #FFFFFF;
+    --chamber-panel: #FFFFFF;
+    --chamber-card: #FFFFFF;
+    --chamber-elevated: #F8FAFC;
     --chamber-border: #E2E8F0;
+    --chamber-text: #0F172A;
+    --chamber-text-secondary: #475569;
+    --chamber-text-muted: #64748B;
+    --accent-blue: #1677FF;
+    --accent-purple: #9333EA;
+    --accent-green: #16A34A;
+    --accent-amber: #F59E0B;
     color-scheme: light;
   }
 
   .dark {
     --chamber-bg: #000000;
-    --chamber-surface: #07090D;
-    --chamber-border: #1B2230;
+    --chamber-sidebar: #050505;
+    --chamber-surface: #080808;
+    --chamber-panel: #080808;
+    --chamber-card: #0B0B0B;
+    --chamber-elevated: #101010;
+    --chamber-border: #20232B;
+    --chamber-text: #FFFFFF;
+    --chamber-text-secondary: #A1A1AA;
+    --chamber-text-muted: #71717A;
     color-scheme: dark;
   }
 
   body {
     font-family: var(--font-sans);
     background-color: var(--chamber-bg);
-    color: #0F172A;
+    color: var(--chamber-text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .dark body {
-    background-color: var(--chamber-bg);
-    color: #F1F5F9;
+    background-color: #000000;
+    color: #FFFFFF;
   }
 
   /* Optical legibility & focus ring polish */
@@ -46,12 +63,21 @@
     outline: 2px solid #C59B43;
     outline-offset: 2px;
   }
+
+  .dark button:focus-visible,
+  .dark input:focus-visible,
+  .dark select:focus-visible,
+  .dark textarea:focus-visible,
+  .dark a:focus-visible {
+    outline: 2px solid #1677FF;
+    outline-offset: 2px;
+  }
 }
 
-/* Custom subtle scrollbars for Light & AMOLED Obsidian */
+/* Custom subtle scrollbars for Light & True AMOLED Black */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -60,19 +86,23 @@
 
 ::-webkit-scrollbar-thumb {
   background: rgba(100, 116, 139, 0.28);
-  border-radius: 4px;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.48);
 }
 
+.dark ::-webkit-scrollbar-track {
+  background: #000000;
+}
+
 .dark ::-webkit-scrollbar-thumb {
-  background: #1E2634;
+  background: #20232B;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #2F3B4F;
+  background: #2F3542;
 }
 
 .font-serif-legal {

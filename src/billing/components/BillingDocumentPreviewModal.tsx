@@ -497,11 +497,11 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-      <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Top Controls Bar */}
-        <div className="px-4 sm:px-6 py-3.5 bg-[#0A1628] text-white flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 bg-[#0A1628] dark:bg-[#050505] dark:border-b dark:border-[#20232B] text-white flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-xs uppercase tracking-wider text-[#D4AE5D] font-semibold">
+            <div className="text-xs uppercase tracking-wider text-[#D4AE5D] dark:text-[#60A5FA] font-semibold">
               {isSinglePageReceipt ? 'Print-Ready A4 Receipt' : 'Print-Ready A4 Fee Bill'}
             </div>
             <div className="text-sm font-semibold truncate">
@@ -513,7 +513,7 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
             <button
               type="button"
               onClick={() => void handleDownload()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#C59B43] hover:bg-[#D4AE5D] text-black transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#C59B43] hover:bg-[#D4AE5D] text-black dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download PDF</span>
@@ -521,7 +521,7 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
             <button
               type="button"
               onClick={() => void handlePrint()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#132644] hover:bg-[#1B3359] text-white border border-[#2A4773] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#132644] hover:bg-[#1B3359] text-white border border-[#2A4773] dark:bg-[#101010] dark:hover:bg-[#16181E] dark:border-[#20232B] transition-colors"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print A4</span>
@@ -529,7 +529,7 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
             <button
               type="button"
               onClick={() => void handleShare()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#132644] hover:bg-[#1B3359] text-white border border-[#2A4773] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#132644] hover:bg-[#1B3359] text-white border border-[#2A4773] dark:bg-[#101010] dark:hover:bg-[#16181E] dark:border-[#20232B] transition-colors"
             >
               <Share2 className="w-3.5 h-3.5" />
               <span>Share</span>
@@ -558,7 +558,7 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
         )}
 
         {/* Scrollable A4 Sheet(s) */}
-        <div className="flex-1 overflow-y-auto bg-slate-200 dark:bg-[#05070B] p-4 sm:p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto bg-slate-200 dark:bg-black p-4 sm:p-6 space-y-6">
           {/* PAGE 1 SHEET */}
           <div className="mx-auto max-w-[794px] bg-white text-black shadow-lg border border-slate-300 p-8 sm:p-12 font-serif-legal">
             <SampleLetterhead settings={settings} />

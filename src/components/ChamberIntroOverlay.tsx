@@ -82,7 +82,7 @@ export const ChamberIntroOverlay: React.FC<ChamberIntroOverlayProps> = ({ vaultR
       data-testid="chamber-intro-overlay"
       role="status"
       aria-live="polite"
-      className={`fixed inset-0 z-[100] bg-[#050608] text-white flex flex-col justify-between items-center p-4 sm:p-6 overflow-y-auto select-none ${
+      className={`fixed inset-0 z-[100] bg-black text-white flex flex-col justify-between items-center p-4 sm:p-6 overflow-y-auto select-none ${
         reducedMotion
           ? 'transition-none'
           : 'transition-opacity duration-[400ms] ease-out'
@@ -94,24 +94,24 @@ export const ChamberIntroOverlay: React.FC<ChamberIntroOverlayProps> = ({ vaultR
             <AdvocateBandIcon className="w-20 h-20 shadow-2xl" animated={!reducedMotion} />
           </div>
 
-          <div className="chamber-intro-rule w-16 h-px bg-white/40 mb-4 origin-center" />
+          <div className="chamber-intro-rule w-16 h-px bg-[#1677FF]/50 mb-4 origin-center" />
 
           <h1 className="chamber-intro-title font-serif-legal text-3xl sm:text-4xl font-bold tracking-[0.14em] text-white">
             CHAMBER DRAFT
           </h1>
 
-          <p className="chamber-intro-subtitle mt-2 text-xs tracking-wider text-slate-400">
+          <p className="chamber-intro-subtitle mt-2 text-xs tracking-wider text-[#A1A1AA]">
             High Court of Madhya Pradesh · Legal Drafting Chamber
           </p>
 
-          <p className="mt-6 text-[11px] text-slate-400/90">
+          <p className="mt-6 text-[11px] text-[#71717A]">
             {!vaultReady ? 'Opening Local Chamber Vault...' : 'Preparing Chamber Workspace...'}
           </p>
         </div>
       </div>
 
       <footer className="w-full shrink-0 pt-3 pb-2 sm:pb-4 px-3 text-center">
-        <p className="font-latin-system mx-auto max-w-xl text-xs sm:text-[13px] leading-relaxed tracking-normal text-slate-300/90 break-words">
+        <p className="font-latin-system mx-auto max-w-xl text-xs sm:text-[13px] leading-relaxed tracking-normal text-[#A1A1AA] break-words">
           Developed by Shalom Benjamin (Advocate, M P High Court)
         </p>
       </footer>

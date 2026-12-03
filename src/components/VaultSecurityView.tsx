@@ -33,7 +33,12 @@ import {
   setupOwnTotp,
   verifyOwnTotp,
 } from '../services/centralVaultClient';
-import { ConfirmDialog, StatusNotice } from './ui/ChamberPrimitives';
+import {
+  AccentStatCard,
+  ChamberHeroBanner,
+  ConfirmDialog,
+  StatusNotice,
+} from './ui/ChamberPrimitives';
 
 type VaultSubTab = 'profile_lock' | 'network' | 'ai' | 'backup_audit';
 
@@ -311,7 +316,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {notice && (
         <StatusNotice
           tone={notice.type}
@@ -320,47 +325,102 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
         />
       )}
 
+      {/* Home-Style Hero Banner */}
+      <ChamberHeroBanner
+        compact
+        icon={ShieldCheck}
+        title="Chamber Vault, Security & LAN Server"
+        subtitle="AES-256-GCM encrypted backups, passcode & TOTP 2FA lock, Cloud AI PII redaction, and authorized device access."
+        contextChips={
+          <>
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B]">
+              {isAmoled ? 'AMOLED Dark Mode' : 'Parchment Light Mode'}
+            </span>
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
+              {settings.lockEnabled ? 'Vault PIN Enabled' : 'Vault PIN Off'}
+            </span>
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
+              {auditLog.length} audit events
+            </span>
+          </>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => onOpenCustomize('theme')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium whitespace-nowrap transition-colors"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Customize Theme</span>
+            </button>
+            {settings.lockEnabled && (
+              <button
+                type="button"
+                onClick={onLockNow}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#0A1628] hover:bg-blue-50 dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white text-xs font-semibold whitespace-nowrap transition-all shadow-xs"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Lock Chamber Now</span>
+              </button>
+            )}
+          </>
+        }
+      />
+
       {isAdmin && (
         <nav
           aria-label="Vault & Security Sections"
-          className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-2 flex flex-wrap gap-1.5"
+          className="grid grid-cols-2 lg:grid-cols-4 gap-3.5"
         >
-          {[
-            { id: 'profile_lock' as const, label: 'Profile & Chamber Lock', icon: KeyRound },
-            { id: 'network' as const, label: 'Network & Devices', icon: Smartphone },
-            { id: 'ai' as const, label: 'AI & Confidentiality', icon: ShieldCheck },
-            { id: 'backup_audit' as const, label: 'Backup & Audit Log', icon: HardDrive },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeSubTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveSubTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors ${
-                  active
-                    ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#0D1119]'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+          <AccentStatCard
+            tone="blue"
+            icon={KeyRound}
+            label="Profile & Chamber Lock"
+            value={settings.lockEnabled ? 'PIN Locked' : 'Unlocked'}
+            delta={activeSubTab === 'profile_lock' ? 'Active' : 'Open'}
+            active={activeSubTab === 'profile_lock'}
+            onClick={() => setActiveSubTab('profile_lock')}
+          />
+          <AccentStatCard
+            tone="purple"
+            icon={Smartphone}
+            label="Network & Devices"
+            value={sessionState?.standaloneLocalMode ? 'Local PC' : 'LAN Hosted'}
+            delta={activeSubTab === 'network' ? 'Active' : 'Manage'}
+            active={activeSubTab === 'network'}
+            onClick={() => setActiveSubTab('network')}
+          />
+          <AccentStatCard
+            tone="green"
+            icon={ShieldCheck}
+            label="AI & Confidentiality"
+            value={settings.redactBeforeCloudAI ? 'PII Redacted' : 'Standard'}
+            delta={aiServerStatus.aiConfigured ? 'Key Ready' : 'No Key'}
+            active={activeSubTab === 'ai'}
+            onClick={() => setActiveSubTab('ai')}
+          />
+          <AccentStatCard
+            tone="amber"
+            icon={HardDrive}
+            label="Backup & Audit Log"
+            value={auditLog.length}
+            delta={activeSubTab === 'backup_audit' ? 'Active' : 'History'}
+            active={activeSubTab === 'backup_audit'}
+            onClick={() => setActiveSubTab('backup_audit')}
+          />
         </nav>
       )}
 
       {/* Account Session & Self-Service Password / 2FA (for authenticated multi-device users & admins) */}
       {isAuthenticatedUser && currentUser && (!isAdmin || activeSubTab === 'profile_lock') && (
-        <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#1A202C] pb-3">
+        <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#20232B] pb-3">
             <div>
-              <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+              <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
                 Signed-In Chamber Account &amp; Two-Factor Security
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
                 User: <strong>{currentUser.displayName}</strong> (@{currentUser.username}) · Role:{' '}
                 <span className="uppercase font-semibold">{currentUser.role}</span>
                 {sessionState?.currentDevice ? ` · Device: ${sessionState.currentDevice.deviceName}` : ''}
@@ -380,7 +440,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <form onSubmit={handleChangeOwnPassword} className="space-y-2.5 text-xs">
-              <div className="font-semibold text-[#0A1628] dark:text-slate-200">
+              <div className="font-semibold text-[#0A1628] dark:text-white">
                 Change Account Password (Argon2id)
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -390,7 +450,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                   value={curPwd}
                   onChange={(e) => setCurPwd(e.target.value)}
                   placeholder="Current password"
-                  className="px-3 py-2 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                  className="px-3 py-2 bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                 />
                 <input
                   type="password"
@@ -399,20 +459,20 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                   value={nextAccountPwd}
                   onChange={(e) => setNextAccountPwd(e.target.value)}
                   placeholder="New password (8+ chars)"
-                  className="px-3 py-2 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                  className="px-3 py-2 bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-1.5 text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg"
+                className="px-3.5 py-1.5 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white rounded-lg"
               >
                 Update Account Password
               </button>
             </form>
 
             <div className="space-y-2.5 text-xs">
-              <div className="font-semibold text-[#0A1628] dark:text-slate-200 flex items-center gap-1.5">
-                <Smartphone className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#D4AE5D]" />
+              <div className="font-semibold text-[#0A1628] dark:text-white flex items-center gap-1.5">
+                <Smartphone className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#60A5FA]" />
                 <span>Two-Factor Authentication (TOTP Authenticator)</span>
               </div>
               {currentUser.totpEnabled ? (
@@ -426,7 +486,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                     value={totpDisablePwd}
                     onChange={(e) => setTotpDisablePwd(e.target.value)}
                     placeholder="Password to disable 2FA"
-                    className="px-2.5 py-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="px-2.5 py-1.5 bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                   />
                   <button
                     type="submit"
@@ -437,7 +497,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 </form>
               ) : totpSecretData ? (
                 <form onSubmit={handleConfirmTotp} className="space-y-2">
-                  <div className="p-2 rounded bg-slate-50 dark:bg-[#0D1119] border border-slate-200 dark:border-[#232B3A] font-mono-tabular break-all">
+                  <div className="p-2 rounded bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] font-mono-tabular break-all">
                     Secret Key: <strong>{totpSecretData.secret}</strong>
                   </div>
                   <div className="flex items-center gap-2">
@@ -448,7 +508,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                       value={totpVerifyCode}
                       onChange={(e) => setTotpVerifyCode(e.target.value)}
                       placeholder="6-digit authenticator code"
-                      className="px-3 py-1.5 font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="px-3 py-1.5 font-mono-tabular bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
                     />
                     <button
                       type="submit"
@@ -462,7 +522,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleStartTotpSetup()}
-                  className="px-3 py-1.5 border border-slate-300 dark:border-[#232B3A] rounded-lg hover:bg-slate-50 dark:hover:bg-[#111622]"
+                  className="px-3 py-1.5 border border-slate-300 dark:border-[#20232B] rounded-lg hover:bg-slate-50 dark:hover:bg-[#101010]"
                 >
                   Configure 2FA Authenticator
                 </button>
@@ -482,7 +542,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
       )}
 
       {!isAdmin && (
-        <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 text-xs text-slate-600 dark:text-slate-400">
+        <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 text-xs text-slate-600 dark:text-[#A1A1AA]">
           Server configuration, user/device administration, master templates, and security audit logs are restricted to the Chamber Draft administrator on the host Windows PC.
         </section>
       )}
@@ -492,18 +552,18 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
         {/* Left 6 Cols: Customization, AI Access, Profile & Chamber Lock */}
         <div className="lg:col-span-6 space-y-6">
           {/* Display Theme */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
+          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#20232B] pb-3">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+                <SlidersHorizontal className="w-4 h-4 text-[#1677FF] dark:text-[#60A5FA]" />
+                <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
                   Chamber Appearance
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => onOpenCustomize('theme')}
-                className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline whitespace-nowrap"
+                className="text-xs font-medium text-[#1677FF] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
               >
                 Open Customize
               </button>
@@ -513,10 +573,10 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
               <button
                 type="button"
                 onClick={() => onUpdateSettings({ ...settings, theme: 'light' })}
-                className={`px-3 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-2 transition-colors ${
+                className={`px-3 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-colors ${
                   !isAmoled
                     ? 'bg-[#0A1628] text-white border-[#0A1628]'
-                    : 'bg-slate-50 dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#232B3A] hover:border-slate-300 dark:hover:border-slate-600'
+                    : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B] hover:border-slate-300 dark:hover:border-slate-600'
                 }`}
               >
                 <Sun className="w-3.5 h-3.5 text-[#D4AE5D]" />
@@ -525,10 +585,10 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
               <button
                 type="button"
                 onClick={() => onUpdateSettings({ ...settings, theme: 'amoled' })}
-                className={`px-3 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-2 transition-colors ${
+                className={`px-3 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-colors ${
                   isAmoled
-                    ? 'bg-[#C59B43] text-black border-[#C59B43]'
-                    : 'bg-slate-50 dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#232B3A] hover:border-slate-300'
+                    ? 'bg-[#1677FF] text-white border-[#1677FF] shadow-[0_2px_12px_-2px_rgba(22,119,255,0.45)]'
+                    : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B] hover:border-slate-300'
                 }`}
               >
                 <Moon className="w-3.5 h-3.5" />
@@ -538,49 +598,49 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
           </section>
 
           {/* Advocate Profile */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
-            <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100 border-b border-slate-100 dark:border-[#1A202C] pb-3">
+          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5">
+            <h2 className="text-base font-semibold text-[#0A1628] dark:text-white border-b border-slate-100 dark:border-[#20232B] pb-3">
               Advocate Chamber Profile (Appears in Court Signature Blocks)
             </h2>
             <form onSubmit={handleSaveProfileAndPrivacy} className="mt-4 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                   Advocate Name
                 </label>
                 <input
                   type="text"
                   value={advocateName}
                   onChange={(e) => setAdvocateName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                     State Bar Enrollment No.
                   </label>
                   <input
                     type="text"
                     value={enrollmentNo}
                     onChange={(e) => setEnrollmentNo(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono-tabular bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-full px-3 py-2 text-sm font-mono-tabular bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                     Chamber Location
                   </label>
                   <input
                     type="text"
                     value={chamberLocation}
                     onChange={(e) => setChamberLocation(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
                   />
                 </div>
               </div>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#132644] dark:hover:bg-[#D4AE5D] transition-colors"
+                className="px-4 py-2 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white rounded-full hover:bg-[#132644] dark:hover:bg-[#2B85FF] transition-all shadow-xs"
               >
                 Save Chamber Profile
               </button>
@@ -591,11 +651,11 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
 
         <div className="lg:col-span-6 space-y-6">
           {/* Private Login / Chamber Lock */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
+          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#20232B] pb-3">
               <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+                <KeyRound className="w-4 h-4 text-[#1677FF] dark:text-[#60A5FA]" />
+                <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
                   Private Login &amp; Chamber Vault Lock
                 </h2>
               </div>
@@ -603,7 +663,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 <button
                   type="button"
                   onClick={onLockNow}
-                  className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#131926] text-white border border-transparent dark:border-[#232B3A] rounded-lg flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#101010] text-white border border-transparent dark:border-[#20232B] rounded-full flex items-center gap-1.5"
                 >
                   <Lock className="w-3.5 h-3.5" />
                   Lock Now
@@ -618,20 +678,20 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                   value={newPasscode}
                   onChange={(e) => setNewPasscode(e.target.value)}
                   placeholder="New Chamber Passcode"
-                  className="px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                  className="px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
                 />
                 <input
                   type="password"
                   value={confirmPasscode}
                   onChange={(e) => setConfirmPasscode(e.target.value)}
                   placeholder="Confirm Passcode"
-                  className="px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                  className="px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
                 />
               </div>
               <div className="flex items-center gap-3">
                 <button
                   type="submit"
-                  className="px-4 py-2 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] transition-colors"
+                  className="px-4 py-2 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white rounded-full hover:bg-[#132644] dark:hover:bg-[#2B85FF] transition-all shadow-xs"
                 >
                   {settings.lockEnabled ? 'Update Passcode' : 'Enable Passcode Lock'}
                 </button>
@@ -639,7 +699,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmDisableLock(true)}
-                    className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#111622]"
+                    className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-lg text-slate-700 dark:text-[#A1A1AA] hover:bg-slate-50 dark:hover:bg-[#101010]"
                   >
                     Disable Lock
                   </button>
@@ -654,18 +714,18 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
       {isAdmin && activeSubTab === 'ai' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-6 space-y-6">
-            <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
+            <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#20232B] pb-3">
                 <div className="flex items-center gap-2">
-                  <Cpu className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
-                  <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+                  <Cpu className="w-4 h-4 text-[#1677FF] dark:text-[#60A5FA]" />
+                  <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
                     Gemini Cloud AI Gateway Status
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => onOpenCustomize('ai')}
-                  className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline whitespace-nowrap"
+                  className="text-xs font-medium text-[#1677FF] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
                 >
                   Open Full Setup
                 </button>
@@ -691,7 +751,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                     type="button"
                     onClick={handleCheckApi}
                     disabled={isTestingApi}
-                    className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#111622] flex items-center gap-1.5 transition-colors"
+                    className="px-3.5 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-full text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#101010] flex items-center gap-1.5 transition-colors"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isTestingApi ? 'animate-spin' : ''}`} />
                     Test API
@@ -699,7 +759,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenCustomize('ai')}
-                    className="px-3 py-1.5 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-colors"
+                    className="px-4 py-1.5 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white rounded-full transition-all shadow-xs"
                   >
                     Configure API Key
                   </button>
@@ -710,45 +770,45 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
 
           <div className="lg:col-span-6 space-y-6">
             {/* Cloud AI Confidentiality Controls */}
-            <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3">
-              <div className="flex items-center gap-2 border-b border-slate-100 dark:border-[#1A202C] pb-3">
-                <ShieldCheck className="w-4 h-4 text-[#0A1628] dark:text-[#D4AE5D]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+            <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-3">
+              <div className="flex items-center gap-2 border-b border-slate-100 dark:border-[#20232B] pb-3">
+                <ShieldCheck className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA]" />
+                <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
                   Cloud AI Confidentiality &amp; Key Governance
                 </h2>
               </div>
 
-              <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+              <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-[#A1A1AA] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={settings.redactBeforeCloudAI}
                   onChange={() => handleTogglePrivacyFlag('redactBeforeCloudAI')}
-                  className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
+                  className="mt-0.5 rounded border-slate-300 dark:border-[#20232B]"
                 />
                 <span>
-                  <strong className="text-[#0A1628] dark:text-slate-100 block">
+                  <strong className="text-[#0A1628] dark:text-white block">
                     Default to PII Redaction Before Cloud AI Calls
                   </strong>
                   Automatically masks names, addresses, mobile numbers, IDs, and crime numbers locally before transmitting a brief to the server-side AI endpoint.
                 </span>
               </label>
 
-              <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+              <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-[#A1A1AA] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={settings.requireManualCloudConfirmation}
                   onChange={() => handleTogglePrivacyFlag('requireManualCloudConfirmation')}
-                  className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
+                  className="mt-0.5 rounded border-slate-300 dark:border-[#20232B]"
                 />
                 <span>
-                  <strong className="text-[#0A1628] dark:text-slate-100 block">
+                  <strong className="text-[#0A1628] dark:text-white block">
                     Require Manual Payload Inspection Prior to Cloud AI
                   </strong>
                   Prevents automatic background transmission; advocate reviews the exact outbound payload before clicking confirm.
                 </span>
               </label>
 
-              <div className="p-3 bg-slate-50 dark:bg-[#0D1119] border border-slate-200 dark:border-[#1E2533] rounded-lg text-xs text-slate-600 dark:text-slate-400">
+              <div className="p-3 bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] rounded-lg text-xs text-slate-600 dark:text-[#A1A1AA]">
                 In-app Gemini API keys are kept locally inside your Chamber Vault and forwarded only through the app&apos;s own <span className="font-mono-tabular">/api/*</span> gateway (with optional <span className="font-mono-tabular">.env</span> <span className="font-mono-tabular">GEMINI_API_KEY</span> fallback when cleared).
               </div>
             </section>
@@ -761,16 +821,16 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
         {/* Left 6 Cols: Encrypted Backup & Architecture */}
         <div className="lg:col-span-6 space-y-6">
           {/* Encrypted Backup */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
+          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#20232B] pb-3">
               <div className="flex items-center gap-2">
-                <HardDrive className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+                <HardDrive className="w-4 h-4 text-[#F59E0B]" />
+                <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
                   Encrypted Local Vault Backup (AES-256-GCM)
                 </h2>
               </div>
               {settings.lastBackupAt && (
-                <span className="text-[11px] font-mono-tabular text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
                   Last backup: {new Date(settings.lastBackupAt).toLocaleDateString('en-IN')}
                 </span>
               )}
@@ -778,7 +838,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA]">
                   Export Encrypted .chamber Archive
                 </label>
                 <input
@@ -786,12 +846,12 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                   value={backupPassphrase}
                   onChange={(e) => setBackupPassphrase(e.target.value)}
                   placeholder="Encryption passphrase"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
                 />
                 <button
                   type="button"
                   onClick={handleExportEncryptedBackup}
-                  className="w-full py-2 px-3 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#132644] dark:hover:bg-[#D4AE5D] flex items-center justify-center gap-1.5 transition-colors"
+                  className="w-full py-2 px-4 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white rounded-full hover:bg-[#132644] dark:hover:bg-[#2B85FF] flex items-center justify-center gap-1.5 transition-colors shadow-xs"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Export Encrypted Backup
@@ -799,7 +859,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA]">
                   Restore from .chamber Archive
                 </label>
                 <input
@@ -807,9 +867,9 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                   value={restorePassphrase}
                   onChange={(e) => setRestorePassphrase(e.target.value)}
                   placeholder="Decryption passphrase"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
                 />
-                <label className="w-full py-2 px-3 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-[#131926] cursor-pointer flex items-center justify-center gap-1.5 transition-colors">
+                <label className="w-full py-2 px-4 text-xs font-medium border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white rounded-full hover:bg-slate-50 dark:hover:bg-[#101010] cursor-pointer flex items-center justify-center gap-1.5 transition-colors">
                   <Upload className="w-3.5 h-3.5" />
                   Select .chamber File
                   <input
@@ -825,11 +885,11 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
           </section>
 
           {/* Local Windows Architecture Note */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-2">
-            <h2 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
+          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-2">
+            <h2 className="text-sm font-semibold text-[#0A1628] dark:text-white">
               Local-First &amp; Windows Desktop Deployment Blueprint
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-[#A1A1AA] leading-relaxed">
               This interactive web chamber stores all cases, drafts, master `.docx` templates, generated DOCX/PDF files, and knowledge notes locally in your browser’s IndexedDB vault — enabling offline drafting, editing, and DOCX/PDF export without cloud databases. For native Windows desktop installation (`C:\ChamberDraft\`), the modular frontend connects identically to a local Python FastAPI + SQLite + `python-docx` + LibreOffice (headless PDF) + optional local LLM backend.
             </p>
           </section>
@@ -837,30 +897,30 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
 
         {/* Right 6 Cols: Audit History */}
         <div className="lg:col-span-6 space-y-6">
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1A202C] flex items-center justify-between">
+          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-[#0A1628] dark:text-[#D4AE5D]" />
-                <h2 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
+                <History className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA]" />
+                <h2 className="text-sm font-semibold text-[#0A1628] dark:text-white">
                   Local Chamber Audit History
                 </h2>
               </div>
-              <span className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
                 {auditLog.length} events
               </span>
             </div>
-            <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100 dark:divide-[#151B26]">
+            <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100 dark:divide-[#20232B]/70">
               {auditLog.map((entry) => (
                 <div key={entry.id} className="px-5 py-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#0A1628] dark:text-slate-100">
+                    <span className="font-semibold text-[#0A1628] dark:text-white">
                       {entry.action}
                     </span>
-                    <span className="font-mono-tabular text-[11px] text-slate-400 dark:text-slate-500">
+                    <span className="font-mono-tabular text-[11px] text-slate-400 dark:text-[#71717A]">
                       {new Date(entry.timestamp).toLocaleString('en-IN')}
                     </span>
                   </div>
-                  <div className="text-slate-600 dark:text-slate-400 mt-0.5">
+                  <div className="text-slate-600 dark:text-[#A1A1AA] mt-0.5">
                     {entry.category} · {entry.details}
                   </div>
                 </div>
