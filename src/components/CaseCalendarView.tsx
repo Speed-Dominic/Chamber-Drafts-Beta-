@@ -40,8 +40,11 @@ import {
 } from '../utils/caseCalendar';
 import {
   AccentStatCard,
+  ChamberBadge,
   ChamberButton,
   ChamberHeroBanner,
+  ChamberInput,
+  ChamberSelect,
   EmptyState,
   ModalShell,
   SectionHeader,
@@ -392,25 +395,25 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
         subtitle="Track High Court, District & Trial Courts, Family/MACT Tribunals, Mention Memos, and Petty listings."
         contextChips={
           <>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-sans tabular-nums">
               {todayEventsCount} listed today
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-sans tabular-nums">
               {upcomingCount} upcoming
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-sans tabular-nums">
               {unscheduledMatters.length} unscheduled
             </span>
           </>
         }
         actions={
           <>
-            <div className="inline-flex items-center rounded-full border border-white/25 dark:border-[#20232B] bg-white/15 dark:bg-[#0B0B0B]/90 p-0.5 backdrop-blur-xs">
+            <div className="inline-flex items-center rounded-xl border border-white/25 dark:border-[#20232B] bg-white/15 dark:bg-[#0B0B0B]/90 p-0.5 min-h-[38px] backdrop-blur-xs">
               <button
                 type="button"
                 onClick={goPrevMonth}
                 aria-label="Previous month"
-                className="p-1.5 rounded-full text-white/90 hover:bg-white/20 dark:hover:bg-[#101010] transition-colors"
+                className="p-1.5 rounded-lg text-white/90 hover:bg-white/20 dark:hover:bg-[#101010] transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -421,35 +424,36 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
                 type="button"
                 onClick={goNextMonth}
                 aria-label="Next month"
-                className="p-1.5 rounded-full text-white/90 hover:bg-white/20 dark:hover:bg-[#101010] transition-colors"
+                className="p-1.5 rounded-lg text-white/90 hover:bg-white/20 dark:hover:bg-[#101010] transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            <button
-              type="button"
+            <ChamberButton
+              variant="translucent"
+              size="md"
               onClick={jumpToToday}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium transition-colors whitespace-nowrap"
             >
               Today
-            </button>
+            </ChamberButton>
 
-            <button
-              type="button"
+            <ChamberButton
+              variant="secondary"
+              size="md"
               onClick={() => openScheduleModal({ prefillDate: selectedDateKey })}
               disabled={cases.length === 0}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#0A1628] hover:bg-blue-50 dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white text-xs font-semibold transition-all shadow-xs whitespace-nowrap disabled:opacity-50"
+              className="dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:border-[#3B82F6]/30"
             >
               <CalendarPlus className="w-3.5 h-3.5" />
               <span>Schedule Hearing</span>
-            </button>
+            </ChamberButton>
           </>
         }
       />
 
       {/* 4 Colourful Wave-Accented Court Category Cards */}
-      <section aria-label="Court Listing Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <section aria-label="Court Listing Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
         <AccentStatCard
           tone="blue"
           icon={Scale}
@@ -512,7 +516,7 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
               }`}
             >
               <span>All Courts</span>
-              <span className="font-mono-tabular opacity-80">{allEvents.length}</span>
+              <span className="font-sans tabular-nums opacity-80">{allEvents.length}</span>
             </button>
 
             {CALENDAR_CATEGORY_LIST.map((cat) => {
@@ -524,7 +528,7 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
                   type="button"
                   onClick={() => setActiveCategory(selected ? 'all' : cat.id)}
                   title={cat.description}
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all whitespace-nowrap ${
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-medium border transition-all whitespace-nowrap ${
                     selected
                       ? `${cat.surfaceClass} ${cat.textClass} ${cat.borderClass} ring-1 ring-current/25`
                       : 'bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#101010]'
@@ -535,7 +539,7 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
                     aria-hidden="true"
                   />
                   <span>{cat.shortLabel}</span>
-                  <span className="font-mono-tabular text-[11px] opacity-75">{count}</span>
+                  <span className="font-sans tabular-nums text-[11px] opacity-75">{count}</span>
                 </button>
               );
             })}
@@ -579,16 +583,15 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
               <span>Include chronology &amp; draft dates</span>
             </label>
 
-            <div className="relative min-w-[210px] flex-1 sm:flex-initial">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter by party, case no., court..."
-                className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 dark:border-[#20232B] rounded-full bg-slate-50 dark:bg-[#0B0B0B] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A] focus:outline-none focus:border-[#1677FF]"
-              />
-            </div>
+            <ChamberInput
+              inputSize="sm"
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter by party, case no., court..."
+              leftIcon={<Search className="w-3.5 h-3.5" />}
+              containerClassName="min-w-[210px] flex-1 sm:flex-initial"
+            />
           </div>
         </div>
       </SurfaceCard>
@@ -633,13 +636,13 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
                         : 'bg-white dark:bg-[#080808] hover:bg-slate-50/80 dark:hover:bg-[#101010]'
                     } ${
                       isSelected
-                        ? 'ring-2 ring-inset ring-[#C59B43] bg-amber-50/25 dark:bg-[#101010]'
+                        ? 'ring-2 ring-inset ring-[#C59B43] dark:ring-[#1677FF] bg-amber-50/25 dark:bg-[#101010]'
                         : ''
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 w-full">
                       <span
-                        className={`inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-mono-tabular font-semibold ${
+                        className={`inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-sans tabular-nums font-semibold ${
                           cell.isToday
                             ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white'
                             : cell.inCurrentMonth
@@ -651,7 +654,7 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
                       </span>
 
                       {dayEvents.length > 0 && (
-                        <span className="text-[10px] font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
+                        <span className="text-[10px] font-sans tabular-nums text-slate-500 dark:text-[#A1A1AA]">
                           {dayEvents.length}
                         </span>
                       )}
@@ -912,17 +915,13 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
                             {formatDateKeyWeekday(group.dateKey)}
                           </span>
                           {isToday && (
-                            <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                              · Today
-                            </span>
+                            <ChamberBadge tone="success" size="sm">Today</ChamberBadge>
                           )}
                           {isPast && (
-                            <span className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
-                              · Past
-                            </span>
+                            <ChamberBadge tone="neutral" size="sm">Past</ChamberBadge>
                           )}
                         </div>
-                        <span className="text-[11px] font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
+                        <span className="text-[11px] font-sans tabular-nums text-slate-500 dark:text-[#A1A1AA]">
                           {group.events.length} listing(s)
                         </span>
                       </div>
@@ -1032,7 +1031,7 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
                         </div>
                       </div>
                     </div>
-                    <span className={`text-sm font-mono-tabular font-semibold ${cat.textClass}`}>
+                    <span className={`text-sm font-sans tabular-nums font-semibold ${cat.textClass}`}>
                       {categoryCounts[cat.id]}
                     </span>
                   </div>
@@ -1088,10 +1087,9 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
             <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
               Select Case Matter
             </label>
-            <select
+            <ChamberSelect
               value={editingMatterId}
               onChange={(e) => handleSelectMatterInModal(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white focus:outline-none focus:border-[#C59B43]"
             >
               {cases.map((c) => {
                 const cat = CALENDAR_CATEGORIES[categorizeCaseCourt(c.court, c.proceedingName)];
@@ -1101,7 +1099,7 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
                   </option>
                 );
               })}
-            </select>
+            </ChamberSelect>
           </div>
 
           {selectedModalMatter && !selectedModalMatterCanEdit && (
@@ -1116,11 +1114,11 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                 Next Hearing Date
               </label>
-              <input
+              <ChamberInput
                 type="date"
                 value={draftDate}
                 onChange={(e) => setDraftDate(e.target.value)}
-                className="w-full px-3 py-2 text-sm font-mono-tabular border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white focus:outline-none focus:border-[#C59B43]"
+                className="tabular-nums"
               />
             </div>
 
@@ -1128,12 +1126,11 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                 Court Room / Bench No. (Optional)
               </label>
-              <input
+              <ChamberInput
                 type="text"
                 value={draftCourtRoom}
                 onChange={(e) => setDraftCourtRoom(e.target.value)}
                 placeholder="e.g., Court No. 5 / DB-I"
-                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B43]"
               />
             </div>
           </div>
@@ -1142,12 +1139,11 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
             <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
               Hearing Purpose / Stage
             </label>
-            <input
+            <ChamberInput
               type="text"
               value={draftPurpose}
               onChange={(e) => setDraftPurpose(e.target.value)}
               placeholder="e.g., Admission & Stay, Final Arguments, Bail Hearing..."
-              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-[#C59B43]"
             />
             <div className="mt-2 flex flex-wrap gap-1.5">
               {HEARING_PURPOSE_PRESETS.map((preset) => (
@@ -1155,10 +1151,10 @@ export const CaseCalendarView: React.FC<CaseCalendarViewProps> = ({
                   key={preset}
                   type="button"
                   onClick={() => setDraftPurpose(preset)}
-                  className={`px-2 py-1 rounded text-[11px] border transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] border transition-colors ${
                     draftPurpose === preset
                       ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-[#0A1628] dark:border-[#1677FF]'
-                      : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B] hover:border-[#C59B43]'
+                      : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B] hover:border-[#C59B43] dark:hover:border-[#1677FF]'
                   }`}
                 >
                   {preset}

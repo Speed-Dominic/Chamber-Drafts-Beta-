@@ -268,7 +268,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     </span>
                     {!collapsed && countNum !== undefined && (
                       <span
-                        className={`text-[11px] font-mono-tabular shrink-0 ${
+                        className={`text-[11px] font-sans tabular-nums shrink-0 ${
                           isActive
                             ? 'text-[#E6C885] dark:text-white/90'
                             : 'text-slate-400 dark:text-[#71717A]'
@@ -294,7 +294,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={onToggleTheme}
               title={isAmoled ? 'Switch to Parchment Light' : 'Switch to AMOLED Black'}
               aria-label="Toggle theme"
-              className="p-2.5 rounded-xl bg-[#102038] dark:bg-[#0B0B0B] hover:bg-[#162C4D] dark:hover:bg-[#101010] border border-[#1E3458] dark:border-[#20232B] text-slate-200"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-[#102038] dark:bg-[#0B0B0B] hover:bg-[#162C4D] dark:hover:bg-[#101010] border border-[#1E3458] dark:border-[#20232B] text-slate-200 transition-colors"
             >
               {isAmoled ? (
                 <Sun className="w-4 h-4 text-[#60A5FA]" />
@@ -307,7 +307,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => onOpenCustomize('theme')}
               title="Customize Chamber"
               aria-label="Customize Chamber"
-              className="p-2.5 rounded-xl bg-[#102038] dark:bg-[#0B0B0B] hover:bg-[#162C4D] dark:hover:bg-[#101010] border border-[#1E3458] dark:border-[#20232B] text-slate-200"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-[#102038] dark:bg-[#0B0B0B] hover:bg-[#162C4D] dark:hover:bg-[#101010] border border-[#1E3458] dark:border-[#20232B] text-slate-200 transition-colors"
             >
               <SlidersHorizontal className="w-4 h-4 text-[#D4AE5D] dark:text-[#60A5FA]" />
             </button>
@@ -319,11 +319,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={onToggleTheme}
                 title={isAmoled ? 'Switch to Parchment Light' : 'Switch to AMOLED Black'}
-                className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] border border-[#243E67] dark:border-[#20232B] text-slate-200 dark:text-white transition-colors whitespace-nowrap"
+                className="h-9 flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-medium bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] border border-[#243E67] dark:border-[#20232B] text-slate-200 dark:text-white transition-colors whitespace-nowrap"
               >
                 {isAmoled ? (
                   <>
-                    <Sun className="w-3.5 h-3.5 text-[#F59E0B]" />
+                    <Sun className="w-3.5 h-3.5 text-[#60A5FA]" />
                     <span>Light</span>
                   </>
                 ) : (
@@ -338,7 +338,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={() => onOpenCustomize('theme')}
                 title="Workspace Display & Preferences"
-                className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] border border-[#243E67] dark:border-[#20232B] text-slate-200 dark:text-white transition-colors whitespace-nowrap"
+                className="h-9 flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-medium bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] border border-[#243E67] dark:border-[#20232B] text-slate-200 dark:text-white transition-colors whitespace-nowrap"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[#D4AE5D] dark:text-[#60A5FA]" />
                 <span>Customize</span>
@@ -349,17 +349,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenCustomize('ai')}
-                className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-medium bg-[#132644] dark:bg-gradient-to-r dark:from-[#1677FF] dark:to-[#0F52BA] hover:bg-[#1B3359] dark:hover:from-[#2B85FF] dark:hover:to-[#1677FF] border border-[#243E67] dark:border-[#3B82F6]/40 text-slate-100 dark:text-white transition-all dark:shadow-[0_4px_16px_-4px_rgba(22,119,255,0.45)]"
+                className="w-full h-9 flex items-center justify-between gap-2 px-3 rounded-xl text-xs font-medium bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] border border-[#243E67] dark:border-[#20232B] text-slate-100 dark:text-white transition-colors"
               >
                 <span className="flex items-center gap-2 min-w-0">
-                  <Cpu className="w-3.5 h-3.5 text-[#D4AE5D] dark:text-white shrink-0" />
+                  <Cpu className="w-3.5 h-3.5 text-[#D4AE5D] dark:text-[#60A5FA] shrink-0" />
                   <span className="truncate">AI API Setup</span>
                 </span>
                 <span
-                  className={`text-[11px] font-semibold shrink-0 ${
+                  className={`text-[11px] font-medium shrink-0 ${
                     aiConfigured
-                      ? 'text-emerald-300 dark:text-emerald-200'
-                      : 'text-amber-300 dark:text-white/90'
+                      ? 'text-emerald-300 dark:text-emerald-400'
+                      : 'text-slate-300 dark:text-[#A1A1AA]'
                   }`}
                 >
                   {aiConfigured ? 'Active' : 'Configure →'}
@@ -394,7 +394,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     : 'Offline Chamber Mode'}
               </span>
             </span>
-            <span className="font-mono-tabular text-[11px] text-slate-400 dark:text-[#71717A] shrink-0">
+            <span
+              title={`${counts.cases} Matters · ${counts.drafts} Drafts`}
+              aria-label={`${counts.cases} Matters, ${counts.drafts} Drafts`}
+              className="font-sans tabular-nums text-[11px] text-slate-400 dark:text-[#A1A1AA] shrink-0 cursor-default"
+            >
               {counts.cases}M · {counts.drafts}D
             </span>
           </div>
@@ -402,8 +406,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         <div
           className={`${
-            collapsed ? '' : 'pt-2 border-t border-[#182B49] dark:border-[#20232B] w-full'
-          } flex items-center justify-between gap-2`}
+            collapsed
+              ? 'flex items-center justify-center w-full'
+              : 'pt-2 border-t border-[#182B49] dark:border-[#20232B] w-full flex items-center justify-between gap-2'
+          }`}
         >
           {!collapsed && (
             <div className="min-w-0">
@@ -426,7 +432,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => void onLogout()}
               title="Sign Out of Chamber Draft"
               aria-label="Sign Out"
-              className="p-2 rounded-xl bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] text-slate-200 dark:text-white border border-[#243E67] dark:border-[#20232B] transition-colors shrink-0"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] text-slate-200 dark:text-white border border-[#243E67] dark:border-[#20232B] transition-colors shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
             </button>
@@ -436,7 +442,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={onLockChamber}
               title="Lock Chamber Vault"
               aria-label="Lock Chamber Vault"
-              className="p-2 rounded-xl bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] text-[#D4AE5D] dark:text-[#60A5FA] border border-[#243E67] dark:border-[#20232B] transition-colors shrink-0"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] text-[#D4AE5D] dark:text-[#60A5FA] border border-[#243E67] dark:border-[#20232B] transition-colors shrink-0"
             >
               <Lock className="w-3.5 h-3.5" />
             </button>
@@ -446,7 +452,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => handleNavClick('vault')}
               title="Vault & Security Settings"
               aria-label="Vault & Security Settings"
-              className="p-2 rounded-xl bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] text-slate-300 dark:text-[#A1A1AA] border border-[#243E67] dark:border-[#20232B] transition-colors shrink-0"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] text-slate-300 dark:text-[#A1A1AA] border border-[#243E67] dark:border-[#20232B] transition-colors shrink-0"
             >
               <FileCheck2 className="w-3.5 h-3.5" />
             </button>
@@ -488,7 +494,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           onClick={onOpenSearch}
           aria-label="Search workspace"
-          className="px-3 py-2 rounded-full bg-[#132644] dark:bg-[#0B0B0B] border border-[#243E67] dark:border-[#20232B] text-slate-200 flex items-center gap-1.5 text-xs shrink-0 min-h-[40px]"
+          className="px-3 h-10 rounded-xl bg-[#132644] dark:bg-[#0B0B0B] border border-[#243E67] dark:border-[#20232B] text-slate-200 flex items-center gap-1.5 text-xs shrink-0"
         >
           <Search className="w-4 h-4 text-[#D4AE5D] dark:text-[#60A5FA]" />
           <span>Search</span>

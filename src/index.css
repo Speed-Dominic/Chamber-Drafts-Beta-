@@ -1,6 +1,15 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --z-base: 0;
+  --z-header: 30;
+  --z-popover: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-intro: 100;
+}
+
 @layer base {
   :root {
     --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
@@ -23,6 +32,20 @@
     --accent-purple: #9333EA;
     --accent-green: #16A34A;
     --accent-amber: #F59E0B;
+    --z-base: 0;
+    --z-header: 30;
+    --z-popover: 40;
+    --z-modal: 50;
+    --z-toast: 60;
+    --z-intro: 100;
+    --space-unit: 4px;
+    --type-micro: 11px;
+    --type-caption: 12px;
+    --type-body-sm: 13px;
+    --type-body: 14px;
+    --type-title-sm: 16px;
+    --type-title-md: 20px;
+    --type-title-lg: 24px;
     color-scheme: light;
   }
 

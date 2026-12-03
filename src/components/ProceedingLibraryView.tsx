@@ -17,6 +17,8 @@ import {
   AccentStatCard,
   ChamberButton,
   ChamberHeroBanner,
+  ChamberInput,
+  ChamberSelect,
   EmptyState,
   SurfaceCard,
 } from './ui/ChamberPrimitives';
@@ -167,10 +169,10 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
         actions={
           <>
             {visibleCategories.length > 0 && (
-              <button
-                type="button"
+              <ChamberButton
+                variant="translucent"
+                size="md"
                 onClick={handleToggleAll}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium whitespace-nowrap transition-colors"
               >
                 {allExpanded ? (
                   <>
@@ -183,24 +185,25 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
                     <span>Expand All</span>
                   </>
                 )}
-              </button>
+              </ChamberButton>
             )}
             {!readOnly && (
-              <button
-                type="button"
+              <ChamberButton
+                variant="secondary"
+                size="md"
                 onClick={() => setShowAddCategory((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#0A1628] hover:bg-blue-50 dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white text-xs font-semibold whitespace-nowrap transition-all shadow-xs"
+                className="dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:border-[#3B82F6]/30"
               >
                 <FolderPlus className="w-3.5 h-3.5" />
                 <span>Add Proceeding Category</span>
-              </button>
+              </ChamberButton>
             )}
           </>
         }
       />
 
       {/* 3 Home-Style Wave Stat Cards + Search Filter */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-stretch">
         <AccentStatCard
           tone="blue"
           icon={Layers}
@@ -224,80 +227,73 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
         />
       </section>
 
-      {/* Rounded Search Filter Bar */}
+      {/* Search Filter Bar */}
       <SurfaceCard padding="sm" className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[220px] max-w-md">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter proceedings by name, code, or statute..."
-            className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 dark:border-[#20232B] rounded-full bg-slate-50 dark:bg-[#0B0B0B] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A] focus:outline-none focus:border-[#1677FF]"
-          />
-        </div>
-        <span className="text-xs font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
+        <ChamberInput
+          inputSize="sm"
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Filter proceedings by name, code, or statute..."
+          leftIcon={<Search className="w-3.5 h-3.5" />}
+          containerClassName="flex-1 min-w-[220px] max-w-md"
+        />
+        <span className="text-xs font-sans tabular-nums text-slate-500 dark:text-[#A1A1AA]">
           Showing {visibleCategories.reduce((sum, c) => sum + c.filteredItems.length, 0)} proceeding(s)
         </span>
       </SurfaceCard>
 
       {/* Add New Category Form */}
       {showAddCategory && (
-        <form
-          onSubmit={handleAddCategory}
-          className="bg-white dark:bg-[#080808] border border-[#B4882E] dark:border-[#1677FF]/60 rounded-xl p-5 space-y-4"
-        >
-          <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white">
-            Create New Proceeding Category
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
-                Category Name
-              </label>
-              <input
-                type="text"
-                required
-                value={newCatName}
-                onChange={(e) => setNewCatName(e.target.value)}
-                placeholder="e.g., Revenue & Land Proceedings / Consumer / Arbitration"
-                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A]"
-              />
+        <SurfaceCard className="border-[#B4882E] dark:border-[#1677FF]/60">
+          <form onSubmit={handleAddCategory} className="space-y-4">
+            <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white">
+              Create New Proceeding Category
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                  Category Name
+                </label>
+                <ChamberInput
+                  type="text"
+                  required
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  placeholder="e.g., Revenue & Land Proceedings / Consumer / Arbitration"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                  Description
+                </label>
+                <ChamberInput
+                  type="text"
+                  value={newCatDesc}
+                  onChange={(e) => setNewCatDesc(e.target.value)}
+                  placeholder="Scope of courts, boards, or tribunals covered..."
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
-                Description
-              </label>
-              <input
-                type="text"
-                value={newCatDesc}
-                onChange={(e) => setNewCatDesc(e.target.value)}
-                placeholder="Scope of courts, boards, or tribunals covered..."
-                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A]"
-              />
+            <div className="flex items-center justify-end gap-2">
+              <ChamberButton
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowAddCategory(false)}
+              >
+                Cancel
+              </ChamberButton>
+              <ChamberButton type="submit" variant="primary" size="sm">
+                Save Category
+              </ChamberButton>
             </div>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowAddCategory(false)}
-              className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-lg text-slate-700 dark:text-[#A1A1AA] hover:bg-slate-50 dark:hover:bg-[#101010]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-1.5 text-xs font-semibold bg-[#B4882E] dark:bg-[#1677FF] text-white dark:text-white rounded-lg hover:bg-[#9C7322] dark:hover:bg-[#2B85FF]"
-            >
-              Save Category
-            </button>
-          </div>
-        </form>
+          </form>
+        </SurfaceCard>
       )}
 
       {/* Categories List */}
       {visibleCategories.length === 0 ? (
-        <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl">
+        <SurfaceCard padding="none">
           <EmptyState
             icon={Scale}
             title="No matching proceedings"
@@ -310,7 +306,7 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
               ) : undefined
             }
           />
-        </div>
+        </SurfaceCard>
       ) : (
       <div className="space-y-4">
         {visibleCategories.map(({ cat, filteredItems }) => {
@@ -332,7 +328,7 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white">{cat.name}</h3>
-                      <span className="text-xs font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
+                      <span className="text-xs font-sans tabular-nums text-slate-500 dark:text-[#A1A1AA]">
                         ({filteredItems.length})
                       </span>
                     </div>
@@ -341,17 +337,17 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
                 </button>
 
                 {!readOnly && (
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     setAddingToCatId(cat.id);
                     setExpandedIds((prev) => ({ ...prev, [cat.id]: true }));
                   }}
-                  className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#101010] rounded-lg flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Proceeding Type
-                </button>
+                </ChamberButton>
                 )}
               </div>
 
@@ -363,74 +359,71 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
                         New Proceeding Type under {cat.name}
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        <input
+                        <ChamberInput
+                          inputSize="sm"
                           type="text"
                           required
                           value={newProcName}
                           onChange={(e) => setNewProcName(e.target.value)}
                           placeholder="Proceeding Name (e.g., Sec. 138 NI Act Complaint)"
-                          className="px-3 py-2 text-xs border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#080808] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A]"
                         />
-                        <input
+                        <ChamberInput
+                          inputSize="sm"
                           type="text"
                           value={newProcCode}
                           onChange={(e) => setNewProcCode(e.target.value)}
                           placeholder="Filing Code (e.g., SC-NIA)"
-                          className="px-3 py-2 text-xs border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#080808] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A]"
                         />
-                        <select
+                        <ChamberSelect
+                          selectSize="sm"
                           value={newProcCourt}
                           onChange={(e) => setNewProcCourt(e.target.value)}
-                          className="px-3 py-2 text-xs border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#080808] text-slate-900 dark:text-white"
                         >
                           {MADHYA_PRADESH_COURTS.map((c) => (
                             <option key={c} value={c}>
                               {c}
                             </option>
                           ))}
-                        </select>
+                        </ChamberSelect>
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <select
+                        <ChamberSelect
+                          selectSize="sm"
                           value={newProcRegime}
                           onChange={(e) => setNewProcRegime(e.target.value as StatutoryRegime)}
-                          className="px-3 py-2 text-xs border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#080808] text-slate-900 dark:text-white"
                         >
                           {REGIME_OPTIONS.map((r) => (
                             <option key={r} value={r}>
                               {r}
                             </option>
                           ))}
-                        </select>
-                        <input
+                        </ChamberSelect>
+                        <ChamberInput
+                          inputSize="sm"
                           type="text"
                           value={newProcProvisions}
                           onChange={(e) => setNewProcProvisions(e.target.value)}
                           placeholder="Default Statutory Provisions"
-                          className="px-3 py-2 text-xs border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#080808] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A]"
                         />
                       </div>
-                      <input
+                      <ChamberInput
+                        inputSize="sm"
                         type="text"
                         value={newProcDesc}
                         onChange={(e) => setNewProcDesc(e.target.value)}
                         placeholder="Short description of relief / procedure..."
-                        className="w-full px-3 py-2 text-xs border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#080808] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A]"
                       />
                       <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
+                        <ChamberButton
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setAddingToCatId(null)}
-                          className="px-3 py-1.5 text-xs border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#080808] text-slate-700 dark:text-[#A1A1AA]"
                         >
                           Cancel
-                        </button>
-                        <button
-                          type="submit"
-                          className="px-3.5 py-1.5 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white rounded-lg"
-                        >
+                        </ChamberButton>
+                        <ChamberButton type="submit" variant="primary" size="sm">
                           Save Proceeding Type
-                        </button>
+                        </ChamberButton>
                       </div>
                     </form>
                   )}
@@ -460,13 +453,13 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
                             {item.defaultCourt} · {item.defaultProvisions}
                           </div>
                         </div>
-                        <button
-                          type="button"
+                        <ChamberButton
+                          variant="primary"
+                          size="sm"
                           onClick={() => onStartProceedingDraft(item.id)}
-                          className="px-3.5 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white dark:text-white rounded-lg whitespace-nowrap shrink-0 transition-colors"
                         >
                           Draft Petition
-                        </button>
+                        </ChamberButton>
                       </div>
                     ))
                   )}

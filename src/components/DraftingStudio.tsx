@@ -36,8 +36,12 @@ import {
   X,
 } from 'lucide-react';
 import {
+  ChamberBadge,
+  ChamberButton,
   ChamberHeroBanner,
+  ChamberSelect,
   ConfirmDialog,
+  ModalShell,
   QuickActionTile,
   SurfaceCard,
 } from './ui/ChamberPrimitives';
@@ -4990,430 +4994,378 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
       )}
 
       {/* Modal: Cloud AI Transmission & Redaction Guard */}
-      {showCloudGuardModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
-                <h3 className="text-base font-semibold text-[#0A1628] dark:text-white">
-                  Manual Cloud AI Control &amp; PII Redaction Guard
-                </h3>
+      <ModalShell
+        open={showCloudGuardModal}
+        onClose={() => setShowCloudGuardModal(false)}
+        title="Manual Cloud AI Control & PII Redaction Guard"
+        maxWidthClass="max-w-2xl"
+        footer={
+          <>
+            <ChamberButton
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowCloudGuardModal(false)}
+            >
+              Cancel
+            </ChamberButton>
+            <ChamberButton variant="gold" size="sm" onClick={handleExecuteCloudAIDraft}>
+              Confirm &amp; Generate AI Draft
+            </ChamberButton>
+          </>
+        }
+      >
+        <div className="space-y-4 text-sm">
+          <p className="text-slate-600 dark:text-[#A1A1AA] text-xs leading-relaxed">
+            CHAMBER DRAFT never sends unrelated client folders to Cloud AI. Review the privacy preference and payload below before generating AI-assisted Memo of Petition text.
+          </p>
+
+          <label className="flex items-start gap-3 p-3.5 border border-slate-200 dark:border-[#20232B] rounded-xl bg-slate-50 dark:bg-[#0B0B0B] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={redactForCloud}
+              onChange={(e) => setRedactForCloud(e.target.checked)}
+              className="mt-0.5 rounded border-slate-300 dark:border-[#20232B] accent-[#1677FF]"
+            />
+            <div>
+              <div className="text-sm font-medium text-[#0A1628] dark:text-white">
+                Redact Personal Identifiers Before Sending to Cloud AI
               </div>
-              <button
-                type="button"
-                onClick={() => setShowCloudGuardModal(false)}
-                className="p-1 text-slate-400 dark:text-[#71717A] hover:text-slate-700 dark:hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4 overflow-y-auto text-sm">
-              <p className="text-slate-600 dark:text-[#A1A1AA] text-xs leading-relaxed">
-                CHAMBER DRAFT never sends unrelated client folders to Cloud AI. Review the privacy preference and payload below before generating AI-assisted Memo of Petition text.
-              </p>
-
-              <label className="flex items-start gap-3 p-3.5 border border-slate-200 dark:border-[#20232B] rounded-lg bg-slate-50 dark:bg-[#080808] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={redactForCloud}
-                  onChange={(e) => setRedactForCloud(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300 dark:border-[#20232B]"
-                />
-                <div>
-                  <div className="text-sm font-medium text-[#0A1628] dark:text-white">
-                    Redact Personal Identifiers Before Sending to Cloud AI
-                  </div>
-                  <div className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">
-                    Replaces petitioner/respondent names, guardian names, addresses, case/crime numbers, and contact IDs with reversible tokens ({redactionPreview.tokenMap.length} tokens detected) and restores them locally.
-                  </div>
-                </div>
-              </label>
-
-              <div>
-                <div className="text-xs font-semibold text-slate-700 dark:text-[#A1A1AA] mb-1.5">
-                  Payload Preview ({redactForCloud ? 'Redacted' : 'Unredacted'}):
-                </div>
-                <pre className="p-3 bg-slate-950 dark:bg-black text-slate-100 border border-transparent dark:border-[#20232B] rounded-lg text-xs overflow-x-auto max-h-56 whitespace-pre-wrap font-mono">
-                  {JSON.stringify(
-                    redactForCloud
-                      ? redactionPreview.redactedPayload
-                      : {
-                          caseNumber: matter.caseNumber,
-                          applicantDetails: matter.applicantDetails,
-                          respondentDetails: matter.respondentDetails,
-                          policeStationCrimeNo: matter.policeStationCrimeNo,
-                          facts: matter.facts,
-                          grounds: matter.grounds,
-                          prayer: matter.prayer,
-                        },
-                    null,
-                    2
-                  )}
-                </pre>
+              <div className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">
+                Replaces petitioner/respondent names, guardian names, addresses, case/crime numbers, and contact IDs with reversible tokens ({redactionPreview.tokenMap.length} tokens detected) and restores them locally.
               </div>
             </div>
+          </label>
 
-            <div className="px-6 py-4 border-t border-slate-200 dark:border-[#20232B] flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowCloudGuardModal(false)}
-                className="px-4 py-2 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#101010] transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleExecuteCloudAIDraft}
-                className="px-4 py-2 text-xs font-medium bg-[#B4882E] dark:bg-[#1677FF] hover:bg-[#9C7322] dark:hover:bg-[#2B85FF] text-white dark:text-white rounded-lg transition-colors"
-              >
-                Confirm &amp; Generate AI Draft
-              </button>
+          <div>
+            <div className="text-xs font-semibold text-slate-700 dark:text-[#A1A1AA] mb-1.5">
+              Payload Preview ({redactForCloud ? 'Redacted' : 'Unredacted'}):
             </div>
+            <pre className="p-3 bg-slate-950 dark:bg-black text-slate-100 border border-transparent dark:border-[#20232B] rounded-xl text-xs overflow-x-auto max-h-56 whitespace-pre-wrap font-mono">
+              {JSON.stringify(
+                redactForCloud
+                  ? redactionPreview.redactedPayload
+                  : {
+                      caseNumber: matter.caseNumber,
+                      applicantDetails: matter.applicantDetails,
+                      respondentDetails: matter.respondentDetails,
+                      policeStationCrimeNo: matter.policeStationCrimeNo,
+                      facts: matter.facts,
+                      grounds: matter.grounds,
+                      prayer: matter.prayer,
+                    },
+                null,
+                2
+              )}
+            </pre>
           </div>
         </div>
-      )}
+      </ModalShell>
 
       {/* Modal: 13 Permanent AI Drafting Rules */}
-      {showRulesModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
-              <h3 className="text-base font-semibold text-[#0A1628] dark:text-white">
-                Permanent AI Drafting Rules (Chamber Policy)
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowRulesModal(false)}
-                className="p-1 text-slate-400 dark:text-[#71717A] hover:text-slate-700 dark:hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <ol className="p-6 space-y-2.5 overflow-y-auto text-sm text-slate-700 dark:text-[#A1A1AA] list-decimal pl-10">
-              {PERMANENT_AI_DRAFTING_RULES.map((rule, idx) => (
-                <li key={idx} className="leading-relaxed">
-                  {rule}
-                </li>
-              ))}
-            </ol>
-            <div className="px-6 py-3 border-t border-slate-200 dark:border-[#20232B] flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowRulesModal(false)}
-                className="px-4 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white dark:text-white rounded-lg transition-colors"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ModalShell
+        open={showRulesModal}
+        onClose={() => setShowRulesModal(false)}
+        title="Permanent AI Drafting Rules (Chamber Policy)"
+        maxWidthClass="max-w-xl"
+        footer={
+          <ChamberButton variant="primary" size="sm" onClick={() => setShowRulesModal(false)}>
+            Close
+          </ChamberButton>
+        }
+      >
+        <ol className="space-y-2.5 text-sm text-slate-700 dark:text-[#A1A1AA] list-decimal pl-5">
+          {PERMANENT_AI_DRAFTING_RULES.map((rule, idx) => (
+            <li key={idx} className="leading-relaxed">
+              {rule}
+            </li>
+          ))}
+        </ol>
+      </ModalShell>
 
       {/* Modal: Insert Grounds / Clauses from Knowledge Base */}
-      {showClausesDrawer && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
-              <h3 className="text-base font-semibold text-[#0A1628] dark:text-white">
-                Insert Ground or Clause from Legal Knowledge Base
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowClausesDrawer(false)}
-                className="p-1 text-slate-400 dark:text-[#71717A] hover:text-slate-700 dark:hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-6 space-y-3 overflow-y-auto">
-              {knowledge.map((note) => (
-                <div
-                  key={note.id}
-                  className="p-4 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] rounded-lg flex flex-col sm:flex-row sm:items-start justify-between gap-3"
-                >
-                  <div className="space-y-1">
-                    <div className="text-sm font-semibold text-[#0A1628] dark:text-white">{note.title}</div>
-                    <div className="text-xs text-slate-500 dark:text-[#A1A1AA]">
-                      {note.type} · {note.subject} ·{' '}
-                      <span
-                        className={
-                          note.verificationStatus === 'Advocate Verified'
-                            ? 'text-emerald-700 dark:text-emerald-400 font-medium'
-                            : 'text-amber-700 dark:text-amber-400 font-medium'
-                        }
-                      >
-                        {note.verificationStatus}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-700 dark:text-[#A1A1AA] leading-relaxed">{note.content}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleInsertClause(note)}
-                    className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white dark:text-white rounded-lg shrink-0 whitespace-nowrap transition-colors"
-                  >
-                    Insert into Grounds
-                  </button>
+      <ModalShell
+        open={showClausesDrawer}
+        onClose={() => setShowClausesDrawer(false)}
+        title="Insert Ground or Clause from Legal Knowledge Base"
+        maxWidthClass="max-w-2xl"
+        footer={
+          <ChamberButton variant="secondary" size="sm" onClick={() => setShowClausesDrawer(false)}>
+            Close
+          </ChamberButton>
+        }
+      >
+        <div className="space-y-3">
+          {knowledge.map((note) => (
+            <div
+              key={note.id}
+              className="p-4 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] rounded-xl flex flex-col sm:flex-row sm:items-start justify-between gap-3"
+            >
+              <div className="space-y-1">
+                <div className="text-sm font-semibold text-[#0A1628] dark:text-white">{note.title}</div>
+                <div className="text-xs text-slate-500 dark:text-[#A1A1AA] flex flex-wrap items-center gap-1.5">
+                  <span>{note.type} · {note.subject}</span>
+                  <ChamberBadge tone={note.verificationStatus === 'Advocate Verified' ? 'green' : 'amber'}>
+                    {note.verificationStatus}
+                  </ChamberBadge>
                 </div>
-              ))}
+                <p className="text-xs text-slate-700 dark:text-[#A1A1AA] leading-relaxed">{note.content}</p>
+              </div>
+              <ChamberButton
+                variant="primary"
+                size="sm"
+                onClick={() => handleInsertClause(note)}
+                className="shrink-0"
+              >
+                Insert into Grounds
+              </ChamberButton>
             </div>
-          </div>
+          ))}
         </div>
-      )}
+      </ModalShell>
 
       {/* Modal: Complete Case-File A4 Preview, Individual Section Preview & Direct Print */}
-      {showCourtPreview && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl max-w-5xl w-full max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-semibold text-[#0A1628] dark:text-white">
-                  High Court Case-File Preview (A4 210mm × 297mm)
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
-                  Margins: L {formatInchesToMmLabel(formattingProfile.margins.left)} · R{' '}
-                  {formatInchesToMmLabel(formattingProfile.margins.right)} · T{' '}
-                  {formatInchesToMmLabel(formattingProfile.margins.top)} · B{' '}
-                  {formatInchesToMmLabel(formattingProfile.margins.bottom)} ·{' '}
-                  {formattingProfile.fontFamily} {formattingProfile.bodyFontSizePt}pt ·{' '}
-                  {paginationManifest ? `${paginationManifest.totalPages} Total Pages` : 'A4'}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center p-0.5 bg-slate-100 dark:bg-[#080808] rounded-lg border border-slate-200 dark:border-[#20232B] text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewMode('complete')}
-                    className={`px-2.5 py-1 rounded-md transition-colors ${
-                      previewMode === 'complete'
-                        ? 'bg-white dark:bg-[#101010] text-[#0A1628] dark:text-white font-medium shadow-sm'
-                        : 'text-slate-600 dark:text-[#A1A1AA]'
-                    }`}
-                  >
-                    Complete Case-File
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewMode('section')}
-                    className={`px-2.5 py-1 rounded-md transition-colors ${
-                      previewMode === 'section'
-                        ? 'bg-white dark:bg-[#101010] text-[#0A1628] dark:text-white font-medium shadow-sm'
-                        : 'text-slate-600 dark:text-[#A1A1AA]'
-                    }`}
-                  >
-                    Individual Section
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewMode('pdf')}
-                    className={`px-2.5 py-1 rounded-md transition-colors ${
-                      previewMode === 'pdf'
-                        ? 'bg-white dark:bg-[#101010] text-[#0A1628] dark:text-white font-medium shadow-sm'
-                        : 'text-slate-600 dark:text-[#A1A1AA]'
-                    }`}
-                  >
-                    Compiled A4 PDF
-                  </button>
-                </div>
-
-                {previewMode === 'section' && (
-                  <select
-                    value={previewSectionId}
-                    onChange={(e) => setPreviewSectionId(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs border border-slate-300 dark:border-[#20232B] rounded-lg bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white"
-                  >
-                    {enabledParts.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.title}
-                      </option>
-                    ))}
-                  </select>
-                )}
-
-                {(selectedTemplateIsBinaryArchive || activeDraft?.clonedArchiveBase64) && (
-                  <button
-                    type="button"
-                    disabled={isExporting}
-                    onClick={() => handleExportClonedArchive()}
-                    className="px-3 py-1.5 text-xs font-medium bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg flex items-center gap-1.5 transition-colors"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Download Cloned{' '}
-                    {(activeDraft?.clonedArchiveFormat ||
-                      (selectedTemplate?.fileName.toLowerCase().endsWith('.odt')
-                        ? 'odt'
-                        : 'docx')) === 'odt'
-                      ? 'ODT'
-                      : 'DOCX'}
-                  </button>
-                )}
+      <ModalShell
+        open={showCourtPreview}
+        onClose={() => setShowCourtPreview(false)}
+        title="High Court Case-File Preview (A4 210mm × 297mm)"
+        subtitle={`Margins: L ${formatInchesToMmLabel(formattingProfile.margins.left)} · R ${formatInchesToMmLabel(formattingProfile.margins.right)} · T ${formatInchesToMmLabel(formattingProfile.margins.top)} · B ${formatInchesToMmLabel(formattingProfile.margins.bottom)} · ${formattingProfile.fontFamily} ${formattingProfile.bodyFontSizePt}pt · ${paginationManifest ? `${paginationManifest.totalPages} Total Pages` : 'A4'}`}
+        maxWidthClass="max-w-5xl"
+        footer={
+          <ChamberButton variant="secondary" size="sm" onClick={() => setShowCourtPreview(false)}>
+            Close Preview
+          </ChamberButton>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-[#20232B]">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center p-1 bg-slate-100 dark:bg-[#0B0B0B] rounded-xl border border-slate-200 dark:border-[#20232B] text-xs">
                 <button
                   type="button"
-                  onClick={() => window.print()}
-                  className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#101010] dark:border dark:border-[#20232B] text-white dark:text-white rounded-lg flex items-center gap-1.5 transition-colors"
+                  onClick={() => setPreviewMode('complete')}
+                  className={`px-2.5 py-1 rounded-lg transition-colors ${
+                    previewMode === 'complete'
+                      ? 'bg-white dark:bg-[#1677FF] text-[#0A1628] dark:text-white font-medium shadow-xs'
+                      : 'text-slate-600 dark:text-[#A1A1AA]'
+                  }`}
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  Print A4
+                  Complete Case-File
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleExportDocument('PDF')}
-                  className="px-3 py-1.5 text-xs font-medium bg-[#B4882E] dark:bg-[#1677FF] hover:bg-[#9C7322] dark:hover:bg-[#2B85FF] text-white dark:text-white rounded-lg flex items-center gap-1.5 transition-colors"
+                  onClick={() => setPreviewMode('section')}
+                  className={`px-2.5 py-1 rounded-lg transition-colors ${
+                    previewMode === 'section'
+                      ? 'bg-white dark:bg-[#1677FF] text-[#0A1628] dark:text-white font-medium shadow-xs'
+                      : 'text-slate-600 dark:text-[#A1A1AA]'
+                  }`}
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  Download PDF
+                  Individual Section
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowCourtPreview(false)}
-                  className="p-1.5 text-slate-400 dark:text-[#71717A] hover:text-slate-700 dark:hover:text-white"
+                  onClick={() => setPreviewMode('pdf')}
+                  className={`px-2.5 py-1 rounded-lg transition-colors ${
+                    previewMode === 'pdf'
+                      ? 'bg-white dark:bg-[#1677FF] text-[#0A1628] dark:text-white font-medium shadow-xs'
+                      : 'text-slate-600 dark:text-[#A1A1AA]'
+                  }`}
                 >
-                  <X className="w-4 h-4" />
+                  Compiled A4 PDF
                 </button>
               </div>
-            </div>
 
-            <div className="p-6 bg-slate-200 dark:bg-black overflow-y-auto flex-1">
-              {previewMode === 'pdf' && previewPdfUrl ? (
-                <div className="max-w-[210mm] mx-auto bg-white border border-slate-300 dark:border-[#20232B] shadow-sm h-[76vh]">
-                  <iframe
-                    src={previewPdfUrl}
-                    title="Compiled High Court A4 PDF"
-                    className="w-full h-full border-0"
-                  />
-                </div>
-              ) : (
-                <div id="printable-court-document" className="space-y-6">
-                  {previewSectionsToRender.map((part, idx) => (
-                    <div key={part.id} className={idx > 0 ? 'a4-section-break' : ''}>
-                      <div className="max-w-[210mm] mx-auto mb-1 flex items-center justify-between text-[11px] font-mono-tabular text-slate-500 dark:text-[#A1A1AA] print:hidden">
-                        <span>{part.title}</span>
-                        <span>
-                          {part.startPage
-                            ? `Page${part.endPage && part.endPage > part.startPage ? 's' : ''} ${part.startPage}${
-                                part.endPage && part.endPage > part.startPage ? ` - ${part.endPage}` : ''
-                              }`
-                            : ''}
-                        </span>
-                      </div>
-                      <div
-                        className="court-sheet bg-white text-[#111827] max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#20232B] shadow-sm flex flex-col justify-between"
-                        style={{
-                          fontFamily: `"${formattingProfile.fontFamily}", "Liberation Serif", "Noto Sans Devanagari", Georgia, serif`,
-                          fontSize: `${formattingProfile.bodyFontSizePt}pt`,
-                          lineHeight: formattingProfile.lineSpacing,
-                          paddingTop: `${formattingProfile.margins.top}in`,
-                          paddingBottom: `${formattingProfile.margins.bottom}in`,
-                          paddingLeft: `${formattingProfile.margins.left}in`,
-                          paddingRight: `${formattingProfile.margins.right}in`,
-                        }}
-                      >
-                        <div>
-                          {idx === 0 && activeDraft?.approvalStatus !== 'Advocate Approved' && (
-                            <div className="text-center text-xs font-sans font-semibold text-amber-800 border-b border-amber-200 pb-2 mb-6 print:hidden">
-                              [WORKING DRAFT — REQUIRES ADVOCATE APPROVAL PRIOR TO FILING]
-                            </div>
-                          )}
-                          <div dangerouslySetInnerHTML={{ __html: part.htmlContent }} />
-                        </div>
-                        {formattingProfile.includeRunningHeaderFooter && part.startPage && (
-                          <div className="text-right text-[9.5pt] text-slate-500 pt-4">
-                            Page {part.startPage}
-                            {paginationManifest ? ` of ${paginationManifest.totalPages}` : ''}
-                          </div>
-                        )}
-                      </div>
-                    </div>
+              {previewMode === 'section' && (
+                <ChamberSelect
+                  selectSize="sm"
+                  value={previewSectionId}
+                  onChange={(e) => setPreviewSectionId(e.target.value)}
+                  className="w-auto"
+                >
+                  {enabledParts.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title}
+                    </option>
                   ))}
-
-                  {/* Also render Annexures in Complete Case-File Mode (unless Standalone Affidavit or Cloned Archive) */}
-                  {previewMode === 'complete' &&
-                    !activeDraft?.clonedArchiveBase64 &&
-                    currentMode !== 'standalone_affidavit' &&
-                    matter.annexures.map((anx) => {
-                      const docEntry = paginationManifest?.documentListEntries.find(
-                        (e) => e.annexureId === anx.id
-                      );
-                      const showSep =
-                        anx.includeSeparatorSheet !== undefined
-                          ? anx.includeSeparatorSheet
-                          : matter.includeAnnexureSeparators !== false;
-                      return (
-                        <React.Fragment key={anx.id}>
-                          {showSep && (
-                            <div className="a4-section-break">
-                              <div className="max-w-[210mm] mx-auto mb-1 flex items-center justify-between text-[11px] font-mono-tabular text-slate-500 dark:text-[#A1A1AA] print:hidden">
-                                <span>{anx.label} — Separator Sheet</span>
-                                <span>{docEntry ? `pp. ${docEntry.pageLabel}` : ''}</span>
-                              </div>
-                              <div
-                                className="court-sheet bg-white text-[#111827] max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#20232B] shadow-sm flex flex-col justify-between"
-                                style={{
-                                  fontFamily: `"${formattingProfile.fontFamily}", Georgia, serif`,
-                                  fontSize: `${formattingProfile.bodyFontSizePt}pt`,
-                                  paddingTop: `${formattingProfile.margins.top}in`,
-                                  paddingBottom: `${formattingProfile.margins.bottom}in`,
-                                  paddingLeft: `${formattingProfile.margins.left}in`,
-                                  paddingRight: `${formattingProfile.margins.right}in`,
-                                }}
-                              >
-                                <div
-                                  dangerouslySetInnerHTML={{
-                                    __html: buildAnnexureSeparatorHtml(anx),
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          )}
-
-                          {anx.attachmentBase64 && anx.attachmentMimeType?.startsWith('image/') && (
-                            <div className="a4-section-break">
-                              <div
-                                className="bg-white max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#20232B] shadow-sm p-8 flex flex-col items-center justify-center"
-                              >
-                                <img
-                                  src={`data:${anx.attachmentMimeType};base64,${anx.attachmentBase64}`}
-                                  alt={anx.label}
-                                  className="max-w-full max-h-[260mm] object-contain"
-                                />
-                              </div>
-                            </div>
-                          )}
-
-                          {anx.attachmentBase64 &&
-                            anx.attachmentMimeType === 'application/pdf' && (
-                              <div className="a4-section-break">
-                                <div className="bg-white text-[#111827] max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#20232B] shadow-sm p-12 flex flex-col items-center justify-center text-center space-y-3">
-                                  <div className="text-sm font-semibold text-[#0A1628]">
-                                    {anx.label} — Attached PDF Document Merged
-                                  </div>
-                                  <div className="text-xs text-slate-600">
-                                    File: {anx.attachmentFileName} ({anx.attachmentPageCount || 1}{' '}
-                                    page{(anx.attachmentPageCount || 1) > 1 ? 's' : ''})
-                                    {docEntry ? ` · Compiled Pages ${docEntry.pageLabel}` : ''}
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => setPreviewMode('pdf')}
-                                    className="px-3.5 py-1.5 text-xs font-medium bg-[#0A1628] text-white rounded print:hidden"
-                                  >
-                                    Inspect &amp; Print Merged Pages in Compiled A4 PDF
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                        </React.Fragment>
-                      );
-                    })}
-                </div>
+                </ChamberSelect>
               )}
             </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {(selectedTemplateIsBinaryArchive || activeDraft?.clonedArchiveBase64) && (
+                <ChamberButton
+                  variant="secondary"
+                  size="sm"
+                  disabled={isExporting}
+                  onClick={() => handleExportClonedArchive()}
+                  className="bg-emerald-700 hover:bg-emerald-800 text-white border-transparent dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download Cloned{' '}
+                  {(activeDraft?.clonedArchiveFormat ||
+                    (selectedTemplate?.fileName.toLowerCase().endsWith('.odt')
+                      ? 'odt'
+                      : 'docx')) === 'odt'
+                    ? 'ODT'
+                    : 'DOCX'}
+                </ChamberButton>
+              )}
+              <ChamberButton
+                variant="primary"
+                size="sm"
+                onClick={() => window.print()}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Print A4
+              </ChamberButton>
+              <ChamberButton
+                variant="gold"
+                size="sm"
+                onClick={() => handleExportDocument('PDF')}
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download PDF
+              </ChamberButton>
+            </div>
+          </div>
+
+          <div className="p-6 bg-slate-200 dark:bg-black rounded-xl overflow-y-auto">
+            {previewMode === 'pdf' && previewPdfUrl ? (
+              <div className="max-w-[210mm] mx-auto bg-white border border-slate-300 dark:border-[#20232B] shadow-sm h-[72vh]">
+                <iframe
+                  src={previewPdfUrl}
+                  title="Compiled High Court A4 PDF"
+                  className="w-full h-full border-0"
+                />
+              </div>
+            ) : (
+              <div id="printable-court-document" className="space-y-6">
+                {previewSectionsToRender.map((part, idx) => (
+                  <div key={part.id} className={idx > 0 ? 'a4-section-break' : ''}>
+                    <div className="max-w-[210mm] mx-auto mb-1 flex items-center justify-between text-[11px] font-mono-tabular text-slate-500 dark:text-[#A1A1AA] print:hidden">
+                      <span>{part.title}</span>
+                      <span>
+                        {part.startPage
+                          ? `Page${part.endPage && part.endPage > part.startPage ? 's' : ''} ${part.startPage}${
+                              part.endPage && part.endPage > part.startPage ? ` - ${part.endPage}` : ''
+                            }`
+                          : ''}
+                      </span>
+                    </div>
+                    <div
+                      className="court-sheet bg-white text-[#111827] max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#20232B] shadow-sm flex flex-col justify-between"
+                      style={{
+                        fontFamily: `"${formattingProfile.fontFamily}", "Liberation Serif", "Noto Sans Devanagari", Georgia, serif`,
+                        fontSize: `${formattingProfile.bodyFontSizePt}pt`,
+                        lineHeight: formattingProfile.lineSpacing,
+                        paddingTop: `${formattingProfile.margins.top}in`,
+                        paddingBottom: `${formattingProfile.margins.bottom}in`,
+                        paddingLeft: `${formattingProfile.margins.left}in`,
+                        paddingRight: `${formattingProfile.margins.right}in`,
+                      }}
+                    >
+                      <div>
+                        {idx === 0 && activeDraft?.approvalStatus !== 'Advocate Approved' && (
+                          <div className="text-center text-xs font-sans font-semibold text-amber-800 border-b border-amber-200 pb-2 mb-6 print:hidden">
+                            [WORKING DRAFT — REQUIRES ADVOCATE APPROVAL PRIOR TO FILING]
+                          </div>
+                        )}
+                        <div dangerouslySetInnerHTML={{ __html: part.htmlContent }} />
+                      </div>
+                      {formattingProfile.includeRunningHeaderFooter && part.startPage && (
+                        <div className="text-right text-[9.5pt] text-slate-500 pt-4">
+                          Page {part.startPage}
+                          {paginationManifest ? ` of ${paginationManifest.totalPages}` : ''}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+
+                {/* Also render Annexures in Complete Case-File Mode (unless Standalone Affidavit or Cloned Archive) */}
+                {previewMode === 'complete' &&
+                  !activeDraft?.clonedArchiveBase64 &&
+                  currentMode !== 'standalone_affidavit' &&
+                  matter.annexures.map((anx) => {
+                    const docEntry = paginationManifest?.documentListEntries.find(
+                      (e) => e.annexureId === anx.id
+                    );
+                    const showSep =
+                      anx.includeSeparatorSheet !== undefined
+                        ? anx.includeSeparatorSheet
+                        : matter.includeAnnexureSeparators !== false;
+                    return (
+                      <React.Fragment key={anx.id}>
+                        {showSep && (
+                          <div className="a4-section-break">
+                            <div className="max-w-[210mm] mx-auto mb-1 flex items-center justify-between text-[11px] font-mono-tabular text-slate-500 dark:text-[#A1A1AA] print:hidden">
+                              <span>{anx.label} — Separator Sheet</span>
+                              <span>{docEntry ? `pp. ${docEntry.pageLabel}` : ''}</span>
+                            </div>
+                            <div
+                              className="court-sheet bg-white text-[#111827] max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#20232B] shadow-sm flex flex-col justify-between"
+                              style={{
+                                fontFamily: `"${formattingProfile.fontFamily}", Georgia, serif`,
+                                fontSize: `${formattingProfile.bodyFontSizePt}pt`,
+                                paddingTop: `${formattingProfile.margins.top}in`,
+                                paddingBottom: `${formattingProfile.margins.bottom}in`,
+                                paddingLeft: `${formattingProfile.margins.left}in`,
+                                paddingRight: `${formattingProfile.margins.right}in`,
+                              }}
+                            >
+                              <div
+                                dangerouslySetInnerHTML={{
+                                  __html: buildAnnexureSeparatorHtml(anx),
+                                }}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {anx.attachmentBase64 && anx.attachmentMimeType?.startsWith('image/') && (
+                          <div className="a4-section-break">
+                            <div
+                              className="bg-white max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#20232B] shadow-sm p-8 flex flex-col items-center justify-center"
+                            >
+                              <img
+                                src={`data:${anx.attachmentMimeType};base64,${anx.attachmentBase64}`}
+                                alt={anx.label}
+                                className="max-w-full max-h-[260mm] object-contain"
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {anx.attachmentBase64 &&
+                          anx.attachmentMimeType === 'application/pdf' && (
+                            <div className="a4-section-break">
+                              <div className="bg-white text-[#111827] max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#20232B] shadow-sm p-12 flex flex-col items-center justify-center text-center space-y-3">
+                                <div className="text-sm font-semibold text-[#0A1628]">
+                                  {anx.label} — Attached PDF Document Merged
+                                </div>
+                                <div className="text-xs text-slate-600">
+                                  File: {anx.attachmentFileName} ({anx.attachmentPageCount || 1}{' '}
+                                  page{(anx.attachmentPageCount || 1) > 1 ? 's' : ''})
+                                  {docEntry ? ` · Compiled Pages ${docEntry.pageLabel}` : ''}
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewMode('pdf')}
+                                  className="px-3.5 py-1.5 text-xs font-medium bg-[#0A1628] text-white rounded print:hidden"
+                                >
+                                  Inspect &amp; Print Merged Pages in Compiled A4 PDF
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                      </React.Fragment>
+                    );
+                  })}
+              </div>
+            )}
           </div>
         </div>
-      )}
+      </ModalShell>
 
       {/* Modal: Backend Template Clone Content Mapper */}
       {showCloneMapper && cloneModalTemplate && clonePlan && (
@@ -5434,67 +5386,45 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
       )}
 
       {/* Modal: Download Exact Duplicated DOCX/ODT — Validation Warning & Download Anyhow */}
-      {downloadAnyhowPrompt && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl max-w-xl w-full shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between bg-amber-50/70 dark:bg-amber-950/30">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400" />
-                <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white">
-                  Download Exact Duplicated {downloadAnyhowPrompt.docLabel} — Validation Warnings
-                </h3>
-              </div>
-              <button
-                type="button"
+      <ModalShell
+        open={Boolean(downloadAnyhowPrompt)}
+        onClose={() => setDownloadAnyhowPrompt(null)}
+        title={
+          downloadAnyhowPrompt
+            ? `Download Exact Duplicated ${downloadAnyhowPrompt.docLabel} — Validation Warnings`
+            : 'Validation Warnings'
+        }
+        maxWidthClass="max-w-xl"
+        zIndexClass="z-[60]"
+        footer={
+          downloadAnyhowPrompt ? (
+            <div className="w-full flex flex-wrap items-center justify-between gap-2">
+              <ChamberButton
+                variant="secondary"
+                size="sm"
                 onClick={() => setDownloadAnyhowPrompt(null)}
-                className="p-1 text-slate-400 dark:text-[#71717A] hover:text-slate-700 dark:hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-3 text-xs text-slate-700 dark:text-[#A1A1AA]">
-              <p>
-                The 14-point pre-export check flagged{' '}
-                <strong className="text-red-700 dark:text-red-400">
-                  {downloadAnyhowPrompt.report.blockingErrors.length} issue(s)
-                </strong>
-                . You can review and fix them in the Slot Mapper, or download the exact duplicated{' '}
-                {downloadAnyhowPrompt.docLabel} anyhow:
-              </p>
-              <div className="max-h-48 overflow-y-auto bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 rounded-lg p-3 space-y-1.5 text-[11px] text-red-900 dark:text-red-200">
-                {downloadAnyhowPrompt.report.blockingErrors.map((err) => (
-                  <div key={err.id}>
-                    • <span className="font-semibold">#{err.number} {err.label}:</span> {err.detail}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="px-5 py-3.5 border-t border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#080808] flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setDownloadAnyhowPrompt(null)}
-                className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] rounded-lg text-slate-700 dark:text-white hover:bg-slate-100 dark:hover:bg-[#101010] transition-colors"
               >
                 Cancel
-              </button>
+              </ChamberButton>
               <div className="flex flex-wrap items-center gap-2">
                 {downloadAnyhowPrompt.readyTpl?.docxBinaryBase64 &&
                   downloadAnyhowPrompt.effectivePlan && (
-                    <button
-                      type="button"
+                    <ChamberButton
+                      variant="secondary"
+                      size="sm"
                       onClick={() => {
                         setCloneModalTemplate(downloadAnyhowPrompt.readyTpl!);
                         setClonePlan(downloadAnyhowPrompt.effectivePlan!);
                         setShowCloneMapper(true);
                         setDownloadAnyhowPrompt(null);
                       }}
-                      className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] rounded-lg text-[#0A1628] dark:text-white hover:bg-slate-100 dark:hover:bg-[#101010] transition-colors"
                     >
                       Review &amp; Fix Slots
-                    </button>
+                    </ChamberButton>
                   )}
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="gold"
+                  size="sm"
                   disabled={isExporting}
                   onClick={() =>
                     handleExportClonedArchive(
@@ -5503,18 +5433,37 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       true
                     )
                   }
-                  className="px-4 py-1.5 text-xs font-medium bg-[#B4882E] dark:bg-[#1677FF] hover:bg-[#9C7322] dark:hover:bg-[#2B85FF] disabled:opacity-50 text-white dark:text-white rounded-lg flex items-center gap-1.5 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   {isExporting
                     ? `Downloading ${downloadAnyhowPrompt.docLabel}...`
                     : `Download Anyhow (${downloadAnyhowPrompt.docLabel})`}
-                </button>
+                </ChamberButton>
               </div>
             </div>
+          ) : undefined
+        }
+      >
+        {downloadAnyhowPrompt && (
+          <div className="space-y-3 text-xs text-slate-700 dark:text-[#A1A1AA]">
+            <p>
+              The 14-point pre-export check flagged{' '}
+              <strong className="text-red-700 dark:text-red-400">
+                {downloadAnyhowPrompt.report.blockingErrors.length} issue(s)
+              </strong>
+              . You can review and fix them in the Slot Mapper, or download the exact duplicated{' '}
+              {downloadAnyhowPrompt.docLabel} anyhow:
+            </p>
+            <div className="max-h-48 overflow-y-auto bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 rounded-xl p-3 space-y-1.5 text-[11px] text-red-900 dark:text-red-200">
+              {downloadAnyhowPrompt.report.blockingErrors.map((err) => (
+                <div key={err.id}>
+                  • <span className="font-semibold">#{err.number} {err.label}:</span> {err.detail}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalShell>
 
       <ConfirmDialog
         open={Boolean(pendingMatterSwitchId)}

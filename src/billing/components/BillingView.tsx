@@ -9,12 +9,10 @@ import {
   FilePlus2,
   FileText,
   IndianRupee,
-  Plus,
   Receipt,
   Search,
   UserPlus,
   Users,
-  X,
 } from 'lucide-react';
 import type { CaseMatter, ChamberUser, SecuritySettings } from '../../types/legal';
 import type {
@@ -52,7 +50,17 @@ import {
 import { BillingDocumentPreviewModal } from './BillingDocumentPreviewModal';
 import {
   AccentStatCard,
+  ChamberBadge,
+  ChamberBadgeTone,
+  ChamberButton,
   ChamberHeroBanner,
+  ChamberInput,
+  ChamberSelect,
+  ChamberTable,
+  ChamberTextarea,
+  EmptyState,
+  ModalShell,
+  StatusNotice,
   SurfaceCard,
 } from '../../components/ui/ChamberPrimitives';
 
@@ -433,18 +441,14 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
 
   if (loading && !data) {
     return (
-      <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl p-8 text-center text-sm text-slate-500 dark:text-[#A1A1AA]">
+      <SurfaceCard padding="lg" className="text-center text-sm text-slate-500 dark:text-[#A1A1AA]">
         Loading Chamber Billing Module...
-      </div>
+      </SurfaceCard>
     );
   }
 
   if (!data) {
-    return (
-      <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl p-6 text-sm text-red-700 dark:text-red-300">
-        {error || 'Unable to load Billing module.'}
-      </div>
-    );
+    return <StatusNotice tone="error" message={error || 'Unable to load Billing module.'} />;
   }
 
   const selectedClient = selectedClientId ? clientMap.get(selectedClientId) : undefined;
@@ -485,51 +489,53 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
         subtitle="Issue Fee Bills, track client accounts, record receipts, and export A4 legal fee statements offline."
         contextChips={
           <>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-sans tabular-nums">
               {data.clients.length} client(s)
             </span>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-sans tabular-nums">
               {data.dashboard.pendingPayments.length} pending due
             </span>
           </>
         }
         actions={
           <>
-            <button
-              type="button"
+            <ChamberButton
+              variant="translucent"
+              size="sm"
               onClick={() => setShowChamberDetailsModal(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium whitespace-nowrap transition-colors"
             >
               <Building2 className="w-3.5 h-3.5" />
               <span>Chamber Details</span>
-            </button>
+            </ChamberButton>
 
-            <button
-              type="button"
+            <ChamberButton
+              variant="translucent"
+              size="sm"
               onClick={() => setShowClientModal('new')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium whitespace-nowrap transition-colors"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>Add Client</span>
-            </button>
+            </ChamberButton>
 
-            <button
-              type="button"
+            <ChamberButton
+              variant="primary"
+              size="sm"
               onClick={() => setShowPaymentModal({})}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#16A34A] hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap transition-colors shadow-xs"
+              className="!bg-[#16A34A] hover:!bg-emerald-500 dark:!bg-[#16A34A] dark:hover:!bg-emerald-500 !border-transparent dark:!shadow-none font-semibold"
             >
               <CreditCard className="w-3.5 h-3.5" />
               <span>Record Payment</span>
-            </button>
+            </ChamberButton>
 
-            <button
-              type="button"
+            <ChamberButton
+              variant="secondary"
+              size="md"
               onClick={() => setShowCreateBillModal({})}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#0A1628] hover:bg-blue-50 dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white text-xs font-semibold whitespace-nowrap transition-all shadow-xs"
+              className="font-semibold dark:!bg-[#1677FF] dark:hover:!bg-[#2B85FF] dark:!text-white dark:!border-transparent"
             >
               <FilePlus2 className="w-3.5 h-3.5" />
               <span>Create Bill</span>
-            </button>
+            </ChamberButton>
           </>
         }
       />
@@ -561,38 +567,27 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
             );
           })}
         </div>
-        <span className="text-xs font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
+        <span className="text-xs font-sans text-slate-500 dark:text-[#A1A1AA]">
           Active Tab: {activeTab === 'dashboard' ? 'Overview' : activeTab === 'documents' ? 'Bills & Receipts' : 'Client Ledger'}
         </span>
       </SurfaceCard>
 
       {(error || notice) && (
-        <div
-          className={`px-4 py-3 rounded-2xl border text-xs flex items-center justify-between gap-3 ${
-            error
-              ? 'bg-red-50 dark:bg-red-950/35 border-red-200 dark:border-red-900 text-red-800 dark:text-red-200'
-              : 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-200'
-          }`}
-        >
-          <span>{error || notice}</span>
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setNotice(null);
-            }}
-            className="p-1 opacity-70 hover:opacity-100"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <StatusNotice
+          tone={error ? 'error' : 'success'}
+          message={error || notice || ''}
+          onDismiss={() => {
+            setError(null);
+            setNotice(null);
+          }}
+        />
       )}
 
       {/* ==================== 1. SIMPLIFIED DASHBOARD TAB ==================== */}
       {activeTab === 'dashboard' && (
         <div className="space-y-5">
           {/* 4 Home-Style Wave Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
             <SummaryCard label="Total Billed" value={formatINR(data.dashboard.totalBilled)} tone="navy" />
             <SummaryCard label="Total Received" value={formatINR(data.dashboard.totalReceived)} tone="green" />
             <SummaryCard label="Outstanding Balance" value={formatINR(data.dashboard.outstanding)} tone="gold" />
@@ -607,21 +602,24 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
           </div>
 
           {/* Pending Payments */}
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl overflow-hidden">
+          <SurfaceCard padding="none" className="overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold text-[#0A1628] dark:text-white">
-                <CreditCard className="w-4 h-4 text-[#C59B43]" />
+                <CreditCard className="w-4 h-4 text-[#C59B43] dark:text-[#60A5FA]" />
                 <span>Pending Payments</span>
               </div>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs font-sans tabular-nums text-slate-500 dark:text-[#A1A1AA]">
                 {data.dashboard.pendingPayments.length} item(s)
               </span>
             </div>
             <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
               {data.dashboard.pendingPayments.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500">
-                  No pending payments right now.
-                </div>
+                <EmptyState
+                  icon={CheckCircle2}
+                  compact
+                  title="All bills settled"
+                  description="No pending payments right now."
+                />
               ) : (
                 data.dashboard.pendingPayments.map((item) => {
                   const billObj = item.billId ? billMap.get(item.billId) : undefined;
@@ -632,14 +630,14 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                       className="p-4 flex flex-wrap items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold text-[#0A1628] dark:text-white flex items-center gap-2">
+                        <div className="text-sm font-semibold text-[#0A1628] dark:text-white flex flex-wrap items-center gap-2">
                           <span>{item.clientName}</span>
-                          <span className="text-xs font-mono-tabular text-slate-500">
+                          <span className="text-xs font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
                             · {item.documentNumber}
                           </span>
                           <StatusBadge status={item.status} />
                         </div>
-                        <div className="text-xs text-slate-500 mt-0.5">
+                        <div className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5 tabular-nums">
                           Date: {formatIsoDateDisplay(item.date)} · Total: {formatINR(item.totalAmount)} · Paid:{' '}
                           {formatINR(item.amountPaid)}
                         </div>
@@ -647,7 +645,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
 
                       <div className="flex items-center gap-2">
                         <div className="text-right mr-2">
-                          <div className="text-[10px] uppercase tracking-wider text-slate-400">
+                          <div className="text-[10px] uppercase tracking-wider text-slate-400 dark:text-[#71717A]">
                             Outstanding
                           </div>
                           <div className="text-sm font-bold font-mono-tabular text-amber-700 dark:text-[#60A5FA]">
@@ -656,17 +654,18 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                         </div>
 
                         {billObj && (
-                          <button
-                            type="button"
+                          <ChamberButton
+                            variant="secondary"
+                            size="sm"
                             onClick={() => openBillPdf(billObj)}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-white hover:bg-slate-200 dark:hover:bg-[#101010]"
                           >
                             PDF
-                          </button>
+                          </ChamberButton>
                         )}
                         {!billObj && quoObj && (
-                          <button
-                            type="button"
+                          <ChamberButton
+                            variant="secondary"
+                            size="sm"
                             onClick={() => {
                               const client = clientMap.get(quoObj.clientId);
                               if (!client) return;
@@ -678,13 +677,13 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                                 settings: data.settings,
                               });
                             }}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-white"
                           >
                             PDF
-                          </button>
+                          </ChamberButton>
                         )}
-                        <button
-                          type="button"
+                        <ChamberButton
+                          variant="primary"
+                          size="sm"
                           onClick={() =>
                             setShowPaymentModal({
                               clientId: item.clientId,
@@ -692,43 +691,47 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                               quotationId: item.quotationId,
                             })
                           }
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
+                          className="!bg-emerald-600 hover:!bg-emerald-700 dark:!bg-emerald-600 dark:hover:!bg-emerald-500 !border-transparent dark:!shadow-none font-semibold"
                         >
                           Record Payment
-                        </button>
+                        </ChamberButton>
                       </div>
                     </div>
                   );
                 })
               )}
             </div>
-          </div>
+          </SurfaceCard>
 
           {/* Recent Bills & Recent Payments */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Recent Bills */}
-            <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl overflow-hidden">
+            <SurfaceCard padding="none" className="overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#0A1628] dark:text-white">
                   <FileText className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA]" />
                   <span>Recent Bills</span>
                 </div>
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
                     setDocTypeFilter('BILL');
                     setActiveTab('documents');
                   }}
-                  className="text-xs font-medium text-[#0A1628] dark:text-[#60A5FA] hover:underline"
+                  className="text-[#0A1628] dark:text-[#60A5FA]"
                 >
                   View All
-                </button>
+                </ChamberButton>
               </div>
               <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
                 {recentBills.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-500">
-                    No bills created yet. Click &ldquo;Create Bill&rdquo; to issue your first bill.
-                  </div>
+                  <EmptyState
+                    icon={FileText}
+                    compact
+                    title="No bills created yet"
+                    description='Click "Create Bill" to issue your first bill.'
+                  />
                 ) : (
                   recentBills.map((bill) => {
                     const client = clientMap.get(bill.clientId);
@@ -740,7 +743,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                             <span className="font-mono-tabular">{bill.documentNumber}</span>
                             <StatusBadge status={bill.status} />
                           </div>
-                          <div className="text-xs text-slate-500 truncate mt-0.5">
+                          <div className="text-xs text-slate-500 dark:text-[#A1A1AA] truncate mt-0.5">
                             {client?.name || 'Client'} · {formatIsoDateDisplay(bill.billDate)}
                           </div>
                         </div>
@@ -755,44 +758,48 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                               </div>
                             )}
                           </div>
-                          <button
-                            type="button"
+                          <ChamberButton
+                            variant="secondary"
+                            size="sm"
                             onClick={() => openBillPdf(bill)}
-                            className="px-2.5 py-1 rounded-md text-xs bg-[#0A1628] dark:bg-[#101010] text-white hover:opacity-90"
                           >
                             PDF
-                          </button>
+                          </ChamberButton>
                         </div>
                       </div>
                     );
                   })
                 )}
               </div>
-            </div>
+            </SurfaceCard>
 
             {/* Recent Payments */}
-            <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl overflow-hidden">
+            <SurfaceCard padding="none" className="overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-semibold text-[#0A1628] dark:text-white">
-                  <Receipt className="w-4 h-4 text-emerald-600" />
+                  <Receipt className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Recent Payments</span>
                 </div>
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
                     setDocTypeFilter('RECEIPT');
                     setActiveTab('documents');
                   }}
-                  className="text-xs font-medium text-[#0A1628] dark:text-[#60A5FA] hover:underline"
+                  className="text-[#0A1628] dark:text-[#60A5FA]"
                 >
                   View All
-                </button>
+                </ChamberButton>
               </div>
               <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
                 {recentPayments.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-500">
-                    No payments recorded yet.
-                  </div>
+                  <EmptyState
+                    icon={Receipt}
+                    compact
+                    title="No payments recorded yet"
+                    description="Receipts will appear here once payments are recorded."
+                  />
                 ) : (
                   recentPayments.map((rec) => {
                     const client = clientMap.get(rec.clientId);
@@ -805,7 +812,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                               · {formatPaymentMethodLabel(rec.paymentMethod)}
                             </span>
                           </div>
-                          <div className="text-xs text-slate-500 truncate mt-0.5">
+                          <div className="text-xs text-slate-500 dark:text-[#A1A1AA] truncate mt-0.5">
                             {client?.name || 'Client'} · Against {rec.referencedDocNumber} ·{' '}
                             {formatIsoDateDisplay(rec.paymentDate)}
                           </div>
@@ -815,26 +822,26 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                             <div className="text-xs font-bold font-mono-tabular text-emerald-700 dark:text-emerald-400">
                               +{formatINR(rec.amountReceived)}
                             </div>
-                            <div className="text-[10px] text-slate-500">
+                            <div className="text-[10px] text-slate-500 dark:text-[#A1A1AA]">
                               {rec.remainingBalanceAfterReceipt === 0
                                 ? 'Settled'
                                 : `Bal: ${formatINR(rec.remainingBalanceAfterReceipt)}`}
                             </div>
                           </div>
-                          <button
-                            type="button"
+                          <ChamberButton
+                            variant="secondary"
+                            size="sm"
                             onClick={() => openReceiptPdf(rec)}
-                            className="px-2.5 py-1 rounded-md text-xs bg-[#0A1628] dark:bg-[#101010] text-white hover:opacity-90"
                           >
                             Receipt
-                          </button>
+                          </ChamberButton>
                         </div>
                       </div>
                     );
                   })
                 )}
               </div>
-            </div>
+            </SurfaceCard>
           </div>
         </div>
       )}
@@ -842,17 +849,19 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
       {/* ==================== 2. BILLS & RECEIPTS TAB ==================== */}
       {activeTab === 'documents' && (
         <div className="space-y-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search client name, phone, case no., bill or receipt #..."
-                className="w-full pl-9 pr-3.5 py-2 text-xs rounded-full border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] text-slate-900 dark:text-white focus:outline-none focus:border-[#1677FF]"
-              />
-            </div>
+          <SurfaceCard
+            padding="sm"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <ChamberInput
+              inputSize="sm"
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search client name, phone, case no., bill or receipt #..."
+              leftIcon={<Search className="w-3.5 h-3.5" />}
+              containerClassName="flex-1 max-w-md"
+            />
 
             <div className="flex flex-wrap items-center gap-1.5">
               {(
@@ -872,19 +881,19 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                   className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap ${
                     docTypeFilter === f.id
                       ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
-                      : 'bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-[#A1A1AA]'
+                      : 'bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-[#A1A1AA] hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {f.label}
                 </button>
               ))}
             </div>
-          </div>
+          </SurfaceCard>
 
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl overflow-x-auto">
+          <ChamberTable>
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="bg-slate-50 dark:bg-[#101010] border-b border-slate-200 dark:border-[#20232B] text-slate-500 uppercase tracking-wider">
+                <tr className="bg-slate-50 dark:bg-[#101010] border-b border-slate-200 dark:border-[#20232B] text-slate-500 dark:text-[#A1A1AA] uppercase tracking-wider">
                   <th className="px-4 py-3">Document #</th>
                   <th className="px-4 py-3">Document Type</th>
                   <th className="px-4 py-3">Date</th>
@@ -897,8 +906,13 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
               <tbody className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
                 {unifiedDocs.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
-                      No billing documents match your search.
+                    <td colSpan={7} className="px-4 py-4">
+                      <EmptyState
+                        icon={FileText}
+                        compact
+                        title="No matching documents"
+                        description="No billing documents match your search."
+                      />
                     </td>
                   </tr>
                 ) : (
@@ -924,10 +938,12 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                               ? 'Payment Receipt'
                               : row.docType.replace('_', ' ')}
                         </td>
-                        <td className="px-4 py-3 font-mono-tabular">{formatIsoDateDisplay(row.date)}</td>
+                        <td className="px-4 py-3 font-mono-tabular text-slate-700 dark:text-[#A1A1AA]">
+                          {formatIsoDateDisplay(row.date)}
+                        </td>
                         <td className="px-4 py-3">
                           <div className="font-medium text-[#0A1628] dark:text-white">{row.clientName}</div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
                             {row.clientPhone}
                             {row.caseNumber
                               ? ` · ${row.caseNumber}${row.courtName ? ` (${row.courtName})` : ''}`
@@ -936,7 +952,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                                 : ''}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-right font-mono-tabular font-semibold">
+                        <td className="px-4 py-3 text-right font-mono-tabular font-semibold text-slate-900 dark:text-white">
                           {formatINR(row.amount)}
                           {row.docType === 'BILL' && billBalance > 0 && (
                             <div className="text-[10px] text-amber-600 dark:text-[#60A5FA] font-normal">
@@ -949,16 +965,17 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="inline-flex flex-wrap justify-end gap-1.5">
-                            <button
-                              type="button"
+                            <ChamberButton
+                              variant="primary"
+                              size="sm"
                               onClick={() => openDocPreview(row)}
-                              className="px-2.5 py-1 rounded bg-[#0A1628] dark:bg-[#101010] text-white hover:opacity-90"
                             >
                               PDF / Print
-                            </button>
+                            </ChamberButton>
                             {canPayBill && bill && (
-                              <button
-                                type="button"
+                              <ChamberButton
+                                variant="primary"
+                                size="sm"
                                 onClick={() =>
                                   setShowPaymentModal({
                                     clientId: bill.clientId,
@@ -966,22 +983,22 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                                     quotationId: bill.quotationId || undefined,
                                   })
                                 }
-                                className="px-2.5 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="!bg-emerald-600 hover:!bg-emerald-700 dark:!bg-emerald-600 dark:hover:!bg-emerald-500 !border-transparent dark:!shadow-none"
                               >
                                 Record Payment
-                              </button>
+                              </ChamberButton>
                             )}
-                            <button
-                              type="button"
+                            <ChamberButton
+                              variant="secondary"
+                              size="sm"
                               onClick={() => {
                                 setSelectedClientId(row.clientId);
                                 setShowLegacyForClient(false);
                                 setActiveTab('clients');
                               }}
-                              className="px-2.5 py-1 rounded bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-[#A1A1AA] border border-slate-200 dark:border-[#20232B]"
                             >
                               Client Account
-                            </button>
+                            </ChamberButton>
                           </div>
                         </td>
                       </tr>
@@ -990,7 +1007,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                 )}
               </tbody>
             </table>
-          </div>
+          </ChamberTable>
         </div>
       )}
 
@@ -998,30 +1015,29 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
       {activeTab === 'clients' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* Left: Clients Directory */}
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl overflow-hidden flex flex-col">
+          <SurfaceCard padding="none" className="overflow-hidden flex flex-col">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-[#0A1628] dark:text-white">
+                <span className="text-sm font-semibold text-[#0A1628] dark:text-white font-sans tabular-nums">
                   Clients ({data.clients.length})
                 </span>
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setShowClientModal('new')}
-                  className="text-xs font-medium text-[#0A1628] dark:text-[#60A5FA] hover:underline"
+                  className="text-[#0A1628] dark:text-[#60A5FA]"
                 >
                   + Add Client
-                </button>
+                </ChamberButton>
               </div>
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
-                <input
-                  type="text"
-                  value={clientSearchQuery}
-                  onChange={(e) => setClientSearchQuery(e.target.value)}
-                  placeholder="Filter clients..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
-                />
-              </div>
+              <ChamberInput
+                inputSize="sm"
+                type="text"
+                value={clientSearchQuery}
+                onChange={(e) => setClientSearchQuery(e.target.value)}
+                placeholder="Filter clients..."
+                leftIcon={<Search className="w-3.5 h-3.5" />}
+              />
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70 max-h-[560px] overflow-y-auto">
@@ -1046,7 +1062,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                         <div className="text-sm font-semibold text-[#0A1628] dark:text-white truncate">
                           {c.name}
                         </div>
-                        <div className="text-xs text-slate-500">Ph: +91 {c.phone}</div>
+                        <div className="text-xs text-slate-500 dark:text-[#A1A1AA]">Ph: +91 {c.phone}</div>
                       </div>
                       <div className="text-right shrink-0">
                         <div className="text-xs font-bold font-mono-tabular text-[#0A1628] dark:text-[#60A5FA]">
@@ -1058,7 +1074,7 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                             e.stopPropagation();
                             setShowClientModal(c);
                           }}
-                          className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline"
+                          className="text-[11px] text-[#0A1628] dark:text-[#60A5FA] hover:underline"
                         >
                           Edit
                         </button>
@@ -1068,26 +1084,31 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                 );
               })}
               {filteredClients.length === 0 && (
-                <div className="p-6 text-center text-xs text-slate-500">
-                  {data.clients.length === 0
-                    ? 'No clients added yet. Click "Add Client" or create a bill directly.'
-                    : 'No matching clients found.'}
-                </div>
+                <EmptyState
+                  icon={Users}
+                  compact
+                  title={data.clients.length === 0 ? 'No clients added yet' : 'No matching clients'}
+                  description={
+                    data.clients.length === 0
+                      ? 'Click "Add Client" or create a bill directly.'
+                      : 'No matching clients found.'
+                  }
+                />
               )}
             </div>
-          </div>
+          </SurfaceCard>
 
           {/* Right: Selected Client Account Summary, Bills & Payment History */}
           <div className="lg:col-span-2 space-y-4">
             {selectedClient ? (
               <>
                 {/* Client Header & Actions */}
-                <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl p-4 flex flex-wrap items-start justify-between gap-3">
+                <SurfaceCard padding="sm" className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="text-base font-bold text-[#0A1628] dark:text-white">
                       {selectedClient.name}
                     </h3>
-                    <div className="text-xs text-slate-500 mt-0.5 space-y-0.5">
+                    <div className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5 space-y-0.5">
                       <div>
                         Phone: +91 {selectedClient.phone}
                         {selectedClient.email ? ` · Email: ${selectedClient.email}` : ''}
@@ -1096,32 +1117,33 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
+                    <ChamberButton
+                      variant="secondary"
+                      size="sm"
                       onClick={() => setShowClientModal(selectedClient)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-white border border-slate-200 dark:border-[#20232B]"
                     >
                       Edit Client
-                    </button>
-                    <button
-                      type="button"
+                    </ChamberButton>
+                    <ChamberButton
+                      variant="primary"
+                      size="sm"
                       onClick={() => setShowPaymentModal({ clientId: selectedClient.id })}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white"
+                      className="!bg-emerald-600 hover:!bg-emerald-700 dark:!bg-emerald-600 dark:hover:!bg-emerald-500 !border-transparent dark:!shadow-none font-semibold"
                     >
                       Record Payment
-                    </button>
-                    <button
-                      type="button"
+                    </ChamberButton>
+                    <ChamberButton
+                      variant="primary"
+                      size="sm"
                       onClick={() => setShowCreateBillModal({ defaultClientId: selectedClient.id })}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white"
                     >
                       + Create Bill
-                    </button>
+                    </ChamberButton>
                   </div>
-                </div>
+                </SurfaceCard>
 
                 {/* Client Account Totals */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-stretch">
                   <SummaryCard
                     label="Total Amount Billed"
                     value={formatINR(selectedClientStats.totalBilled)}
@@ -1140,16 +1162,16 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                 </div>
 
                 {/* Associated Bills */}
-                <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl overflow-hidden">
+                <SurfaceCard padding="none" className="overflow-hidden">
                   <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
-                    <span className="text-sm font-semibold text-[#0A1628] dark:text-white">
+                    <span className="text-sm font-semibold text-[#0A1628] dark:text-white font-sans tabular-nums">
                       Associated Bills ({selectedClientBills.length})
                     </span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
                       <thead>
-                        <tr className="bg-slate-50 dark:bg-[#101010] border-b border-slate-200 dark:border-[#20232B] text-slate-500">
+                        <tr className="bg-slate-50 dark:bg-[#101010] border-b border-slate-200 dark:border-[#20232B] text-slate-500 dark:text-[#A1A1AA]">
                           <th className="px-4 py-2.5">Bill #</th>
                           <th className="px-4 py-2.5">Date</th>
                           <th className="px-4 py-2.5">Linked Case</th>
@@ -1163,8 +1185,13 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                       <tbody className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
                         {selectedClientBills.length === 0 ? (
                           <tr>
-                            <td colSpan={8} className="px-4 py-6 text-center text-slate-500">
-                              No bills raised for this client yet.
+                            <td colSpan={8} className="px-4 py-4">
+                              <EmptyState
+                                icon={FileText}
+                                compact
+                                title="No bills yet"
+                                description="No bills raised for this client yet."
+                              />
                             </td>
                           </tr>
                         ) : (
@@ -1181,47 +1208,50 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                                 <td className="px-4 py-2.5 font-mono-tabular font-semibold text-[#0A1628] dark:text-[#60A5FA]">
                                   {bill.documentNumber}
                                 </td>
-                                <td className="px-4 py-2.5 font-mono-tabular">
+                                <td className="px-4 py-2.5 font-mono-tabular text-slate-700 dark:text-[#A1A1AA]">
                                   {formatIsoDateDisplay(bill.billDate)}
                                 </td>
                                 <td className="px-4 py-2.5 text-slate-600 dark:text-[#A1A1AA]">
                                   {bc?.caseNumber || bc?.caseTitle || '—'}
                                 </td>
-                                <td className="px-4 py-2.5 text-right font-mono-tabular">
+                                <td className="px-4 py-2.5 text-right font-mono-tabular text-slate-900 dark:text-white">
                                   {formatINR(bill.totalDueThisBill)}
                                 </td>
                                 <td className="px-4 py-2.5 text-right font-mono-tabular text-emerald-700 dark:text-emerald-400">
                                   {formatINR(bill.amountPaidAgainstBill)}
                                 </td>
-                                <td className="px-4 py-2.5 text-right font-mono-tabular font-semibold">
+                                <td className="px-4 py-2.5 text-right font-mono-tabular font-semibold text-slate-900 dark:text-white">
                                   {formatINR(bal)}
                                 </td>
                                 <td className="px-4 py-2.5">
                                   <StatusBadge status={bill.status} />
                                 </td>
-                                <td className="px-4 py-2.5 text-right space-x-1.5 whitespace-nowrap">
-                                  <button
-                                    type="button"
-                                    onClick={() => openBillPdf(bill)}
-                                    className="px-2 py-1 rounded bg-[#0A1628] dark:bg-[#101010] text-white"
-                                  >
-                                    PDF
-                                  </button>
-                                  {canPay && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setShowPaymentModal({
-                                          clientId: selectedClient.id,
-                                          billId: bill.id,
-                                          quotationId: bill.quotationId || undefined,
-                                        })
-                                      }
-                                      className="px-2 py-1 rounded bg-emerald-600 text-white hover:bg-emerald-700"
+                                <td className="px-4 py-2.5 text-right">
+                                  <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                                    <ChamberButton
+                                      variant="secondary"
+                                      size="sm"
+                                      onClick={() => openBillPdf(bill)}
                                     >
-                                      Pay
-                                    </button>
-                                  )}
+                                      PDF
+                                    </ChamberButton>
+                                    {canPay && (
+                                      <ChamberButton
+                                        variant="primary"
+                                        size="sm"
+                                        onClick={() =>
+                                          setShowPaymentModal({
+                                            clientId: selectedClient.id,
+                                            billId: bill.id,
+                                            quotationId: bill.quotationId || undefined,
+                                          })
+                                        }
+                                        className="!bg-emerald-600 hover:!bg-emerald-700 dark:!bg-emerald-600 dark:hover:!bg-emerald-500 !border-transparent dark:!shadow-none"
+                                      >
+                                        Pay
+                                      </ChamberButton>
+                                    )}
+                                  </div>
                                 </td>
                               </tr>
                             );
@@ -1230,19 +1260,19 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                       </tbody>
                     </table>
                   </div>
-                </div>
+                </SurfaceCard>
 
                 {/* Payment History & Receipts */}
-                <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl overflow-hidden">
+                <SurfaceCard padding="none" className="overflow-hidden">
                   <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
-                    <span className="text-sm font-semibold text-[#0A1628] dark:text-white">
+                    <span className="text-sm font-semibold text-[#0A1628] dark:text-white font-sans tabular-nums">
                       Payment History &amp; Receipts ({selectedClientReceipts.length})
                     </span>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
                       <thead>
-                        <tr className="bg-slate-50 dark:bg-[#101010] border-b border-slate-200 dark:border-[#20232B] text-slate-500">
+                        <tr className="bg-slate-50 dark:bg-[#101010] border-b border-slate-200 dark:border-[#20232B] text-slate-500 dark:text-[#A1A1AA]">
                           <th className="px-4 py-2.5">Receipt #</th>
                           <th className="px-4 py-2.5">Date</th>
                           <th className="px-4 py-2.5">Against</th>
@@ -1255,8 +1285,13 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                       <tbody className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
                         {selectedClientReceipts.length === 0 ? (
                           <tr>
-                            <td colSpan={7} className="px-4 py-6 text-center text-slate-500">
-                              No payments recorded for this client yet.
+                            <td colSpan={7} className="px-4 py-4">
+                              <EmptyState
+                                icon={Receipt}
+                                compact
+                                title="No payments yet"
+                                description="No payments recorded for this client yet."
+                              />
                             </td>
                           </tr>
                         ) : (
@@ -1265,20 +1300,20 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                               <td className="px-4 py-2.5 font-mono-tabular font-semibold text-[#0A1628] dark:text-[#60A5FA]">
                                 {rec.documentNumber}
                               </td>
-                              <td className="px-4 py-2.5 font-mono-tabular">
+                              <td className="px-4 py-2.5 font-mono-tabular text-slate-700 dark:text-[#A1A1AA]">
                                 {formatIsoDateDisplay(rec.paymentDate)}
                               </td>
                               <td className="px-4 py-2.5 font-mono-tabular text-slate-600 dark:text-[#A1A1AA]">
                                 {rec.referencedDocNumber}
                               </td>
-                              <td className="px-4 py-2.5">
+                              <td className="px-4 py-2.5 text-slate-700 dark:text-white">
                                 {formatPaymentMethodLabel(rec.paymentMethod)}
                                 {rec.referenceNumber ? ` (${rec.referenceNumber})` : ''}
                               </td>
                               <td className="px-4 py-2.5 text-right font-mono-tabular font-semibold text-emerald-700 dark:text-emerald-400">
                                 {formatINR(rec.amountReceived)}
                               </td>
-                              <td className="px-4 py-2.5 text-right font-mono-tabular">
+                              <td className="px-4 py-2.5 text-right font-mono-tabular text-slate-900 dark:text-white">
                                 {rec.cancelled
                                   ? 'Cancelled'
                                   : rec.remainingBalanceAfterReceipt === 0
@@ -1286,13 +1321,13 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                                     : formatINR(rec.remainingBalanceAfterReceipt)}
                               </td>
                               <td className="px-4 py-2.5 text-right">
-                                <button
-                                  type="button"
+                                <ChamberButton
+                                  variant="secondary"
+                                  size="sm"
                                   onClick={() => openReceiptPdf(rec)}
-                                  className="px-2.5 py-1 rounded bg-[#0A1628] dark:bg-[#101010] text-white"
                                 >
                                   PDF
-                                </button>
+                                </ChamberButton>
                               </td>
                             </tr>
                           ))
@@ -1300,11 +1335,11 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                       </tbody>
                     </table>
                   </div>
-                </div>
+                </SurfaceCard>
 
                 {/* Historical Legacy Records Accordion (rendered ONLY when legacy records exist) */}
                 {selectedClientHasLegacy && (
-                  <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl overflow-hidden">
+                  <SurfaceCard padding="none" className="overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setShowLegacyForClient((v) => !v)}
@@ -1326,16 +1361,19 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                         {selectedClientLegacyQuotes.map((q) => (
                           <div
                             key={q.id}
-                            className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-[#101010]"
+                            className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#101010]"
                           >
-                            <div>
-                              <span className="font-mono-tabular font-semibold">{q.documentNumber}</span> ·{' '}
-                              {formatIsoDateDisplay(q.issueDate)} · Total {formatINR(q.feeBreakdown.total)} · Bal{' '}
+                            <div className="text-slate-700 dark:text-[#A1A1AA]">
+                              <span className="font-mono-tabular font-semibold text-[#0A1628] dark:text-white">
+                                {q.documentNumber}
+                              </span>{' '}
+                              · {formatIsoDateDisplay(q.issueDate)} · Total {formatINR(q.feeBreakdown.total)} · Bal{' '}
                               {formatINR(q.balance)} · {q.status}
                             </div>
                             <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
+                              <ChamberButton
+                                variant="secondary"
+                                size="sm"
                                 onClick={() =>
                                   setPreviewPayload({
                                     docType: 'QUOTATION',
@@ -1345,23 +1383,23 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                                     settings: data.settings,
                                   })
                                 }
-                                className="px-2 py-1 rounded bg-[#0A1628] text-white"
                               >
                                 View PDF
-                              </button>
+                              </ChamberButton>
                               {q.balance > 0 && q.status !== 'Cancelled' && (
-                                <button
-                                  type="button"
+                                <ChamberButton
+                                  variant="primary"
+                                  size="sm"
                                   onClick={() =>
                                     setShowPaymentModal({
                                       clientId: selectedClient.id,
                                       quotationId: q.id,
                                     })
                                   }
-                                  className="px-2 py-1 rounded bg-emerald-600 text-white"
+                                  className="!bg-emerald-600 hover:!bg-emerald-700 dark:!bg-emerald-600 dark:hover:!bg-emerald-500 !border-transparent dark:!shadow-none"
                                 >
                                   Record Payment
-                                </button>
+                                </ChamberButton>
                               )}
                             </div>
                           </div>
@@ -1369,14 +1407,17 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                         {selectedClientLegacyRefunds.map((rv) => (
                           <div
                             key={rv.id}
-                            className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-[#101010]"
+                            className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#101010]"
                           >
-                            <div>
-                              <span className="font-mono-tabular font-semibold">{rv.voucherNumber}</span> · Refund{' '}
-                              {formatINR(rv.totalRefundAmount)} · {formatIsoDateDisplay(rv.refundDate)}
+                            <div className="text-slate-700 dark:text-[#A1A1AA]">
+                              <span className="font-mono-tabular font-semibold text-[#0A1628] dark:text-white">
+                                {rv.voucherNumber}
+                              </span>{' '}
+                              · Refund {formatINR(rv.totalRefundAmount)} · {formatIsoDateDisplay(rv.refundDate)}
                             </div>
-                            <button
-                              type="button"
+                            <ChamberButton
+                              variant="secondary"
+                              size="sm"
                               onClick={() => {
                                 const q = quotationMap.get(rv.quotationId);
                                 if (!q) return;
@@ -1389,23 +1430,25 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                                   settings: data.settings,
                                 });
                               }}
-                              className="px-2 py-1 rounded bg-[#0A1628] text-white"
                             >
                               View PDF
-                            </button>
+                            </ChamberButton>
                           </div>
                         ))}
                         {selectedClientLegacyCreditNotes.map((cn) => (
                           <div
                             key={cn.id}
-                            className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-[#101010]"
+                            className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-[#101010]"
                           >
-                            <div>
-                              <span className="font-mono-tabular font-semibold">{cn.creditNoteNumber}</span> · Adj{' '}
-                              {formatINR(cn.amountAdjusted)} ({cn.targetDocNumber})
+                            <div className="text-slate-700 dark:text-[#A1A1AA]">
+                              <span className="font-mono-tabular font-semibold text-[#0A1628] dark:text-white">
+                                {cn.creditNoteNumber}
+                              </span>{' '}
+                              · Adj {formatINR(cn.amountAdjusted)} ({cn.targetDocNumber})
                             </div>
-                            <button
-                              type="button"
+                            <ChamberButton
+                              variant="secondary"
+                              size="sm"
                               onClick={() =>
                                 setPreviewPayload({
                                   docType: 'CREDIT_NOTE',
@@ -1416,21 +1459,24 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
                                   settings: data.settings,
                                 })
                               }
-                              className="px-2 py-1 rounded bg-[#0A1628] text-white"
                             >
                               View PDF
-                            </button>
+                            </ChamberButton>
                           </div>
                         ))}
                       </div>
                     )}
-                  </div>
+                  </SurfaceCard>
                 )}
               </>
             ) : (
-              <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl p-8 text-center text-xs text-slate-500">
-                Select a client on the left or click &ldquo;Add Client&rdquo; to view account history and balances.
-              </div>
+              <SurfaceCard padding="none">
+                <EmptyState
+                  icon={Users}
+                  title="No Client Selected"
+                  description='Select a client on the left or click "Add Client" to view account history and balances.'
+                />
+              </SurfaceCard>
             )}
           </div>
         </div>
@@ -1540,18 +1586,18 @@ const SummaryCard: React.FC<{
 
 const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const s = status.toLowerCase();
-  const cls =
-    s.includes('paid in full') || s === 'paid' || s === 'fully paid' || s === 'nil balance'
-      ? 'text-emerald-700 dark:text-emerald-400'
+  const tone: ChamberBadgeTone =
+    s.includes('paid in full') || s === 'paid' || s === 'fully paid' || s === 'nil balance' || s === 'settled'
+      ? 'success'
       : s.includes('partially') || s === 'balance due'
-        ? 'text-amber-700 dark:text-amber-400'
+        ? 'amber'
         : s === 'overdue' || s === 'cancelled' || s === 'refunded'
-          ? 'text-red-700 dark:text-red-400'
-          : 'text-slate-600 dark:text-[#A1A1AA]';
+          ? 'danger'
+          : 'neutral';
   return (
-    <span className={`inline-block text-[11px] font-semibold ${cls}`}>
-      · {status}
-    </span>
+    <ChamberBadge tone={tone} size="sm">
+      {status}
+    </ChamberBadge>
   );
 };
 
@@ -1602,75 +1648,81 @@ const ClientFormModal: React.FC<{
   };
 
   return (
-    <ModalShell title={existing ? 'Edit Client' : 'Add New Client'} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {err && <div className="p-2.5 rounded-lg bg-red-50 text-red-700 text-xs">{err}</div>}
+    <ModalShell
+      open
+      title={existing ? 'Edit Client' : 'Add New Client'}
+      onClose={onClose}
+      footer={
+        <>
+          <ChamberButton variant="secondary" size="sm" onClick={onClose}>
+            Cancel
+          </ChamberButton>
+          <ChamberButton
+            type="submit"
+            form="billing-client-form"
+            variant="primary"
+            size="sm"
+            disabled={saving}
+          >
+            {saving ? 'Saving...' : 'Save Client'}
+          </ChamberButton>
+        </>
+      }
+    >
+      <form id="billing-client-form" onSubmit={handleSubmit} className="space-y-4">
+        {err && <StatusNotice tone="error" message={err} />}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Client Name *</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">Client Name *</span>
+            <ChamberInput
+              inputSize="sm"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
-          <label className="text-xs space-y-1">
-            <span className="font-medium">10-Digit Phone Number *</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">10-Digit Phone Number *</span>
+            <ChamberInput
+              inputSize="sm"
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="9826012345"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
         </div>
 
-        <label className="block text-xs space-y-1">
-          <span className="font-medium">Address (optional)</span>
-          <textarea
+        <label className="block text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+          <span className="font-medium block">Address (optional)</span>
+          <ChamberTextarea
             rows={2}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
           />
         </label>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Email (optional)</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">Email (optional)</span>
+            <ChamberInput
+              inputSize="sm"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
-          <label className="text-xs space-y-1">
-            <span className="font-medium">
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">
               Aadhaar (optional{existing?.aadhaarMasked ? ` · Current: ${existing.aadhaarMasked}` : ''})
             </span>
-            <input
+            <ChamberInput
+              inputSize="sm"
               value={aadhaar}
               onChange={(e) => setAadhaar(e.target.value)}
               placeholder="12 digits (encrypted & masked)"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
-        </div>
-
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs bg-slate-100 dark:bg-[#101010]">
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : 'Save Client'}
-          </button>
         </div>
       </form>
     </ModalShell>
@@ -1826,9 +1878,30 @@ const CreateBillModal: React.FC<{
   };
 
   return (
-    <ModalShell title="Create Bill / Fee Statement" onClose={onClose} maxWidth="max-w-2xl">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {err && <div className="p-2.5 rounded-lg bg-red-50 text-red-700 text-xs">{err}</div>}
+    <ModalShell
+      open
+      title="Create Bill / Fee Statement"
+      onClose={onClose}
+      maxWidthClass="max-w-2xl"
+      footer={
+        <>
+          <ChamberButton variant="secondary" size="sm" onClick={onClose}>
+            Cancel
+          </ChamberButton>
+          <ChamberButton
+            type="submit"
+            form="billing-create-bill-form"
+            variant="primary"
+            size="sm"
+            disabled={saving}
+          >
+            {saving ? 'Creating Bill...' : 'Create Bill & Preview A4 PDF'}
+          </ChamberButton>
+        </>
+      }
+    >
+      <form id="billing-create-bill-form" onSubmit={handleSubmit} className="space-y-4">
+        {err && <StatusNotice tone="error" message={err} />}
 
         {/* Step 1: Select or Add Client */}
         <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] space-y-3">
@@ -1837,13 +1910,13 @@ const CreateBillModal: React.FC<{
               1. Client Details
             </span>
             {clients.length > 0 && (
-              <div className="inline-flex rounded-lg border border-slate-200 dark:border-[#20232B] overflow-hidden text-[11px]">
+              <div className="inline-flex rounded-xl border border-slate-200 dark:border-[#20232B] overflow-hidden text-[11px]">
                 <button
                   type="button"
                   onClick={() => setClientMode('existing')}
-                  className={`px-2.5 py-1 font-medium ${
+                  className={`px-2.5 py-1 font-medium transition-colors ${
                     clientMode === 'existing'
-                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
                       : 'bg-white dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA]'
                   }`}
                 >
@@ -1852,9 +1925,9 @@ const CreateBillModal: React.FC<{
                 <button
                   type="button"
                   onClick={() => setClientMode('new')}
-                  className={`px-2.5 py-1 font-medium ${
+                  className={`px-2.5 py-1 font-medium transition-colors ${
                     clientMode === 'new'
-                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
                       : 'bg-white dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA]'
                   }`}
                 >
@@ -1865,48 +1938,48 @@ const CreateBillModal: React.FC<{
           </div>
 
           {clientMode === 'existing' ? (
-            <select
+            <ChamberSelect
+              selectSize="sm"
               value={clientId}
               onChange={(e) => setClientId(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             >
               {clients.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} (+91 {c.phone})
                 </option>
               ))}
-            </select>
+            </ChamberSelect>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 required
                 value={newClientName}
                 onChange={(e) => setNewClientName(e.target.value)}
                 placeholder="Client Full Name *"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 required
                 value={newClientPhone}
                 onChange={(e) => setNewClientPhone(e.target.value)}
                 placeholder="10-Digit Phone *"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 value={newClientAddress}
                 onChange={(e) => setNewClientAddress(e.target.value)}
                 placeholder="Address (optional)"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="email"
                 value={newClientEmail}
                 onChange={(e) => setNewClientEmail(e.target.value)}
                 placeholder="Email (optional)"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
             </div>
           )}
@@ -1916,17 +1989,17 @@ const CreateBillModal: React.FC<{
         <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#0A1628] dark:text-white flex items-center gap-1.5">
-              <Briefcase className="w-3.5 h-3.5 text-[#C59B43]" />
+              <Briefcase className="w-3.5 h-3.5 text-[#C59B43] dark:text-[#60A5FA]" />
               <span>2. Link to Case (Optional)</span>
             </span>
             <div className="flex flex-wrap gap-1.5 text-[11px]">
               <button
                 type="button"
                 onClick={() => setCaseMode('none')}
-                className={`px-2.5 py-1 rounded-md border ${
+                className={`px-2.5 py-1 rounded-lg border transition-colors ${
                   caseMode === 'none'
-                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
-                    : 'bg-white dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B]'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-transparent'
+                    : 'bg-white dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B] text-slate-700 dark:text-[#A1A1AA]'
                 }`}
               >
                 No Case
@@ -1935,10 +2008,10 @@ const CreateBillModal: React.FC<{
                 <button
                   type="button"
                   onClick={() => setCaseMode('existing')}
-                  className={`px-2.5 py-1 rounded-md border ${
+                  className={`px-2.5 py-1 rounded-lg border transition-colors ${
                     caseMode === 'existing'
-                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
-                      : 'bg-white dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B]'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-transparent'
+                      : 'bg-white dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B] text-slate-700 dark:text-[#A1A1AA]'
                   }`}
                 >
                   Client Case ({clientExistingCases.length})
@@ -1948,10 +2021,10 @@ const CreateBillModal: React.FC<{
                 <button
                   type="button"
                   onClick={() => setCaseMode('chamber')}
-                  className={`px-2.5 py-1 rounded-md border ${
+                  className={`px-2.5 py-1 rounded-lg border transition-colors ${
                     caseMode === 'chamber'
-                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
-                      : 'bg-white dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B]'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-transparent'
+                      : 'bg-white dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B] text-slate-700 dark:text-[#A1A1AA]'
                   }`}
                 >
                   Chamber Case
@@ -1960,10 +2033,10 @@ const CreateBillModal: React.FC<{
               <button
                 type="button"
                 onClick={() => setCaseMode('new')}
-                className={`px-2.5 py-1 rounded-md border ${
+                className={`px-2.5 py-1 rounded-lg border transition-colors ${
                   caseMode === 'new'
-                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
-                    : 'bg-white dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B]'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-transparent'
+                    : 'bg-white dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B] text-slate-700 dark:text-[#A1A1AA]'
                 }`}
               >
                 Enter Case Details
@@ -1972,55 +2045,55 @@ const CreateBillModal: React.FC<{
           </div>
 
           {caseMode === 'existing' && (
-            <select
+            <ChamberSelect
+              selectSize="sm"
               value={selectedBillingCaseId}
               onChange={(e) => setSelectedBillingCaseId(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             >
               {clientExistingCases.map((bc) => (
                 <option key={bc.id} value={bc.id}>
                   {[bc.caseNumber, bc.courtName, bc.caseTitle].filter(Boolean).join(' · ') || 'Matter'}
                 </option>
               ))}
-            </select>
+            </ChamberSelect>
           )}
 
           {caseMode === 'chamber' && (
-            <select
+            <ChamberSelect
+              selectSize="sm"
               value={selectedChamberCaseId}
               onChange={(e) => setSelectedChamberCaseId(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             >
               {chamberCases.map((cm) => (
                 <option key={cm.id} value={cm.id}>
                   {cm.caseNumber ? `${cm.caseNumber} — ` : ''}{cm.title} ({cm.court})
                 </option>
               ))}
-            </select>
+            </ChamberSelect>
           )}
 
           {caseMode === 'new' && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 value={newCaseNumber}
                 onChange={(e) => setNewCaseNumber(e.target.value)}
                 placeholder="Case No. (e.g. W.P. 1234/2026)"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 value={newCourtName}
                 onChange={(e) => setNewCourtName(e.target.value)}
                 placeholder="Court / Forum"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 value={newCaseTitle}
                 onChange={(e) => setNewCaseTitle(e.target.value)}
                 placeholder="Case Title / Parties"
-                className="px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
             </div>
           )}
@@ -2028,46 +2101,49 @@ const CreateBillModal: React.FC<{
 
         {/* Step 3: Fee Details & Auto-Total */}
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Professional Fees (₹)</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">Professional Fees (₹)</span>
+            <ChamberInput
+              inputSize="sm"
               type="number"
               min="0"
               step="1"
               value={professionalFee}
               onChange={(e) => setProfessionalFee(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] font-mono-tabular"
+              className="font-mono-tabular"
             />
           </label>
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Court / Filing Fees (₹)</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">Court / Filing Fees (₹)</span>
+            <ChamberInput
+              inputSize="sm"
               type="number"
               min="0"
               step="1"
               value={filingCourtFee}
               onChange={(e) => setFilingCourtFee(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] font-mono-tabular"
+              className="font-mono-tabular"
             />
           </label>
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Other Expenses (₹)</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">Other Expenses (₹)</span>
+            <ChamberInput
+              inputSize="sm"
               type="number"
               min="0"
               step="1"
               value={otherCharges}
               onChange={(e) => setOtherCharges(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] font-mono-tabular"
+              className="font-mono-tabular"
             />
           </label>
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Bill Date</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">Bill Date</span>
+            <ChamberInput
+              inputSize="sm"
               type="date"
               value={billDate}
               onChange={(e) => setBillDate(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
         </div>
@@ -2081,29 +2157,15 @@ const CreateBillModal: React.FC<{
           </span>
         </div>
 
-        <label className="block text-xs space-y-1">
-          <span className="font-medium">Description / Remarks (optional)</span>
-          <textarea
+        <label className="block text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+          <span className="font-medium block">Description / Remarks (optional)</span>
+          <ChamberTextarea
             rows={2}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="e.g. Appearance, drafting & filing charges for writ petition..."
-            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
           />
         </label>
-
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs bg-slate-100 dark:bg-[#101010]">
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white disabled:opacity-50"
-          >
-            {saving ? 'Creating Bill...' : 'Create Bill & Preview A4 PDF'}
-          </button>
-        </div>
       </form>
     </ModalShell>
   );
@@ -2289,29 +2351,50 @@ const RecordPaymentModal: React.FC<{
   };
 
   return (
-    <ModalShell title="Record Payment & Generate Receipt" onClose={onClose}>
-      {allPendingTargets.length === 0 ? (
-        <div className="py-6 text-center space-y-3">
-          <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-          <p className="text-xs text-slate-600 dark:text-[#A1A1AA]">
-            All bills are settled. Create a new bill first before recording a payment.
-          </p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg text-xs font-medium bg-[#0A1628] text-white"
-          >
+    <ModalShell
+      open
+      title="Record Payment & Generate Receipt"
+      onClose={onClose}
+      footer={
+        allPendingTargets.length === 0 ? (
+          <ChamberButton variant="primary" size="sm" onClick={onClose}>
             Close
-          </button>
-        </div>
+          </ChamberButton>
+        ) : (
+          <>
+            <ChamberButton variant="secondary" size="sm" onClick={onClose}>
+              Cancel
+            </ChamberButton>
+            <ChamberButton
+              type="submit"
+              form="billing-record-payment-form"
+              variant="primary"
+              size="sm"
+              disabled={saving || exceedsRemaining || parsedAmount <= 0}
+              className="!bg-emerald-600 hover:!bg-emerald-700 dark:!bg-emerald-600 dark:hover:!bg-emerald-500 !border-transparent dark:!shadow-none font-semibold"
+            >
+              {saving ? 'Recording Payment...' : 'Record Payment & Generate Receipt'}
+            </ChamberButton>
+          </>
+        )
+      }
+    >
+      {allPendingTargets.length === 0 ? (
+        <EmptyState
+          icon={CheckCircle2}
+          compact
+          title="All bills are settled"
+          description="Create a new bill first before recording a payment."
+        />
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {err && <div className="p-2.5 rounded-lg bg-red-50 text-red-700 text-xs">{err}</div>}
+        <form id="billing-record-payment-form" onSubmit={handleSubmit} className="space-y-4">
+          {err && <StatusNotice tone="error" message={err} />}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="text-xs space-y-1">
-              <span className="font-medium">Client *</span>
-              <select
+            <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+              <span className="font-medium block">Client *</span>
+              <ChamberSelect
+                selectSize="sm"
                 value={selectedClientId}
                 onChange={(e) => {
                   const nextCli = e.target.value;
@@ -2321,19 +2404,19 @@ const RecordPaymentModal: React.FC<{
                   setAmount(firstForCli ? String(firstForCli.remaining) : '');
                   setIdempotencyKey(createPaymentIdempotencyKey());
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               >
                 {clientsWithPending.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} (+91 {c.phone})
                   </option>
                 ))}
-              </select>
+              </ChamberSelect>
             </label>
 
-            <label className="text-xs space-y-1">
-              <span className="font-medium">Select Bill *</span>
-              <select
+            <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+              <span className="font-medium block">Select Bill *</span>
+              <ChamberSelect
+                selectSize="sm"
                 value={activeTarget?.key || ''}
                 onChange={(e) => {
                   const k = e.target.value;
@@ -2342,31 +2425,32 @@ const RecordPaymentModal: React.FC<{
                   setAmount(found ? String(found.remaining) : '');
                   setIdempotencyKey(createPaymentIdempotencyKey());
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               >
                 {clientPendingTargets.map((t) => (
                   <option key={t.key} value={t.key}>
                     {t.documentNumber} — Bal: {formatINR(t.remaining)}
                   </option>
                 ))}
-              </select>
+              </ChamberSelect>
             </label>
           </div>
 
           {activeTarget && (
-            <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] grid grid-cols-3 gap-2 text-xs">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] grid grid-cols-3 gap-2 text-xs">
               <div>
-                <div className="text-[10px] text-slate-500">Bill Total</div>
-                <div className="font-bold font-mono-tabular">{formatINR(activeTarget.totalAmount)}</div>
+                <div className="text-[10px] text-slate-500 dark:text-[#A1A1AA]">Bill Total</div>
+                <div className="font-bold font-mono-tabular text-slate-900 dark:text-white">
+                  {formatINR(activeTarget.totalAmount)}
+                </div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-500">Already Paid</div>
+                <div className="text-[10px] text-slate-500 dark:text-[#A1A1AA]">Already Paid</div>
                 <div className="font-bold font-mono-tabular text-emerald-700 dark:text-emerald-400">
                   {formatINR(activeTarget.amountPaid)}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-500">Outstanding</div>
+                <div className="text-[10px] text-slate-500 dark:text-[#A1A1AA]">Outstanding</div>
                 <div className="font-bold font-mono-tabular text-amber-700 dark:text-[#60A5FA]">
                   {formatINR(activeTarget.remaining)}
                 </div>
@@ -2375,7 +2459,7 @@ const RecordPaymentModal: React.FC<{
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="text-xs space-y-1">
+            <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
               <span className="font-medium flex items-center justify-between">
                 <span>Amount Received (₹) *</span>
                 {activeTarget && (
@@ -2388,30 +2472,31 @@ const RecordPaymentModal: React.FC<{
                   </button>
                 )}
               </span>
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="number"
                 min="1"
                 step="1"
                 required
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] font-mono-tabular"
+                className="font-mono-tabular"
               />
             </label>
 
-            <label className="text-xs space-y-1">
-              <span className="font-medium">Payment Date *</span>
-              <input
+            <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+              <span className="font-medium block">Payment Date *</span>
+              <ChamberInput
+                inputSize="sm"
                 type="date"
                 required
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
             </label>
           </div>
 
-          <div className="text-xs space-y-1.5">
+          <div className="text-xs space-y-1.5 text-slate-700 dark:text-[#A1A1AA]">
             <span className="font-medium block">Payment Method *</span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {PAYMENT_METHOD_OPTIONS.map((opt) => (
@@ -2419,9 +2504,9 @@ const RecordPaymentModal: React.FC<{
                   key={opt.value}
                   type="button"
                   onClick={() => setPaymentMethod(opt.value)}
-                  className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors ${
+                  className={`py-2 px-3 rounded-xl text-xs font-medium border transition-colors ${
                     paymentMethod === opt.value
-                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white border-transparent'
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-transparent'
                       : 'bg-white dark:bg-[#0B0B0B] border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-[#A1A1AA]'
                   }`}
                 >
@@ -2432,33 +2517,33 @@ const RecordPaymentModal: React.FC<{
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="text-xs space-y-1">
-              <span className="font-medium">Reference / Cheque / UPI ID (optional)</span>
-              <input
+            <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+              <span className="font-medium block">Reference / Cheque / UPI ID (optional)</span>
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 value={referenceNumber}
                 onChange={(e) => setReferenceNumber(e.target.value)}
                 placeholder="e.g. UPI Ref / Cheque No."
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
             </label>
-            <label className="text-xs space-y-1">
-              <span className="font-medium">Remarks (optional)</span>
-              <input
+            <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+              <span className="font-medium block">Remarks (optional)</span>
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Optional payment note"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
             </label>
           </div>
 
           {activeTarget && (
             <div
-              className={`p-3 rounded-lg border text-xs flex items-center justify-between ${
+              className={`p-3 rounded-xl border text-xs flex items-center justify-between ${
                 exceedsRemaining
-                  ? 'bg-red-50 border-red-200 text-red-800'
+                  ? 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/35 text-red-800 dark:text-red-200'
                   : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900 text-emerald-900 dark:text-emerald-200'
               }`}
             >
@@ -2474,19 +2559,6 @@ const RecordPaymentModal: React.FC<{
               </span>
             </div>
           )}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs bg-slate-100 dark:bg-[#101010]">
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving || exceedsRemaining || parsedAmount <= 0}
-              className="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
-            >
-              {saving ? 'Recording Payment...' : 'Record Payment & Generate Receipt'}
-            </button>
-          </div>
         </form>
       )}
     </ModalShell>
@@ -2572,72 +2644,92 @@ const ChamberDetailsModal: React.FC<{
   };
 
   return (
-    <ModalShell title="Chamber & Advocate Letterhead Details" onClose={onClose} maxWidth="max-w-2xl">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {err && <div className="p-2.5 rounded-lg bg-red-50 text-red-700 text-xs">{err}</div>}
+    <ModalShell
+      open
+      title="Chamber & Advocate Letterhead Details"
+      onClose={onClose}
+      maxWidthClass="max-w-2xl"
+      footer={
+        <>
+          <ChamberButton variant="secondary" size="sm" onClick={onClose}>
+            Cancel
+          </ChamberButton>
+          <ChamberButton
+            type="submit"
+            form="billing-chamber-details-form"
+            variant="primary"
+            size="sm"
+            disabled={saving}
+          >
+            {saving ? 'Saving...' : 'Save Chamber Details'}
+          </ChamberButton>
+        </>
+      }
+    >
+      <form id="billing-chamber-details-form" onSubmit={handleSubmit} className="space-y-4">
+        {err && <StatusNotice tone="error" message={err} />}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Advocate Name (Letterhead Left)</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">Advocate Name (Letterhead Left)</span>
+            <ChamberInput
+              inputSize="sm"
               value={advocateName}
               onChange={(e) => setAdvocateName(e.target.value)}
               placeholder="e.g. Anurag Verma"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Designation</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">Designation</span>
+            <ChamberInput
+              inputSize="sm"
               value={designation}
               onChange={(e) => setDesignation(e.target.value)}
               placeholder="e.g. Advocate"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Court / Practice Line</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">Court / Practice Line</span>
+            <ChamberInput
+              inputSize="sm"
               value={courtLine}
               onChange={(e) => setCourtLine(e.target.value)}
               placeholder="e.g. M.P. High Court"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Chamber / Office Name</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">Chamber / Office Name</span>
+            <ChamberInput
+              inputSize="sm"
               value={officeName}
               onChange={(e) => setOfficeName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Bar Enrolment No. (optional)</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">Bar Enrolment No. (optional)</span>
+            <ChamberInput
+              inputSize="sm"
               value={enrollmentNo}
               onChange={(e) => setEnrollmentNo(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Mobile / Contact No.(s)</span>
-            <input
+          <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+            <span className="font-medium block">Mobile / Contact No.(s)</span>
+            <ChamberInput
+              inputSize="sm"
               value={officePhone}
               onChange={(e) => setOfficePhone(e.target.value)}
               placeholder="e.g. 9826012345, 8989101023"
-              className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
             />
           </label>
         </div>
 
-        <label className="block text-xs space-y-1">
-          <span className="font-medium">Chamber Address (supports multi-line for letterhead)</span>
-          <textarea
+        <label className="block text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+          <span className="font-medium block">Chamber Address (supports multi-line for letterhead)</span>
+          <ChamberTextarea
             rows={2}
             value={officeAddress}
             onChange={(e) => setOfficeAddress(e.target.value)}
             placeholder={'e.g. 1219, Napier Town,\nJabalpur, 484001'}
-            className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
           />
         </label>
 
@@ -2647,29 +2739,29 @@ const ChamberDetailsModal: React.FC<{
             Payment QR &amp; UPI Details (Footer of Fee Bill)
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="text-xs space-y-1">
-              <span className="font-medium">UPI ID or Mobile No. for Auto-QR</span>
-              <input
+            <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+              <span className="font-medium block">UPI ID or Mobile No. for Auto-QR</span>
+              <ChamberInput
+                inputSize="sm"
                 value={upiId}
                 onChange={(e) => setUpiId(e.target.value)}
                 placeholder="e.g. chamber@okaxis or 9826012345"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
-              <span className="block text-[10px] text-slate-500">
+              <span className="block text-[10px] text-slate-500 dark:text-[#A1A1AA]">
                 Leave blank to fall back to the first 10-digit Mobile No. if available.
               </span>
             </label>
-            <label className="text-xs space-y-1">
-              <span className="font-medium">Payment App Label</span>
-              <input
+            <label className="text-xs space-y-1 text-slate-700 dark:text-[#A1A1AA]">
+              <span className="font-medium block">Payment App Label</span>
+              <ChamberInput
+                inputSize="sm"
                 value={upiLabel}
                 onChange={(e) => setUpiLabel(e.target.value)}
                 placeholder="Google Pay / PhonePe"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B]"
               />
             </label>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 text-slate-700 dark:text-[#A1A1AA]">
             <div className="text-xs font-medium">Custom UPI QR Image Override (optional PNG/JPG)</div>
             <input
               type="file"
@@ -2683,7 +2775,7 @@ const ChamberDetailsModal: React.FC<{
                 <button
                   type="button"
                   onClick={() => setUpiQrDataUrl('')}
-                  className="text-[11px] text-red-600 hover:underline"
+                  className="text-[11px] text-red-600 dark:text-red-400 hover:underline"
                 >
                   Remove custom QR (use auto-generated QR)
                 </button>
@@ -2692,8 +2784,8 @@ const ChamberDetailsModal: React.FC<{
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-3 rounded-lg border border-slate-200 dark:border-[#20232B] space-y-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-slate-700 dark:text-[#A1A1AA]">
+          <div className="p-3 rounded-xl border border-slate-200 dark:border-[#20232B] space-y-2">
             <div className="text-xs font-medium">Chamber Logo (PNG/JPG)</div>
             <input
               type="file"
@@ -2703,11 +2795,11 @@ const ChamberDetailsModal: React.FC<{
             />
             {officeLogoDataUrl && (
               <div className="flex items-center gap-2">
-                <img src={officeLogoDataUrl} alt="Logo" className="h-10 object-contain border rounded p-1" />
+                <img src={officeLogoDataUrl} alt="Logo" className="h-10 object-contain border rounded p-1 bg-white" />
                 <button
                   type="button"
                   onClick={() => setOfficeLogoDataUrl('')}
-                  className="text-[11px] text-red-600 hover:underline"
+                  className="text-[11px] text-red-600 dark:text-red-400 hover:underline"
                 >
                   Remove
                 </button>
@@ -2715,7 +2807,7 @@ const ChamberDetailsModal: React.FC<{
             )}
           </div>
 
-          <div className="p-3 rounded-lg border border-slate-200 dark:border-[#20232B] space-y-2">
+          <div className="p-3 rounded-xl border border-slate-200 dark:border-[#20232B] space-y-2">
             <div className="text-xs font-medium">Advocate Signature Image (PNG/JPG)</div>
             <input
               type="file"
@@ -2725,11 +2817,11 @@ const ChamberDetailsModal: React.FC<{
             />
             {signatureDataUrl && (
               <div className="flex items-center gap-2">
-                <img src={signatureDataUrl} alt="Signature" className="h-10 object-contain border rounded p-1" />
+                <img src={signatureDataUrl} alt="Signature" className="h-10 object-contain border rounded p-1 bg-white" />
                 <button
                   type="button"
                   onClick={() => setSignatureDataUrl('')}
-                  className="text-[11px] text-red-600 hover:underline"
+                  className="text-[11px] text-red-600 dark:text-red-400 hover:underline"
                 >
                   Remove
                 </button>
@@ -2743,14 +2835,14 @@ const ChamberDetailsModal: React.FC<{
           <button
             type="button"
             onClick={() => setShowTermsEditor((v) => !v)}
-            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium bg-slate-50 dark:bg-[#101010] hover:bg-slate-100 dark:hover:bg-[#101010]"
+            className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium bg-slate-50 dark:bg-[#101010] text-[#0A1628] dark:text-white hover:bg-slate-100 dark:hover:bg-[#16181E]"
           >
             <span>Terms &amp; Conditions (Page 2 of Fee Bill)</span>
             {showTermsEditor ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </button>
           {showTermsEditor && (
             <div className="p-3.5 space-y-2 border-t border-slate-200 dark:border-[#20232B]">
-              <div className="flex items-center justify-between text-[11px] text-slate-500">
+              <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#A1A1AA]">
                 <span>Separate clauses with a blank line. Prefix bullet sub-points with &ldquo;• &rdquo;.</span>
                 <button
                   type="button"
@@ -2760,52 +2852,16 @@ const ChamberDetailsModal: React.FC<{
                   Reset to Default Clauses
                 </button>
               </div>
-              <textarea
+              <ChamberTextarea
                 rows={8}
                 value={termsText}
                 onChange={(e) => setTermsText(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] font-mono"
+                className="text-xs font-mono"
               />
             </div>
           )}
-        </div>
-
-        <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs bg-slate-100 dark:bg-[#101010]">
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : 'Save Chamber Details'}
-          </button>
         </div>
       </form>
     </ModalShell>
   );
 };
-
-/* ==================== MODAL SHELL ==================== */
-
-const ModalShell: React.FC<{
-  title: string;
-  onClose: () => void;
-  maxWidth?: string;
-  children: React.ReactNode;
-}> = ({ title, onClose, maxWidth = 'max-w-lg', children }) => (
-  <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4">
-    <div
-      className={`bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl w-full ${maxWidth} max-h-[90vh] flex flex-col shadow-2xl overflow-hidden`}
-    >
-      <div className="px-5 py-3.5 bg-[#0A1628] text-white flex items-center justify-between">
-        <h3 className="text-sm font-semibold">{title}</h3>
-        <button type="button" onClick={onClose} className="p-1 rounded-lg hover:bg-white/15">
-          <X className="w-4 h-4" />
-        </button>
-      </div>
-      <div className="p-5 overflow-y-auto">{children}</div>
-    </div>
-  </div>
-);

@@ -26,7 +26,11 @@ import {
 } from 'lucide-react';
 import '../styles.css';
 import {
+  ChamberBadge,
+  ChamberButton,
   ChamberHeroBanner,
+  EmptyState,
+  ModalShell,
   SurfaceCard,
 } from '../../components/ui/ChamberPrimitives';
 import type { ChamberUser, SecuritySettings } from '../../types/legal';
@@ -2140,323 +2144,319 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
       </div>
 
       {/* NEW DOCUMENT / LANGUAGE & TEMPLATE PICKER MODAL */}
-      {showNewModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-4xl w-full max-h-[86vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-bold text-[#0A1628] dark:text-white">
-                  Create New Petty Document / नया विविध दस्तावेज़ बनाएँ
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Choose document language first — each language loads its own templates, fonts & default page size.
-                </p>
-              </div>
+      <ModalShell
+        open={showNewModal}
+        onClose={() => setShowNewModal(false)}
+        title="Create New Petty Document / नया विविध दस्तावेज़ बनाएँ"
+        subtitle="Choose document language first — each language loads its own templates, fonts & default page size."
+        maxWidthClass="max-w-4xl"
+        footer={
+          <ChamberButton variant="secondary" size="sm" onClick={() => setShowNewModal(false)}>
+            Close
+          </ChamberButton>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#20232B]">
+            <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B]">
+              <button
+                type="button"
+                onClick={() => {
+                  setCreationLang('english');
+                  setTemplateCatFilter('All');
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
+                  creationLang === 'english'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                    : 'text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
+                }`}
+              >
+                English (A4 · 12pt)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreationLang('hindi');
+                  setTemplateCatFilter('All');
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold petty-hindi-font transition-colors ${
+                  creationLang === 'hindi'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                    : 'text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
+                }`}
+              >
+                हिंदी (Legal · 14pt Mangal)
+              </button>
+            </div>
+            {onOpenMasterTemplates && (
+              <ChamberButton
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setShowNewModal(false);
+                  onOpenMasterTemplates();
+                }}
+              >
+                {creationLang === 'hindi'
+                  ? 'टेम्पलेट प्रबंधित करें (Master Library) →'
+                  : 'Manage Templates in Master Library →'}
+              </ChamberButton>
+            )}
+          </div>
 
-              {/* Explicit Per-Document Language Toggle */}
-              <div className="flex items-center gap-2">
-                <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCreationLang('english');
-                      setTemplateCatFilter('All');
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
-                      creationLang === 'english'
-                        ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white'
-                        : 'text-slate-600 dark:text-[#A1A1AA]'
-                    }`}
-                  >
-                    English (A4 · 12pt)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCreationLang('hindi');
-                      setTemplateCatFilter('All');
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold petty-hindi-font ${
-                      creationLang === 'hindi'
-                        ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white'
-                        : 'text-slate-600 dark:text-[#A1A1AA]'
-                    }`}
-                  >
-                    हिंदी (Legal · 14pt Mangal)
-                  </button>
-                </div>
-                {onOpenMasterTemplates && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowNewModal(false);
-                      onOpenMasterTemplates();
-                    }}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-white hover:bg-slate-100 dark:hover:bg-[#101010]"
-                  >
-                    {creationLang === 'hindi'
-                      ? 'टेम्पलेट प्रबंधित करें (Master Library) →'
-                      : 'Manage Templates in Master Library →'}
-                  </button>
-                )}
-                <button type="button" onClick={() => setShowNewModal(false)} className="p-1.5">
-                  <X className="w-4 h-4" />
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#20232B]">
+            <div className="flex flex-wrap gap-1.5">
+              {(creationLang === 'english'
+                ? ['All', 'Agreements & Contracts', 'Society & Organisation', 'Notices, Deeds & Misc', 'Custom']
+                : ['All', 'संविदा एवं अनुबंध', 'संस्था / सोसायटी कार्य', 'सूचना, विलेख एवं अन्य', 'Custom']
+              ).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setTemplateCatFilter(cat)}
+                  className={`px-3 py-1 rounded-xl text-xs font-medium transition-colors ${
+                    templateCatFilter === cat
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                      : 'bg-slate-100 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border border-slate-200 dark:border-[#20232B]'
+                  }`}
+                >
+                  {cat === 'All' && creationLang === 'hindi' ? 'सभी' : cat}
                 </button>
-              </div>
+              ))}
             </div>
+            <span className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
+              Add, extract (Word/PDF), edit or delete Petty templates under Master Template Library → Petty Case Templates
+            </span>
+          </div>
 
-            <div className="px-5 py-2.5 border-b border-slate-100 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {(creationLang === 'english'
-                  ? ['All', 'Agreements & Contracts', 'Society & Organisation', 'Notices, Deeds & Misc', 'Custom']
-                  : ['All', 'संविदा एवं अनुबंध', 'संस्था / सोसायटी कार्य', 'सूचना, विलेख एवं अन्य', 'Custom']
-                ).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setTemplateCatFilter(cat)}
-                    className={`px-3 py-1 rounded-lg text-xs font-medium ${
-                      templateCatFilter === cat
-                        ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white'
-                        : 'bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-[#A1A1AA]'
-                    }`}
-                  >
-                    {cat === 'All' && creationLang === 'hindi' ? 'सभी' : cat}
-                  </button>
-                ))}
-              </div>
-              <span className="text-[11px] text-slate-500">
-                Add, extract (Word/PDF), edit or delete Petty templates under Master Template Library → Petty Case Templates
-              </span>
-            </div>
-
-            <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3">
-              {allTemplates
-                .filter(
-                  (t) =>
-                    t.language === creationLang &&
-                    (templateCatFilter === 'All' || t.category === templateCatFilter)
-                )
-                .map((tpl) => (
-                  <div
-                    key={tpl.id}
-                    className={`p-3.5 rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B] flex flex-col justify-between gap-2.5 ${
-                      creationLang === 'hindi' ? 'petty-hindi-font' : ''
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <h4 className="text-sm font-bold">{tpl.name}</h4>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-slate-200 dark:bg-[#101010] shrink-0">
-                          {tpl.category}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-[#A1A1AA] mt-1">
-                        {tpl.description}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {allTemplates
+              .filter(
+                (t) =>
+                  t.language === creationLang &&
+                  (templateCatFilter === 'All' || t.category === templateCatFilter)
+              )
+              .map((tpl) => (
+                <div
+                  key={tpl.id}
+                  className={`p-3.5 rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B] flex flex-col justify-between gap-2.5 ${
+                    creationLang === 'hindi' ? 'petty-hindi-font' : ''
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="text-sm font-bold text-[#0A1628] dark:text-white">{tpl.name}</h4>
+                      <ChamberBadge tone="neutral">{tpl.category}</ChamberBadge>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-[#A1A1AA] mt-1">
+                      {tpl.description}
+                    </p>
+                    {tpl.sourceFormatSummary && (
+                      <p className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-1">
+                        {tpl.sourceFormatSummary}
                       </p>
-                      {tpl.sourceFormatSummary && (
-                        <p className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-1">
-                          {tpl.sourceFormatSummary}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void handleStartFromTemplate(tpl)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white hover:opacity-90"
-                      >
-                        {creationLang === 'hindi' ? 'इस प्रारूप से शुरू करें' : 'Create from Template'}
-                      </button>
-                    </div>
+                    )}
                   </div>
-                ))}
-            </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <ChamberButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() => void handleStartFromTemplate(tpl)}
+                    >
+                      {creationLang === 'hindi' ? 'इस प्रारूप से शुरू करें' : 'Create from Template'}
+                    </ChamberButton>
+                  </div>
+                </div>
+              ))}
           </div>
         </div>
-      )}
+      </ModalShell>
 
       {/* SAVED DOCUMENTS MODAL */}
-      {showSavedModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold">
-                  {isHindi ? `सहेजे गए पेटी दस्तावेज़ (${documents.length})` : `Saved Petty Documents (${documents.length})`}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {isHindi
-                    ? 'उच्च न्यायालय व जिला न्यायालय अभिलेखों से पूर्णतः पृथक'
-                    : 'Completely isolated from High Court & District Courts lists'}
-                </p>
-              </div>
-              <button type="button" onClick={() => setShowSavedModal(false)} className="p-1.5">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-2.5">
-              {documents.length === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-500">
-                  No saved Petty documents yet.
-                </div>
-              ) : (
-                documents.map((d) => (
-                  <div
-                    key={d.id}
-                    className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
-                      d.id === activeDoc.id
-                        ? 'border-[#C59B43] bg-[#C59B43]/10'
-                        : 'border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B]'
-                    }`}
-                  >
-                    <div className={`min-w-0 flex-1 ${d.language === 'hindi' ? 'petty-hindi-font' : ''}`}>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold truncate">{d.title}</span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-[#101010]">
-                          {d.language === 'hindi' ? 'हिंदी' : 'EN'} · {d.pageSetup.paperSize}
-                        </span>
-                      </div>
-                      <div className="text-xs text-slate-500 truncate">
-                        {d.parties.map((p) => p.name).filter(Boolean).join(' · ')}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          dirtyRef.current = false;
-                          setActiveDoc(d);
-                          setShowSavedModal(false);
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white"
-                      >
-                        {d.language === 'hindi' ? 'खोलें' : 'Open'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDuplicateDoc(d.id)}
-                        title="Duplicate"
-                        className="p-1.5 rounded-lg border border-slate-300 dark:border-[#20232B]"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteDoc(d.id)}
-                        title="Delete"
-                        className="p-1.5 rounded-lg border border-red-300 text-red-600"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+      <ModalShell
+        open={showSavedModal}
+        onClose={() => setShowSavedModal(false)}
+        title={isHindi ? `सहेजे गए पेटी दस्तावेज़ (${documents.length})` : `Saved Petty Documents (${documents.length})`}
+        subtitle={
+          isHindi
+            ? 'उच्च न्यायालय व जिला न्यायालय अभिलेखों से पूर्णतः पृथक'
+            : 'Completely isolated from High Court & District Courts lists'
+        }
+        maxWidthClass="max-w-3xl"
+        footer={
+          <ChamberButton variant="secondary" size="sm" onClick={() => setShowSavedModal(false)}>
+            {isHindi ? 'बंद करें' : 'Close'}
+          </ChamberButton>
+        }
+      >
+        <div className="space-y-2.5">
+          {documents.length === 0 ? (
+            <EmptyState
+              icon={FolderOpen}
+              title={isHindi ? 'कोई सहेजा गया दस्तावेज़ नहीं' : 'No saved Petty documents yet'}
+              description={isHindi ? 'नया विविध दस्तावेज़ बनाने के लिए ऊपर बटन चुनें।' : 'Create or save a Petty document to see it listed here.'}
+              compact
+            />
+          ) : (
+            documents.map((d) => (
+              <div
+                key={d.id}
+                className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
+                  d.id === activeDoc.id
+                    ? 'border-[#C59B43] bg-[#C59B43]/10 dark:border-[#1677FF] dark:bg-[#1677FF]/10'
+                    : 'border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B]'
+                }`}
+              >
+                <div className={`min-w-0 flex-1 ${d.language === 'hindi' ? 'petty-hindi-font' : ''}`}>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-[#0A1628] dark:text-white truncate">{d.title}</span>
+                    <ChamberBadge tone="neutral">
+                      {d.language === 'hindi' ? 'हिंदी' : 'EN'} · {d.pageSetup.paperSize}
+                    </ChamberBadge>
                   </div>
-                ))
-              )}
-            </div>
-          </div>
+                  <div className="text-xs text-slate-500 dark:text-[#A1A1AA] truncate">
+                    {d.parties.map((p) => p.name).filter(Boolean).join(' · ')}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <ChamberButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      dirtyRef.current = false;
+                      setActiveDoc(d);
+                      setShowSavedModal(false);
+                    }}
+                  >
+                    {d.language === 'hindi' ? 'खोलें' : 'Open'}
+                  </ChamberButton>
+                  <ChamberButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleDuplicateDoc(d.id)}
+                    title="Duplicate"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </ChamberButton>
+                  <ChamberButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleDeleteDoc(d.id)}
+                    title="Delete"
+                    className="border-red-300 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </ChamberButton>
+                </div>
+              </div>
+            ))
+          )}
         </div>
-      )}
+      </ModalShell>
 
       {/* VERSION SNAPSHOTS MODAL */}
-      {showVersionsModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-2xl w-full max-h-[82vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
-              <h3 className="text-sm font-bold">
-                {isHindi ? 'संस्करण इतिहास (Version Snapshots)' : 'Version Snapshots & Restore'}
-              </h3>
-              <button type="button" onClick={() => setShowVersionsModal(false)} className="p-1">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      <ModalShell
+        open={showVersionsModal}
+        onClose={() => setShowVersionsModal(false)}
+        title={isHindi ? 'संस्करण इतिहास (Version Snapshots)' : 'Version Snapshots & Restore'}
+        maxWidthClass="max-w-2xl"
+        footer={
+          <ChamberButton variant="secondary" size="sm" onClick={() => setShowVersionsModal(false)}>
+            {isHindi ? 'बंद करें' : 'Close'}
+          </ChamberButton>
+        }
+      >
+        <div className="space-y-4">
+          <form
+            onSubmit={handleCreateVersionSnapshot}
+            className="pb-3 border-b border-slate-100 dark:border-[#20232B] flex gap-2"
+          >
+            <PettyField
+              language={activeDoc.language}
+              value={snapshotLabel}
+              onChange={setSnapshotLabel}
+              placeholder={isHindi ? 'स्नैपशॉट नाम (जैसे प्रथम ड्राफ्ट)' : 'Snapshot label (e.g. Before client review)'}
+              className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl"
+            />
+            <ChamberButton type="submit" variant="primary" size="sm">
+              {isHindi ? 'स्नैपशॉट सहेजें' : 'Save Snapshot'}
+            </ChamberButton>
+          </form>
 
-            <form
-              onSubmit={handleCreateVersionSnapshot}
-              className="px-5 py-3 border-b border-slate-100 dark:border-[#20232B] flex gap-2"
-            >
-              <PettyField
-                language={activeDoc.language}
-                value={snapshotLabel}
-                onChange={setSnapshotLabel}
-                placeholder={isHindi ? 'स्नैपशॉट नाम (जैसे प्रथम ड्राफ्ट)' : 'Snapshot label (e.g. Before client review)'}
-                className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
+          <div className="space-y-2">
+            {versions.length === 0 ? (
+              <EmptyState
+                icon={History}
+                title={isHindi ? 'कोई संस्करण स्नैपशॉट नहीं' : 'No snapshots saved yet'}
+                description={
+                  isHindi
+                    ? 'अभी कोई सहेजा गया संस्करण स्नैपशॉट नहीं है।'
+                    : 'No snapshots saved for this document yet.'
+                }
+                compact
               />
-              <button
-                type="submit"
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white"
-              >
-                {isHindi ? 'स्नैपशॉट सहेजें' : 'Save Snapshot'}
-              </button>
-            </form>
-
-            <div className="p-5 overflow-y-auto space-y-2">
-              {versions.length === 0 ? (
-                <div className="text-center py-6 text-xs text-slate-500">
-                  {isHindi ? 'अभी कोई सहेजा गया संस्करण स्नैपशॉट नहीं है।' : 'No snapshots saved for this document yet.'}
-                </div>
-              ) : (
-                versions.map((ver) => (
-                  <div
-                    key={ver.id}
-                    className="p-3 rounded-lg border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] flex items-center justify-between gap-2"
-                  >
-                    <div>
-                      <div className="text-xs font-bold">{ver.label}</div>
-                      <div className="text-[11px] text-slate-500">
-                        {new Date(ver.createdAt).toLocaleString()} · {ver.createdBy} ·{' '}
-                        {ver.snapshot.clauses.length} clauses
-                      </div>
+            ) : (
+              versions.map((ver) => (
+                <div
+                  key={ver.id}
+                  className="p-3 rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] flex items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="text-xs font-bold text-[#0A1628] dark:text-white">{ver.label}</div>
+                    <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] tabular-nums">
+                      {new Date(ver.createdAt).toLocaleString()} · {ver.createdBy} ·{' '}
+                      {ver.snapshot.clauses.length} clauses
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleRestoreSnapshot(ver)}
-                      className="px-2.5 py-1 rounded text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white"
-                    >
-                      {isHindi ? 'पुनर्स्थापित करें' : 'Restore'}
-                    </button>
                   </div>
-                ))
-              )}
-            </div>
+                  <ChamberButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => void handleRestoreSnapshot(ver)}
+                  >
+                    {isHindi ? 'पुनर्स्थापित करें' : 'Restore'}
+                  </ChamberButton>
+                </div>
+              ))
+            )}
           </div>
         </div>
-      )}
+      </ModalShell>
 
       {/* FINAL CHECK MODAL */}
-      {showFinalCheckModal.open && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="max-w-2xl w-full relative">
-            <button
-              type="button"
-              onClick={() => setShowFinalCheckModal({ open: false })}
-              className="absolute top-3 right-3 p-1.5 rounded-lg bg-slate-100 dark:bg-[#101010] z-10"
-              aria-label="Close"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <PettyFinalCheckPanel
-              language={activeDoc.language}
-              issues={finalCheckIssues}
-              onFixDoubledSpaces={() => updateDoc((p) => cleanPettyDoubledSpaces(p))}
-              onFixHindiPunctuation={() => updateDoc((p) => cleanPettyHindiPunctuation(p))}
-              exportActionLabel={
-                showFinalCheckModal.pendingAction === 'docx'
-                  ? isHindi ? 'DOCX डाउनलोड करें' : 'Download DOCX'
-                  : showFinalCheckModal.pendingAction === 'pdf'
-                    ? isHindi ? 'PDF प्रिंट खोलें' : 'Open PDF Print'
-                    : undefined
-              }
-              onProceedExport={
-                showFinalCheckModal.pendingAction
-                  ? () => void handleExportAction(showFinalCheckModal.pendingAction!, true)
-                  : undefined
-              }
-            />
-          </div>
-        </div>
-      )}
+      <ModalShell
+        open={showFinalCheckModal.open}
+        onClose={() => setShowFinalCheckModal({ open: false })}
+        title={isHindi ? 'अंतिम प्रारूप जाँच' : 'Final Format Check'}
+        maxWidthClass="max-w-2xl"
+        footer={
+          <ChamberButton
+            variant="secondary"
+            size="sm"
+            onClick={() => setShowFinalCheckModal({ open: false })}
+          >
+            {isHindi ? 'बंद करें' : 'Close'}
+          </ChamberButton>
+        }
+      >
+        <PettyFinalCheckPanel
+          language={activeDoc.language}
+          issues={finalCheckIssues}
+          onFixDoubledSpaces={() => updateDoc((p) => cleanPettyDoubledSpaces(p))}
+          onFixHindiPunctuation={() => updateDoc((p) => cleanPettyHindiPunctuation(p))}
+          exportActionLabel={
+            showFinalCheckModal.pendingAction === 'docx'
+              ? isHindi ? 'DOCX डाउनलोड करें' : 'Download DOCX'
+              : showFinalCheckModal.pendingAction === 'pdf'
+                ? isHindi ? 'PDF प्रिंट खोलें' : 'Open PDF Print'
+                : undefined
+          }
+          onProceedExport={
+            showFinalCheckModal.pendingAction
+              ? () => void handleExportAction(showFinalCheckModal.pendingAction!, true)
+              : undefined
+          }
+        />
+      </ModalShell>
     </div>
   );
 };

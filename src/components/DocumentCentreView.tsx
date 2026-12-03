@@ -17,9 +17,13 @@ import {
 import { CaseMatter, ChamberUser, GeneratedDocument, LegalDraft, MasterTemplate } from '../types/legal';
 import {
   AccentStatCard,
+  ChamberBadge,
   ChamberButton,
   ChamberHeroBanner,
+  ChamberInput,
+  ChamberSelect,
   EmptyState,
+  ModalShell,
   SurfaceCard,
 } from './ui/ChamberPrimitives';
 import {
@@ -295,33 +299,34 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
         subtitle="All saved drafts, Microsoft Word (.docx), LibreOffice (.odt), and offline PDF court bundles organized privately per matter."
         contextChips={
           <>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-sans tabular-nums">
               {documents.length} exported file(s)
             </span>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
+            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-sans tabular-nums">
               {folders.length} matter folder(s)
             </span>
           </>
         }
         actions={
           (selectedFolder !== 'ALL' || formatFilter !== 'ALL' || searchQuery.trim()) ? (
-            <button
-              type="button"
+            <ChamberButton
+              variant="secondary"
+              size="md"
               onClick={() => {
                 setSelectedFolder('ALL');
                 setFormatFilter('ALL');
                 setSearchQuery('');
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#0A1628] hover:bg-blue-50 dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white text-xs font-semibold whitespace-nowrap transition-all shadow-xs"
+              className="dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:border-[#3B82F6]/30"
             >
               Reset All Filters
-            </button>
+            </ChamberButton>
           ) : undefined
         }
       />
 
       {/* 4 Colourful Wave-Accented Summary Cards */}
-      <section aria-label="Document Vault Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <section aria-label="Document Vault Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
         <AccentStatCard
           tone="blue"
           icon={FileText}
@@ -361,29 +366,29 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
 
       {/* Search & Format Filter Bar */}
       <SurfaceCard padding="sm" className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[220px] max-w-md">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search file, matter, or case no..."
-            className="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 dark:border-[#20232B] rounded-full bg-slate-50 dark:bg-[#0B0B0B] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A] focus:outline-none focus:border-[#1677FF]"
-          />
-        </div>
+        <ChamberInput
+          inputSize="sm"
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search file, matter, or case no..."
+          leftIcon={<Search className="w-3.5 h-3.5" />}
+          containerClassName="flex-1 min-w-[220px] max-w-md"
+        />
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <select
+          <ChamberSelect
+            selectSize="sm"
             aria-label="Sort documents"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'newest' | 'oldest' | 'name' | 'format')}
-            className="px-3 py-2 text-xs font-medium border border-slate-200 dark:border-[#20232B] rounded-xl bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-white focus:outline-none focus:border-[#1677FF]"
+            className="w-auto font-medium"
           >
             <option value="newest">Sort: Newest First</option>
             <option value="oldest">Sort: Oldest First</option>
             <option value="name">Sort: File Name (A–Z)</option>
             <option value="format">Sort: Format</option>
-          </select>
+          </ChamberSelect>
 
           <div className="flex items-center p-1 bg-slate-100 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] rounded-xl">
             {(['ALL', 'DOCX', 'ODT', 'PDF'] as const).map((fmt) => (
@@ -423,7 +428,7 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
               <Folder className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
               All Matter Folders
             </span>
-            <span className="font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">{documents.length}</span>
+            <span className="font-sans tabular-nums text-slate-500 dark:text-[#A1A1AA]">{documents.length}</span>
           </button>
           {folders.map((folder) => (
             <button
@@ -445,7 +450,7 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
                   {folder.folderPath}
                 </div>
               </div>
-              <span className="font-mono-tabular text-slate-500 dark:text-[#A1A1AA] shrink-0">{folder.count}</span>
+              <span className="font-sans tabular-nums text-slate-500 dark:text-[#A1A1AA] shrink-0">{folder.count}</span>
             </button>
           ))}
         </section>
@@ -504,10 +509,10 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
                           {doc.fileName}
                         </span>
                         {isRemoteNonAdmin && isProtected && (
-                          <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 inline-flex items-center gap-1 shrink-0">
+                          <ChamberBadge tone="warning" size="sm">
                             <Lock className="w-3 h-3" />
                             Existing · Read-Only
-                          </span>
+                          </ChamberBadge>
                         )}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-1 pl-6 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -521,19 +526,16 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
                         )}
                         <span>{doc.format}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono-tabular">
+                        <span className="font-sans tabular-nums">
                           {(doc.fileSizeBytes / 1024).toFixed(1)} KB
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span
-                          className={
-                            doc.approvalStatus === 'Advocate Approved'
-                              ? 'text-emerald-700 dark:text-emerald-400 font-medium'
-                              : 'text-amber-700 dark:text-amber-400 font-medium'
-                          }
+                        <ChamberBadge
+                          tone={doc.approvalStatus === 'Advocate Approved' ? 'success' : 'warning'}
+                          size="sm"
                         >
                           {doc.approvalStatus}
-                        </span>
+                        </ChamberBadge>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono-tabular break-all">{doc.folderPath}</span>
                       </div>
@@ -541,42 +543,43 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
 
                     <div className="flex flex-wrap items-center gap-2 pl-6">
                       {linkedMatter && (
-                        <button
-                          type="button"
+                        <ChamberButton
+                          variant="secondary"
+                          size="sm"
                           onClick={() => onOpenCaseInStudio(doc.matterId, doc.draftId)}
-                          className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-lg text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#101010] flex items-center gap-1 transition-colors"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           Open Matter
-                        </button>
+                        </ChamberButton>
                       )}
                       {onCopyDocumentAsDraft && (
-                        <button
-                          type="button"
+                        <ChamberButton
+                          variant="secondary"
+                          size="sm"
                           disabled={copyingId === doc.id}
                           onClick={() => void handleCopyDocAsNewDraft(doc)}
-                          className="px-2.5 py-1.5 text-xs font-semibold border border-[#B4882E]/60 dark:border-[#1677FF]/60 text-[#8A6114] dark:text-[#60A5FA] bg-amber-50/70 dark:bg-[#1677FF]/10 rounded-lg hover:bg-amber-100/70 dark:hover:bg-[#1677FF]/20 flex items-center gap-1 transition-colors"
+                          className="border-[#B4882E]/50 dark:border-[#1677FF]/45 text-[#8A6114] dark:text-[#60A5FA] bg-amber-50/70 dark:bg-[#1677FF]/10 hover:bg-amber-100/70 dark:hover:bg-[#1677FF]/20"
                         >
                           <CopyPlus className="w-3.5 h-3.5" />
                           New Draft Copy
-                        </button>
+                        </ChamberButton>
                       )}
-                      <button
-                        type="button"
+                      <ChamberButton
+                        variant="secondary"
+                        size="sm"
                         onClick={() => handlePreview(doc)}
-                        className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-lg text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#101010] flex items-center gap-1 transition-colors"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         Preview
-                      </button>
-                      <button
-                        type="button"
+                      </ChamberButton>
+                      <ChamberButton
+                        variant="primary"
+                        size="sm"
                         onClick={() => handleDownload(doc)}
-                        className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white rounded-lg hover:bg-[#132644] dark:hover:bg-[#2B85FF] flex items-center gap-1 transition-colors"
                       >
                         <Download className="w-3.5 h-3.5" />
                         Download
-                      </button>
+                      </ChamberButton>
                     </div>
                   </div>
                   );
@@ -594,7 +597,7 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
                   Saved Matter Drafts ({drafts.length})
                 </h3>
               </div>
-              <span className="text-xs font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
+              <span className="text-xs font-sans tabular-nums text-slate-500 dark:text-[#A1A1AA]">
                 {cases.length} total case files
               </span>
             </div>
@@ -620,76 +623,78 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
                         {draft.matterTitle}
                       </span>
                       {!canEditThisDraft ? (
-                        <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400 inline-flex items-center gap-1 shrink-0">
+                        <ChamberBadge tone="warning" size="sm">
                           <Lock className="w-3 h-3" />
                           Existing · Read-Only
-                        </span>
+                        </ChamberBadge>
                       ) : draft.origin === 'copied' ? (
-                        <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 shrink-0">
-                          · Editable Copy
-                        </span>
+                        <ChamberBadge tone="success" size="sm">
+                          Editable Copy
+                        </ChamberBadge>
                       ) : null}
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">
-                      {draft.proceedingName} · v<span className="font-mono-tabular">{draft.version}</span> ·{' '}
-                      <span
-                        className={
-                          draft.approvalStatus === 'Advocate Approved'
-                            ? 'text-emerald-700 dark:text-emerald-400 font-medium'
-                            : 'text-amber-700 dark:text-amber-400 font-medium'
-                        }
+                    <div className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-1 flex flex-wrap items-center gap-1.5">
+                      <span>{draft.proceedingName}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-sans tabular-nums">v{draft.version}</span>
+                      <span aria-hidden="true">·</span>
+                      <ChamberBadge
+                        tone={draft.approvalStatus === 'Advocate Approved' ? 'success' : 'warning'}
+                        size="sm"
                       >
                         {draft.approvalStatus}
-                      </span>
+                      </ChamberBadge>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {onCopyDraft && (
-                      <button
-                        type="button"
+                      <ChamberButton
+                        variant="secondary"
+                        size="sm"
                         disabled={copyingId === draft.id}
                         onClick={() => void handleCopyExistingDraft(draft)}
-                        className="px-2.5 py-1.5 text-xs font-semibold border border-[#B4882E]/60 dark:border-[#1677FF]/60 text-[#8A6114] dark:text-[#60A5FA] bg-amber-50/70 dark:bg-[#1677FF]/10 rounded-lg hover:bg-amber-100/70 dark:hover:bg-[#1677FF]/20 flex items-center gap-1"
+                        className="border-[#B4882E]/50 dark:border-[#1677FF]/45 text-[#8A6114] dark:text-[#60A5FA] bg-amber-50/70 dark:bg-[#1677FF]/10 hover:bg-amber-100/70 dark:hover:bg-[#1677FF]/20"
                       >
                         <CopyPlus className="w-3.5 h-3.5" />
                         Create New Draft from Existing Document
-                      </button>
+                      </ChamberButton>
                     )}
                     {canEditThisDraft && draft.approvalStatus !== 'Advocate Approved' && (
-                      <button
-                        type="button"
+                      <ChamberButton
+                        variant="secondary"
+                        size="sm"
                         onClick={() => handleApproveDraftFromCentre(draft)}
-                        className="px-2.5 py-1.5 text-xs font-medium border border-emerald-300 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/35 rounded-lg flex items-center gap-1"
+                        className="border-emerald-300 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/35 hover:bg-emerald-100/80 dark:hover:bg-emerald-950/55"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Approve
-                      </button>
+                      </ChamberButton>
                     )}
-                    <button
-                      type="button"
+                    <ChamberButton
+                      variant="secondary"
+                      size="sm"
                       onClick={() => onOpenCaseInStudio(draft.matterId, draft.id)}
-                      className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-lg text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#101010]"
                     >
                       {canEditThisDraft ? 'Edit Draft' : 'View Read-Only'}
-                    </button>
-                    <button
-                      type="button"
+                    </ChamberButton>
+                    <ChamberButton
+                      variant="primary"
+                      size="sm"
                       onClick={() => handleQuickExportFromDraft(draft, 'DOCX')}
-                      className="px-2.5 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white rounded-lg hover:bg-[#132644] dark:hover:bg-[#2B85FF]"
                     >
                       {draft.clonedArchiveBase64
                         ? draft.clonedArchiveFormat === 'odt'
                           ? 'ODT (Exact)'
                           : 'DOCX (Exact)'
                         : 'DOCX'}
-                    </button>
-                    <button
-                      type="button"
+                    </ChamberButton>
+                    <ChamberButton
+                      variant="secondary"
+                      size="sm"
                       onClick={() => handleQuickExportFromDraft(draft, 'PDF')}
-                      className="px-2.5 py-1.5 text-xs font-medium border border-[#0A1628] dark:border-[#1677FF]/60 text-[#0A1628] dark:text-[#60A5FA] rounded-lg hover:bg-slate-50 dark:hover:bg-[#101010]"
                     >
                       PDF
-                    </button>
+                    </ChamberButton>
                   </div>
                 </div>
                 );
@@ -701,63 +706,58 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
       </div>
 
       {/* Document Preview Modal */}
-      {previewDoc && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <h3 className="text-base font-semibold text-[#0A1628] dark:text-white truncate">
-                  {previewDoc.fileName}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
-                  {previewDoc.folderPath} · {previewDoc.format} · {previewDoc.approvalStatus}
-                </p>
+      <ModalShell
+        open={Boolean(previewDoc)}
+        onClose={() => onSetPreviewDoc(null)}
+        title={previewDoc?.fileName || ''}
+        subtitle={
+          previewDoc
+            ? `${previewDoc.folderPath} · ${previewDoc.format} · ${previewDoc.approvalStatus}`
+            : undefined
+        }
+        maxWidth="max-w-4xl"
+        footer={
+          previewDoc && (
+            <>
+              <ChamberButton
+                variant="secondary"
+                size="sm"
+                onClick={() => window.print()}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Print
+              </ChamberButton>
+              <ChamberButton
+                variant="primary"
+                size="sm"
+                onClick={() => handleDownload(previewDoc)}
+              >
+                <Download className="w-3.5 h-3.5" />
+                Download {previewDoc.format}
+              </ChamberButton>
+            </>
+          )
+        }
+      >
+        {previewDoc && (
+          <div className="p-4 sm:p-6 bg-slate-100 dark:bg-black rounded-xl border border-slate-200 dark:border-[#20232B]">
+            {previewDoc.htmlPreview ? (
+              <div
+                id="printable-court-document"
+                className="court-sheet bg-white text-[#111827] max-w-[210mm] mx-auto px-14 py-12 border border-slate-300 shadow-sm text-[15px]"
+                dangerouslySetInnerHTML={{ __html: previewDoc.htmlPreview }}
+              />
+            ) : (
+              <div
+                id="printable-court-document"
+                className="court-sheet bg-white text-[#111827] max-w-[210mm] mx-auto px-14 py-12 border border-slate-300 shadow-sm whitespace-pre-wrap text-[15px]"
+              >
+                {previewDoc.textPreview}
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-lg text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#101010] flex items-center gap-1"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  Print
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDownload(previewDoc)}
-                  className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white rounded-lg flex items-center gap-1"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Download {previewDoc.format}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSetPreviewDoc(null)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div className="p-6 bg-slate-100 dark:bg-black overflow-y-auto flex-1">
-              {previewDoc.htmlPreview ? (
-                <div
-                  id="printable-court-document"
-                  className="court-sheet bg-white text-[#111827] max-w-[210mm] mx-auto px-14 py-12 border border-slate-300 shadow-sm text-[15px]"
-                  dangerouslySetInnerHTML={{ __html: previewDoc.htmlPreview }}
-                />
-              ) : (
-                <div
-                  id="printable-court-document"
-                  className="court-sheet bg-white text-[#111827] max-w-[210mm] mx-auto px-14 py-12 border border-slate-300 shadow-sm whitespace-pre-wrap text-[15px]"
-                >
-                  {previewDoc.textPreview}
-                </div>
-              )}
-            </div>
+            )}
           </div>
-        </div>
-      )}
+        )}
+      </ModalShell>
     </div>
   );
 };

@@ -9,7 +9,6 @@ import {
   RotateCcw,
   Search,
   Trash2,
-  X,
 } from 'lucide-react';
 import '../styles.css';
 import type { PettyLanguage, PettyTemplate } from '../types';
@@ -21,7 +20,15 @@ import {
   savePettyTemplate,
 } from '../pettyApiClient';
 import { PettyTemplateEditorModal } from './PettyTemplateEditorModal';
-import { SurfaceCard } from '../../components/ui/ChamberPrimitives';
+import {
+  ChamberBadge,
+  ChamberButton,
+  ChamberInput,
+  EmptyState,
+  ModalShell,
+  StatusNotice,
+  SurfaceCard,
+} from '../../components/ui/ChamberPrimitives';
 
 interface PettyTemplatesManagerProps {
   readOnly?: boolean;
@@ -220,24 +227,25 @@ export const PettyTemplatesManager: React.FC<PettyTemplatesManagerProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             {hiddenBuiltIns.length > 0 && !readOnly && (
-              <button
-                type="button"
+              <ChamberButton
+                variant="secondary"
+                size="sm"
                 onClick={() => void handleRestoreHidden()}
-                className="h-9 px-3.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white rounded-full inline-flex items-center gap-1.5 whitespace-nowrap transition-colors hover:bg-slate-50 dark:hover:bg-[#101010]"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Restore Hidden ({hiddenBuiltIns.length})</span>
-              </button>
+              </ChamberButton>
             )}
 
             {readOnly ? (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+              <ChamberBadge tone="amber" size="md">
                 <Lock className="w-3.5 h-3.5" />
                 Read-Only for Remote Users
-              </span>
+              </ChamberBadge>
             ) : (
-              <button
-                type="button"
+              <ChamberButton
+                variant="primary"
+                size="sm"
                 onClick={() =>
                   setEditorState({
                     open: true,
@@ -245,36 +253,31 @@ export const PettyTemplatesManager: React.FC<PettyTemplatesManagerProps> = ({
                     defaultLang: langFilter === 'hindi' ? 'hindi' : 'english',
                   })
                 }
-                className="h-9 px-4 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white rounded-full inline-flex items-center gap-1.5 whitespace-nowrap transition-all shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.4)]"
               >
                 <FileUp className="w-3.5 h-3.5" />
                 <span>Add / Extract Template (Word / PDF)</span>
-              </button>
+              </ChamberButton>
             )}
           </div>
         </div>
 
-        {error && (
-          <div className="px-3.5 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-300">
-            {error}
-          </div>
-        )}
+        {error && <StatusNotice tone="error" message={error} />}
 
         {/* Language + Search + Category Filter Bar */}
         <div className="pt-3 border-t border-slate-100 dark:border-[#20232B] space-y-2.5">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md">
-              <Search className="w-3.5 h-3.5 text-slate-400 dark:text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search contracts, rent lease, by-laws, notice, किरायानामा..."
-                className="w-full h-9 pl-9 pr-4 text-xs border border-slate-300 dark:border-[#20232B] rounded-full bg-slate-50 dark:bg-[#0B0B0B] text-slate-900 dark:text-white focus:outline-none focus:border-[#1677FF]"
-              />
-            </div>
+            <ChamberInput
+              type="text"
+              inputSize="sm"
+              leftIcon={<Search className="w-3.5 h-3.5" />}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search contracts, rent lease, by-laws, notice, किरायानामा..."
+              containerClassName="flex-1 max-w-md"
+              className="bg-slate-50 dark:bg-[#0B0B0B]"
+            />
 
-            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] rounded-full self-start md:self-auto">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] rounded-xl self-start md:self-auto">
               {(
                 [
                   ['all', 'All Languages'],
@@ -289,7 +292,7 @@ export const PettyTemplatesManager: React.FC<PettyTemplatesManagerProps> = ({
                     setLangFilter(id);
                     setCategoryFilter('All');
                   }}
-                  className={`px-3.5 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
                     langFilter === id
                       ? 'bg-white dark:bg-[#1677FF] text-[#0A1628] dark:text-white shadow-xs'
                       : 'text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
@@ -307,7 +310,7 @@ export const PettyTemplatesManager: React.FC<PettyTemplatesManagerProps> = ({
                 key={cat}
                 type="button"
                 onClick={() => setCategoryFilter(cat)}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`px-3 py-1 rounded-xl text-xs font-medium transition-colors whitespace-nowrap ${
                   categoryFilter === cat
                     ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
                     : 'bg-slate-100 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border border-slate-200 dark:border-[#20232B] hover:text-[#0A1628] dark:hover:text-white'
@@ -322,8 +325,13 @@ export const PettyTemplatesManager: React.FC<PettyTemplatesManagerProps> = ({
 
       {/* Templates Grid */}
       {filteredTemplates.length === 0 ? (
-        <SurfaceCard padding="lg" className="text-center text-xs text-slate-500 dark:text-[#A1A1AA]">
-          No Petty templates match your current filter.
+        <SurfaceCard padding="none">
+          <EmptyState
+            icon={Briefcase}
+            title="No Petty Templates Found"
+            description="No Petty templates match your current filter."
+            compact
+          />
         </SurfaceCard>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -348,22 +356,8 @@ export const PettyTemplatesManager: React.FC<PettyTemplatesManagerProps> = ({
                       <span>{isHindiTpl ? 'हिंदी · Legal' : 'English · A4'}</span>
                       <span aria-hidden="true">·</span>
                       <span>{tpl.category}</span>
-                      {isPureCustom && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-emerald-700 dark:text-emerald-400 font-medium">
-                            Custom
-                          </span>
-                        </>
-                      )}
-                      {isOverriddenBuiltIn && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-amber-700 dark:text-[#F59E0B] font-medium">
-                            Customized
-                          </span>
-                        </>
-                      )}
+                      {isPureCustom && <ChamberBadge tone="green">Custom</ChamberBadge>}
+                      {isOverriddenBuiltIn && <ChamberBadge tone="amber">Customized</ChamberBadge>}
                     </div>
                     <p className="text-xs text-slate-600 dark:text-[#A1A1AA] mt-1.5 line-clamp-2">
                       {tpl.description || tpl.defaultTitle}
@@ -376,7 +370,7 @@ export const PettyTemplatesManager: React.FC<PettyTemplatesManagerProps> = ({
                     </p>
                   )}
 
-                  <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] flex flex-wrap gap-x-2.5 gap-y-1 font-sans font-mono-tabular">
+                  <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] flex flex-wrap gap-x-2.5 gap-y-1 font-sans tabular-nums">
                     <span>Clauses: {tpl.clauses.length}</span>
                     <span aria-hidden="true">·</span>
                     <span>Schedules: {tpl.schedules.length}</span>
@@ -384,19 +378,20 @@ export const PettyTemplatesManager: React.FC<PettyTemplatesManagerProps> = ({
                 </div>
 
                 <div className="pt-2.5 border-t border-slate-100 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-2 font-sans">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <ChamberButton
+                      variant="secondary"
+                      size="sm"
                       onClick={() => setPreviewTpl(tpl)}
-                      className="h-8 px-2.5 text-xs font-medium border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white rounded-lg inline-flex items-center gap-1"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Preview</span>
-                    </button>
+                    </ChamberButton>
                     {!readOnly && (
                       <>
-                        <button
-                          type="button"
+                        <ChamberButton
+                          variant="secondary"
+                          size="sm"
                           onClick={() =>
                             setEditorState({
                               open: true,
@@ -404,19 +399,18 @@ export const PettyTemplatesManager: React.FC<PettyTemplatesManagerProps> = ({
                               defaultLang: tpl.language,
                             })
                           }
-                          className="h-8 px-2.5 text-xs font-medium border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white rounded-lg inline-flex items-center gap-1"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>Edit</span>
-                        </button>
-                        <button
-                          type="button"
+                        </ChamberButton>
+                        <ChamberButton
+                          variant="secondary"
+                          size="sm"
                           onClick={() => void handleDuplicateTemplate(tpl)}
-                          className="h-8 px-2.5 text-xs font-medium border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white rounded-lg inline-flex items-center gap-1"
                         >
                           <Copy className="w-3.5 h-3.5" />
                           <span>Duplicate</span>
-                        </button>
+                        </ChamberButton>
                       </>
                     )}
                   </div>
@@ -424,31 +418,32 @@ export const PettyTemplatesManager: React.FC<PettyTemplatesManagerProps> = ({
                   {!readOnly && (
                     <div>
                       {isConfirmingDel ? (
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
+                        <div className="flex items-center gap-1.5">
+                          <ChamberButton
+                            variant="danger"
+                            size="sm"
                             onClick={() => void handleDeleteTemplateItem(tpl)}
-                            className="h-8 px-2.5 text-xs font-semibold bg-red-600 text-white rounded-lg"
                           >
                             Confirm
-                          </button>
-                          <button
-                            type="button"
+                          </ChamberButton>
+                          <ChamberButton
+                            variant="secondary"
+                            size="sm"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="h-8 px-2 text-xs border border-slate-200 dark:border-[#20232B] rounded-lg"
                           >
                             Cancel
-                          </button>
+                          </ChamberButton>
                         </div>
                       ) : (
-                        <button
-                          type="button"
+                        <ChamberButton
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setConfirmDeleteId(tpl.id)}
-                          className="h-8 px-2.5 text-xs font-medium border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 rounded-lg inline-flex items-center gap-1"
+                          className="border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>{builtInIds.has(tpl.id) ? 'Hide' : 'Delete'}</span>
-                        </button>
+                        </ChamberButton>
                       )}
                     </div>
                   )}
@@ -460,98 +455,87 @@ export const PettyTemplatesManager: React.FC<PettyTemplatesManagerProps> = ({
       )}
 
       {/* PREVIEW MODAL */}
-      {previewTpl && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col">
-            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
-              <div>
-                <h3
-                  className={`text-base font-bold text-[#0A1628] dark:text-white ${
-                    previewTpl.language === 'hindi' ? 'petty-hindi-font' : ''
-                  }`}
-                >
-                  {previewTpl.name}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {previewTpl.language === 'hindi' ? 'हिंदी · Legal (Mangal)' : 'English · A4'} ·{' '}
-                  {previewTpl.category}
-                </p>
+      <ModalShell
+        open={Boolean(previewTpl)}
+        onClose={() => setPreviewTpl(null)}
+        title={previewTpl?.name || 'Template Preview'}
+        subtitle={
+          previewTpl
+            ? `${previewTpl.language === 'hindi' ? 'हिंदी · Legal (Mangal)' : 'English · A4'} · ${previewTpl.category}`
+            : undefined
+        }
+        maxWidthClass="max-w-3xl"
+        footer={
+          <ChamberButton variant="secondary" size="sm" onClick={() => setPreviewTpl(null)}>
+            Close
+          </ChamberButton>
+        }
+      >
+        {previewTpl && (
+          <div
+            className={`text-sm ${previewTpl.language === 'hindi' ? 'petty-hindi-font' : ''}`}
+          >
+            <div className="bg-white text-slate-900 border border-slate-200 p-7 rounded-lg space-y-4 leading-relaxed">
+              <div className="text-center font-bold underline text-base">
+                {previewTpl.defaultTitle || previewTpl.name}
               </div>
-              <button
-                type="button"
-                onClick={() => setPreviewTpl(null)}
-                className="p-1.5 rounded-lg border border-slate-200 dark:border-[#20232B]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div
-              className={`p-6 overflow-y-auto bg-slate-50 dark:bg-black text-sm ${
-                previewTpl.language === 'hindi' ? 'petty-hindi-font' : ''
-              }`}
-            >
-              <div className="bg-white text-slate-900 border border-slate-200 p-7 rounded-lg space-y-4 leading-relaxed">
-                <div className="text-center font-bold underline text-base">
-                  {previewTpl.defaultTitle || previewTpl.name}
+              {previewTpl.defaultSubTitle && (
+                <div className="text-center text-xs font-semibold">
+                  {previewTpl.defaultSubTitle}
                 </div>
-                {previewTpl.defaultSubTitle && (
-                  <div className="text-center text-xs font-semibold">
-                    {previewTpl.defaultSubTitle}
-                  </div>
-                )}
-                {previewTpl.defaultGoverningLaw && (
-                  <div className="text-center text-xs text-slate-600">
-                    {previewTpl.defaultGoverningLaw}
-                  </div>
-                )}
-                {previewTpl.partiesIntro && <p>{previewTpl.partiesIntro}</p>}
-                {previewTpl.recitals.length > 0 && (
-                  <div>
-                    <div className="font-bold underline mb-1">{previewTpl.recitalsHeading}</div>
-                    <ul className="list-disc pl-5 space-y-1">
-                      {previewTpl.recitals.map((r, idx) => (
-                        <li key={idx}>{r}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
+              )}
+              {previewTpl.defaultGoverningLaw && (
+                <div className="text-center text-xs text-slate-600">
+                  {previewTpl.defaultGoverningLaw}
+                </div>
+              )}
+              {previewTpl.partiesIntro && <p>{previewTpl.partiesIntro}</p>}
+              {previewTpl.recitals.length > 0 && (
                 <div>
-                  <div className="font-bold underline mb-1">{previewTpl.clausesHeading}</div>
-                  <ol className="list-decimal pl-5 space-y-1.5">
-                    {previewTpl.clauses.map((c, idx) => (
-                      <li key={idx}>
-                        {c.chapterTitle && (
-                          <div className="font-bold mt-2 mb-0.5">{c.chapterTitle}</div>
-                        )}
-                        {c.heading && <span className="font-semibold">{c.heading}: </span>}
-                        <span>{c.text}</span>
-                      </li>
+                  <div className="font-bold underline mb-1">{previewTpl.recitalsHeading}</div>
+                  <ul className="list-disc pl-5 space-y-1">
+                    {previewTpl.recitals.map((r, idx) => (
+                      <li key={idx}>{r}</li>
                     ))}
-                  </ol>
+                  </ul>
                 </div>
-                {previewTpl.schedules.length > 0 && (
-                  <div className="space-y-2">
-                    {previewTpl.schedules.map((s, idx) => (
-                      <div key={idx}>
-                        <div className="font-bold">{s.title}</div>
-                        <div className="text-xs text-slate-600">
-                          Columns: {s.columns.join(' | ')}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {previewTpl.executionNote && (
-                  <div className="pt-2 border-t border-slate-200">
-                    <div className="font-bold mb-1">{previewTpl.executionHeading}</div>
-                    <p>{previewTpl.executionNote}</p>
-                  </div>
-                )}
+              )}
+              <div>
+                <div className="font-bold underline mb-1">{previewTpl.clausesHeading}</div>
+                <ol className="list-decimal pl-5 space-y-1.5">
+                  {previewTpl.clauses.map((c, idx) => (
+                    <li key={idx}>
+                      {c.chapterTitle && (
+                        <div className="font-bold mt-2 mb-0.5">{c.chapterTitle}</div>
+                      )}
+                      {c.heading && <span className="font-semibold">{c.heading}: </span>}
+                      <span>{c.text}</span>
+                    </li>
+                  ))}
+                </ol>
               </div>
+              {previewTpl.schedules.length > 0 && (
+                <div className="space-y-2">
+                  {previewTpl.schedules.map((s, idx) => (
+                    <div key={idx}>
+                      <div className="font-bold">{s.title}</div>
+                      <div className="text-xs text-slate-600">
+                        Columns: {s.columns.join(' | ')}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {previewTpl.executionNote && (
+                <div className="pt-2 border-t border-slate-200">
+                  <div className="font-bold mb-1">{previewTpl.executionHeading}</div>
+                  <p>{previewTpl.executionNote}</p>
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalShell>
 
       {/* ADD / EXTRACT (WORD & PDF) / EDIT PETTY TEMPLATE MODAL */}
       {editorState.open && (

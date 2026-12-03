@@ -22,7 +22,12 @@ import {
 } from 'lucide-react';
 import '../styles.css';
 import {
+  ChamberBadge,
+  ChamberButton,
   ChamberHeroBanner,
+  ChamberSelect,
+  EmptyState,
+  ModalShell,
   SurfaceCard,
 } from '../../components/ui/ChamberPrimitives';
 import type { ChamberUser, SecuritySettings } from '../../types/legal';
@@ -2112,291 +2117,275 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
       </div>
 
       {/* TEMPLATES MODAL */}
-      {showTemplatesModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-[#0A1628] dark:text-white">
-                  जिला न्यायालय हिंदी टेम्पलेट पुस्तकालय
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
-                  प्रारंभ करने हेतु कोई भी टेम्पलेट चुनें (चयन के बाद प्रत्येक भाग पूर्णतः संपादनीय है)
-                </p>
-              </div>
+      <ModalShell
+        open={showTemplatesModal}
+        onClose={() => setShowTemplatesModal(false)}
+        title="जिला न्यायालय हिंदी टेम्पलेट पुस्तकालय"
+        subtitle="प्रारंभ करने हेतु कोई भी टेम्पलेट चुनें (चयन के बाद प्रत्येक भाग पूर्णतः संपादनीय है)"
+        maxWidthClass="max-w-4xl"
+        footer={
+          <ChamberButton variant="secondary" size="sm" onClick={() => setShowTemplatesModal(false)}>
+            बंद करें
+          </ChamberButton>
+        }
+      >
+        <div className="space-y-4">
+          <div className="pb-3 border-b border-slate-100 dark:border-[#20232B] flex flex-wrap gap-1.5">
+            {[
+              'सभी',
+              'दीवानी (Civil)',
+              'दाण्डिक (Criminal)',
+              'पारिवारिक / अन्य (Family & Misc)',
+              'कस्टम (Custom)',
+            ].map((cat) => (
               <button
+                key={cat}
                 type="button"
-                onClick={() => setShowTemplatesModal(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#101010]"
+                onClick={() => setTemplateCategoryFilter(cat)}
+                className={`px-3 py-1 rounded-xl text-xs font-medium transition-colors ${
+                  templateCategoryFilter === cat
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                    : 'bg-slate-100 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border border-slate-200 dark:border-[#20232B]'
+                }`}
               >
-                <X className="w-4 h-4" />
+                {cat}
               </button>
-            </div>
+            ))}
+          </div>
 
-            <div className="px-5 py-2.5 border-b border-slate-100 dark:border-[#20232B] flex flex-wrap gap-1.5">
-              {[
-                'सभी',
-                'दीवानी (Civil)',
-                'दाण्डिक (Criminal)',
-                'पारिवारिक / अन्य (Family & Misc)',
-                'कस्टम (Custom)',
-              ].map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setTemplateCategoryFilter(cat)}
-                  className={`px-3 py-1 rounded-lg text-xs font-medium ${
-                    templateCategoryFilter === cat
-                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white'
-                      : 'bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-[#A1A1AA]'
-                  }`}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {allTemplates
+              .filter(
+                (t) =>
+                  templateCategoryFilter === 'सभी' || t.category === templateCategoryFilter
+              )
+              .map((tpl) => (
+                <div
+                  key={tpl.id}
+                  className="p-3.5 rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B] flex flex-col justify-between gap-3"
                 >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3">
-              {allTemplates
-                .filter(
-                  (t) =>
-                    templateCategoryFilter === 'सभी' || t.category === templateCategoryFilter
-                )
-                .map((tpl) => (
-                  <div
-                    key={tpl.id}
-                    className="p-3.5 rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B] flex flex-col justify-between gap-3"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <h4 className="text-sm font-bold text-[#0A1628] dark:text-white">
-                          {tpl.name}
-                        </h4>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-slate-200 dark:bg-[#101010] text-slate-700 dark:text-[#A1A1AA] shrink-0">
-                          {tpl.category}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA] mt-0.5">
-                        {tpl.englishSubtitle}
-                      </p>
-                      <p className="text-xs text-slate-600 dark:text-[#A1A1AA] mt-1.5">
-                        {tpl.defaultDraftTitle}
-                      </p>
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="text-sm font-bold text-[#0A1628] dark:text-white">
+                        {tpl.name}
+                      </h4>
+                      <ChamberBadge tone="neutral">{tpl.category}</ChamberBadge>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void handleStartFromTemplate(tpl)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white hover:opacity-90"
-                      >
-                        इस टेम्पलेट से नया मसौदा खोलें
-                      </button>
-                      {tpl.isCustom && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await deleteDistrictTemplate(tpl.id);
-                            setCustomTemplates((prev) => prev.filter((x) => x.id !== tpl.id));
-                          }}
-                          className="text-xs text-red-600 hover:underline"
-                        >
-                          हटाएँ
-                        </button>
-                      )}
-                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA] mt-0.5">
+                      {tpl.englishSubtitle}
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-[#A1A1AA] mt-1.5">
+                      {tpl.defaultDraftTitle}
+                    </p>
                   </div>
-                ))}
-            </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <ChamberButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() => void handleStartFromTemplate(tpl)}
+                    >
+                      इस टेम्पलेट से नया मसौदा खोलें
+                    </ChamberButton>
+                    {tpl.isCustom && (
+                      <ChamberButton
+                        variant="ghost"
+                        size="sm"
+                        onClick={async () => {
+                          await deleteDistrictTemplate(tpl.id);
+                          setCustomTemplates((prev) => prev.filter((x) => x.id !== tpl.id));
+                        }}
+                        className="text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                      >
+                        हटाएँ
+                      </ChamberButton>
+                    )}
+                  </div>
+                </div>
+              ))}
           </div>
         </div>
-      )}
+      </ModalShell>
 
       {/* SAVED DRAFTS MODAL */}
-      {showDraftsModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-[#0A1628] dark:text-white">
-                  सहेजे गए जिला न्यायालय मसौदे ({drafts.length})
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
-                  उच्च न्यायालय अभिलेखों से पूर्णतः पृथक स्थानीय संग्रह
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowDraftsModal(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#101010]"
+      <ModalShell
+        open={showDraftsModal}
+        onClose={() => setShowDraftsModal(false)}
+        title={`सहेजे गए जिला न्यायालय मसौदे (${drafts.length})`}
+        subtitle="उच्च न्यायालय अभिलेखों से पूर्णतः पृथक स्थानीय संग्रह"
+        maxWidthClass="max-w-3xl"
+        footer={
+          <ChamberButton variant="secondary" size="sm" onClick={() => setShowDraftsModal(false)}>
+            बंद करें
+          </ChamberButton>
+        }
+      >
+        <div className="space-y-2.5">
+          {drafts.length === 0 ? (
+            <EmptyState
+              icon={FolderOpen}
+              title="कोई सहेजा गया जिला न्यायालय मसौदा नहीं"
+              description='अभी कोई सहेजा गया जिला न्यायालय मसौदा नहीं है। वर्तमान मसौदा स्वतः सहेजा जाएगा अथवा "सहेजें" बटन दबाएँ।'
+              compact
+            />
+          ) : (
+            drafts.map((d) => (
+              <div
+                key={d.id}
+                className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
+                  d.id === activeDraft.id
+                    ? 'border-[#C59B43] bg-[#C59B43]/10 dark:border-[#1677FF] dark:bg-[#1677FF]/10'
+                    : 'border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B]'
+                }`}
               >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-2.5">
-              {drafts.length === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-500">
-                  अभी कोई सहेजा गया जिला न्यायालय मसौदा नहीं है। वर्तमान मसौदा स्वतः सहेजा जाएगा अथवा
-                  &quot;सहेजें&quot; बटन दबाएँ।
-                </div>
-              ) : (
-                drafts.map((d) => (
-                  <div
-                    key={d.id}
-                    className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
-                      d.id === activeDraft.id
-                        ? 'border-[#C59B43] bg-[#C59B43]/10'
-                        : 'border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B]'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-bold text-[#0A1628] dark:text-white truncate">
-                        {d.draftTitle || d.templateName}
-                      </div>
-                      <div className="text-xs text-slate-600 dark:text-[#A1A1AA] truncate">
-                        {d.firstParties[0]?.name || d.firstPartyLabel} बनाम{' '}
-                        {d.secondParties[0]?.name || d.secondPartyLabel} · {d.districtPlace}
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
-                        अंतिम अद्यतन: {new Date(d.updatedAt).toLocaleString('hi-IN')}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          dirtyRef.current = false;
-                          setActiveDraft(d);
-                          setShowDraftsModal(false);
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white"
-                      >
-                        खोलें
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDuplicateDraft(d.id)}
-                        title="प्रतिलिपि बनाएँ"
-                        className="p-1.5 rounded-lg border border-slate-300 dark:border-[#20232B]"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteDraft(d.id)}
-                        title="हटाएँ"
-                        className="p-1.5 rounded-lg border border-red-300 dark:border-red-800 text-red-600"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-bold text-[#0A1628] dark:text-white truncate">
+                    {d.draftTitle || d.templateName}
                   </div>
-                ))
-              )}
-            </div>
-          </div>
+                  <div className="text-xs text-slate-600 dark:text-[#A1A1AA] truncate">
+                    {d.firstParties[0]?.name || d.firstPartyLabel} बनाम{' '}
+                    {d.secondParties[0]?.name || d.secondPartyLabel} · {d.districtPlace}
+                  </div>
+                  <div className="text-[11px] text-slate-400 dark:text-[#71717A] mt-0.5 tabular-nums">
+                    अंतिम अद्यतन: {new Date(d.updatedAt).toLocaleString('hi-IN')}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <ChamberButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      dirtyRef.current = false;
+                      setActiveDraft(d);
+                      setShowDraftsModal(false);
+                    }}
+                  >
+                    खोलें
+                  </ChamberButton>
+                  <ChamberButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleDuplicateDraft(d.id)}
+                    title="प्रतिलिपि बनाएँ"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </ChamberButton>
+                  <ChamberButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleDeleteDraft(d.id)}
+                    title="हटाएँ"
+                    className="border-red-300 dark:border-red-900/40 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </ChamberButton>
+                </div>
+              </div>
+            ))
+          )}
         </div>
-      )}
+      </ModalShell>
 
       {/* SAVE AS CUSTOM TEMPLATE DIALOG */}
-      {showSaveTemplateDialog && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSaveCurrentAsTemplate}
-            className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-md w-full p-5 space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#0A1628] dark:text-white">
-                कस्टम टेम्पलेट के रूप में सहेजें
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowSaveTemplateDialog(false)}
-                className="p-1"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div>
-              <label className="block text-xs mb-1">टेम्पलेट का नाम</label>
-              <HindiField
-                value={customTemplateName}
-                onChange={setCustomTemplateName}
-                placeholder="जैसे — मेरा वसूली वाद प्रारूप"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-xs mb-1">श्रेणी</label>
-              <select
-                value={customTemplateCategory}
-                onChange={(e) =>
-                  setCustomTemplateCategory(e.target.value as DistrictTemplateCategory)
-                }
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
-              >
-                <option value="कस्टम (Custom)">कस्टम (Custom)</option>
-                <option value="दीवानी (Civil)">दीवानी (Civil)</option>
-                <option value="दाण्डिक (Criminal)">दाण्डिक (Criminal)</option>
-                <option value="पारिवारिक / अन्य (Family & Misc)">
-                  पारिवारिक / अन्य (Family & Misc)
-                </option>
-              </select>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowSaveTemplateDialog(false)}
-                className="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-[#20232B]"
-              >
-                रद्द करें
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-1.5 text-xs font-medium rounded-lg bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white"
-              >
-                टेम्पलेट सहेजें
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* FINAL CHECK MODAL */}
-      {showFinalCheckModal.open && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="max-w-2xl w-full relative">
-            <button
-              type="button"
-              onClick={() => setShowFinalCheckModal({ open: false })}
-              className="absolute top-3 right-3 p-1.5 rounded-lg bg-slate-100 dark:bg-[#101010] text-slate-600 dark:text-[#A1A1AA] z-10"
-              aria-label="बंद करें"
+      <ModalShell
+        open={showSaveTemplateDialog}
+        onClose={() => setShowSaveTemplateDialog(false)}
+        title="कस्टम टेम्पलेट के रूप में सहेजें"
+        maxWidthClass="max-w-md"
+        footer={
+          <>
+            <ChamberButton
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowSaveTemplateDialog(false)}
             >
-              <X className="w-4 h-4" />
-            </button>
-            <FinalCheckPanel
-              issues={finalCheckIssues}
-              onFixDoubledSpaces={() => updateDraft((prev) => cleanDraftDoubledSpaces(prev))}
-              onFixLatinPunctuation={() =>
-                updateDraft((prev) => cleanDraftLatinPunctuation(prev))
-              }
-              exportActionLabel={
-                showFinalCheckModal.pendingAction === 'docx'
-                  ? 'DOCX डाउनलोड करें'
-                  : showFinalCheckModal.pendingAction === 'pdf'
-                    ? 'PDF प्रिंट खोलें'
-                    : undefined
-              }
-              onProceedExport={
-                showFinalCheckModal.pendingAction
-                  ? () => void handleExportAction(showFinalCheckModal.pendingAction!, true)
-                  : undefined
-              }
+              रद्द करें
+            </ChamberButton>
+            <ChamberButton
+              type="submit"
+              form="district-save-custom-tpl-form"
+              variant="primary"
+              size="sm"
+            >
+              टेम्पलेट सहेजें
+            </ChamberButton>
+          </>
+        }
+      >
+        <form
+          id="district-save-custom-tpl-form"
+          onSubmit={handleSaveCurrentAsTemplate}
+          className="space-y-3"
+        >
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+              टेम्पलेट का नाम
+            </label>
+            <HindiField
+              value={customTemplateName}
+              onChange={setCustomTemplateName}
+              placeholder="जैसे — मेरा वसूली वाद प्रारूप"
+              className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl"
             />
           </div>
-        </div>
-      )}
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+              श्रेणी
+            </label>
+            <ChamberSelect
+              selectSize="sm"
+              value={customTemplateCategory}
+              onChange={(e) =>
+                setCustomTemplateCategory(e.target.value as DistrictTemplateCategory)
+              }
+            >
+              <option value="कस्टम (Custom)">कस्टम (Custom)</option>
+              <option value="दीवानी (Civil)">दीवानी (Civil)</option>
+              <option value="दाण्डिक (Criminal)">दाण्डिक (Criminal)</option>
+              <option value="पारिवारिक / अन्य (Family & Misc)">
+                पारिवारिक / अन्य (Family &amp; Misc)
+              </option>
+            </ChamberSelect>
+          </div>
+        </form>
+      </ModalShell>
+
+      {/* FINAL CHECK MODAL */}
+      <ModalShell
+        open={showFinalCheckModal.open}
+        onClose={() => setShowFinalCheckModal({ open: false })}
+        title="अंतिम प्रारूप जाँच (14-Point Check)"
+        maxWidthClass="max-w-2xl"
+        footer={
+          <ChamberButton
+            variant="secondary"
+            size="sm"
+            onClick={() => setShowFinalCheckModal({ open: false })}
+          >
+            बंद करें
+          </ChamberButton>
+        }
+      >
+        <FinalCheckPanel
+          issues={finalCheckIssues}
+          onFixDoubledSpaces={() => updateDraft((prev) => cleanDraftDoubledSpaces(prev))}
+          onFixLatinPunctuation={() =>
+            updateDraft((prev) => cleanDraftLatinPunctuation(prev))
+          }
+          exportActionLabel={
+            showFinalCheckModal.pendingAction === 'docx'
+              ? 'DOCX डाउनलोड करें'
+              : showFinalCheckModal.pendingAction === 'pdf'
+                ? 'PDF प्रिंट खोलें'
+                : undefined
+          }
+          onProceedExport={
+            showFinalCheckModal.pendingAction
+              ? () => void handleExportAction(showFinalCheckModal.pendingAction!, true)
+              : undefined
+          }
+        />
+      </ModalShell>
     </div>
   );
 };
