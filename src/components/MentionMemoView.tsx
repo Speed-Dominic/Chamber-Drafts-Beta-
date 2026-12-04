@@ -55,12 +55,6 @@ import {
   URGENCY_PRESETS,
 } from '../services/mentionMemoEngine';
 import { MENTION_MEMO_FORMAT_STORE_ID } from '../services/localVault';
-import {
-  ChamberHeroBanner,
-  ConfirmDialog,
-  StatusNotice,
-  SurfaceCard,
-} from './ui/ChamberPrimitives';
 
 interface MentionMemoViewProps {
   cases: CaseMatter[];
@@ -146,8 +140,6 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
   } | null>(null);
 
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
-  const [confirmDeleteRecordId, setConfirmDeleteRecordId] = useState<string | null>(null);
-  const [confirmRemoveFormat, setConfirmRemoveFormat] = useState(false);
 
   const standardPreviewHtml = useMemo(() => buildStandardMentionMemoHtml(values), [values]);
 
@@ -695,41 +687,61 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
       />
 
       {notice && (
-        <StatusNotice
-          tone={notice.type}
-          message={notice.msg}
-          onDismiss={() => setNotice(null)}
-        />
+        <div
+          className={`flex items-start gap-2.5 px-4 py-3 rounded-xl border text-xs ${
+            notice.type === 'success'
+              ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/50 text-emerald-900 dark:text-emerald-200'
+              : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800/50 text-red-900 dark:text-red-200'
+          }`}
+        >
+          {notice.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
+          )}
+          <span>{notice.msg}</span>
+        </div>
       )}
 
-      {/* Home-Style Hero Banner */}
-      <ChamberHeroBanner
-        compact
-        icon={FileCode2}
-        title="Constant Mention Memo Format"
-        subtitle={
-          mentionMemoFormat
-            ? `Active Format: ${mentionMemoFormat.fileName} (${mentionMemoFormat.archiveFormat.toUpperCase()} · ${(mentionMemoFormat.fileSizeBytes / 1024).toFixed(1)} KB · ${mappedSlotCount} fillable fields mapped)`
-            : 'Single-page A4 Mention Memo across all case types · Upload your chamber .docx / .odt format once or use the built-in format.'
-        }
-        contextChips={
-          <>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
-              1 Page A4 Document
-            </span>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
-              {mentionMemos.length} saved memo(s)
-            </span>
-          </>
-        }
-        actions={
-          <>
+      {/* Constant Format Header Card */}
+      <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <FileCode2 className="w-4 h-4 text-[#C59B43]" />
+              <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
+                Constant Mention Memo Format (Single-Page Across All Case Types)
+              </h3>
+              <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-100 dark:bg-[#101622] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#232B3A]">
+                1 Page A4 Document
+              </span>
+            </div>
+            {mentionMemoFormat ? (
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Active Format:{' '}
+                <span className="font-medium text-[#0A1628] dark:text-[#E6C885]">
+                  {mentionMemoFormat.fileName}
+                </span>{' '}
+                ({mentionMemoFormat.archiveFormat.toUpperCase()} ·{' '}
+                {(mentionMemoFormat.fileSizeBytes / 1024).toFixed(1)} KB · {mappedSlotCount}{' '}
+                fillable fields mapped, remaining format preserved verbatim)
+              </p>
+            ) : (
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Upload your chamber’s constant <span className="font-medium">.docx</span> or{' '}
+                <span className="font-medium">.odt</span> Mention Memo format once. It will be
+                reused across all case types to generate a clean single-page output.
+              </p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
             {!isNonAdminRemote && (
               <button
                 type="button"
                 disabled={isUploadingFormat}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#0A1628] hover:bg-blue-50 dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white text-xs font-semibold transition-all shadow-xs whitespace-nowrap disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black transition-colors disabled:opacity-60"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>
@@ -746,9 +758,9 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               <button
                 type="button"
                 onClick={() => setShowSlotMapper((s) => !s)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium whitespace-nowrap transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#141A26] transition-colors"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-blue-200 dark:text-[#60A5FA]" />
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#C59B43]" />
                 <span>{showSlotMapper ? 'Hide Field Mapping' : `Field Mapping (${mappedSlotCount})`}</span>
               </button>
             )}
@@ -756,7 +768,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
             <button
               type="button"
               onClick={handleDownloadStarterDocx}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium whitespace-nowrap transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#141A26] transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Starter .DOCX</span>
@@ -765,26 +777,25 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
             {!isNonAdminRemote && mentionMemoFormat && (
               <button
                 type="button"
-                onClick={() => setConfirmRemoveFormat(true)}
+                onClick={handleRemoveConstantFormat}
                 title="Clear uploaded format"
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-red-500/20 hover:bg-red-500/35 border border-red-300/30 text-white text-xs font-medium transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-lg border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             )}
-          </>
-        }
-      />
+          </div>
+        </div>
 
-      {/* Inline Field Slot Mapper for Uploaded Constant Format */}
-      {mentionMemoFormat && showSlotMapper && (
-        <SurfaceCard padding="md" className="space-y-3">
+        {/* Inline Field Slot Mapper for Uploaded Constant Format */}
+        {mentionMemoFormat && showSlotMapper && (
+          <div className="pt-4 border-t border-slate-200 dark:border-[#1E2533] space-y-3">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <h4 className="text-xs font-semibold text-[#0A1628] dark:text-white">
+                <h4 className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
                   Uploaded Format Slot Mapping
                 </h4>
-                <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
                   Choose which lines or table cells in your uploaded file stay fixed verbatim and
                   which ones receive the Mention Memo details.
                 </p>
@@ -792,14 +803,14 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               <button
                 type="button"
                 onClick={handleRefreshExactOutput}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Apply &amp; Preview</span>
               </button>
             </div>
 
-            <div className="max-h-80 overflow-y-auto border border-slate-200 dark:border-[#20232B] rounded-lg divide-y divide-slate-100 dark:divide-[#20232B]/70">
+            <div className="max-h-80 overflow-y-auto border border-slate-200 dark:border-[#1E2533] rounded-lg divide-y divide-slate-100 dark:divide-[#1A202C]">
               {mentionMemoFormat.slotMappings
                 .filter((m) => m.originalText.trim().length > 0)
                 .map((m) => {
@@ -807,13 +818,13 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   return (
                     <div
                       key={m.nodeId}
-                      className="grid grid-cols-1 md:grid-cols-12 gap-2 px-3 py-2 text-xs items-center bg-white dark:bg-[#080808]"
+                      className="grid grid-cols-1 md:grid-cols-12 gap-2 px-3 py-2 text-xs items-center bg-white dark:bg-[#090C12]"
                     >
                       <div className="md:col-span-5 min-w-0">
-                        <span className="text-[11px] font-mono uppercase text-slate-500 dark:text-[#A1A1AA] mr-2">
-                          {m.kind === 'table_row' ? 'ROW' : 'TEXT'} ·
+                        <span className="inline-block text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#131A26] text-slate-600 dark:text-slate-400 mr-1.5">
+                          {m.kind === 'table_row' ? 'ROW' : 'TEXT'}
                         </span>
-                        <span className="text-slate-800 dark:text-white break-words">
+                        <span className="text-slate-800 dark:text-slate-200 break-words">
                           {m.cells && m.cells.length > 0
                             ? m.cells.join('  |  ')
                             : m.originalText}
@@ -838,7 +849,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                                   : undefined,
                             });
                           }}
-                          className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white"
+                          className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
                         >
                           <option value="keep">Keep Verbatim</option>
                           <option value="replace">Fill / Replace</option>
@@ -869,7 +880,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                                         cellMappings: nextCellsMap,
                                       });
                                     }}
-                                    className="w-full px-1.5 py-0.5 text-[11px] rounded border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white"
+                                    className="w-full px-1.5 py-0.5 text-[11px] rounded border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
                                   >
                                     {FIELD_KEYS_LIST.map((fk) => (
                                       <option key={fk} value={fk}>
@@ -888,7 +899,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                                   fieldKey: e.target.value as MentionMemoFieldKey,
                                 })
                               }
-                              className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white"
+                              className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
                             >
                               {FIELD_KEYS_LIST.map((fk) => (
                                 <option key={fk} value={fk}>
@@ -915,7 +926,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                                   targetCellIndex: Number(e.target.value),
                                 })
                               }
-                              className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white"
+                              className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
                               title="Which table cell receives the value"
                             >
                               {m.cells.map((_, ci) => (
@@ -935,7 +946,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                               })
                             }
                             placeholder="Label prefix (opt.)"
-                            className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white"
+                            className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
                             title="Optional label prefix to keep before value, e.g. 'Institution No.: '"
                           />
                         )}
@@ -944,19 +955,20 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   );
                 })}
             </div>
-          </SurfaceCard>
+          </div>
         )}
+      </section>
 
       {/* Main Two-Column Generator + Single-Page Preview */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left: Mention Memo Particulars Form */}
-        <section className="xl:col-span-5 bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-[#20232B]">
+        <section className="xl:col-span-5 bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-[#1E2533]">
             <div>
-              <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white">
+              <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
                 Mention Memo Particulars
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Constant single-page format across all case types
               </p>
             </div>
@@ -966,7 +978,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                 setSelectedRecordId(null);
                 setValues(createInitialMentionMemoValues(settings));
               }}
-              className="text-xs text-slate-500 hover:text-[#0A1628] dark:text-[#A1A1AA] dark:hover:text-white"
+              className="text-xs text-slate-500 hover:text-[#0A1628] dark:text-slate-400 dark:hover:text-slate-200"
             >
               Reset Form
             </button>
@@ -974,13 +986,13 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
 
           {/* Load from Existing Chamber Matter */}
           <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               Quick-Fill from Existing Case Matter (Optional)
             </label>
             <select
               value={values.matterId || ''}
               onChange={(e) => handleSelectMatter(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+              className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
             >
               <option value="">-- Enter particulars manually or select a saved matter --</option>
               {cases.map((c) => (
@@ -993,11 +1005,11 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
           </div>
 
           {/* Constant 4th Line Banner */}
-          <div className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B]">
-            <div className="text-[10px] font-medium uppercase tracking-wider text-slate-500 dark:text-[#A1A1AA]">
+          <div className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D1119] border border-slate-200 dark:border-[#232B3A]">
+            <div className="text-[10px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Constant 4th Line on Memo
             </div>
-            <div className="text-xs font-semibold text-[#0A1628] dark:text-[#60A5FA] mt-0.5">
+            <div className="text-xs font-semibold text-[#0A1628] dark:text-[#E6C885] mt-0.5">
               Special Request by the Petitioner for urgently listing the case
             </div>
           </div>
@@ -1005,7 +1017,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
           {/* Court + Case Type */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Court / Bench
               </label>
               <select
@@ -1028,7 +1040,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                     }));
                   }
                 }}
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               >
                 {MADHYA_PRADESH_COURTS.map((ct) => (
                   <option key={ct} value={ct}>
@@ -1043,7 +1055,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
 
             {/* 1. Petitioner & Respondent Name (One of each) */}
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Petitioner Name (One)
               </label>
               <input
@@ -1053,12 +1065,12 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   setValues((prev) => ({ ...prev, petitionerName: e.target.value }))
                 }
                 placeholder="e.g. RAMESH KUMAR SHARMA"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Respondent Name (One)
               </label>
               <input
@@ -1068,13 +1080,13 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   setValues((prev) => ({ ...prev, respondentName: e.target.value }))
                 }
                 placeholder="e.g. STATE OF MADHYA PRADESH"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
 
             {/* 2. Institution No. of the Case & Case Type */}
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Institution No. of the Case
               </label>
               <input
@@ -1088,12 +1100,12 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   }))
                 }
                 placeholder="e.g. W.P. No. 14210 / 2026 or Filing No."
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Case Type / Proceeding
               </label>
               <input
@@ -1104,7 +1116,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   setValues((prev) => ({ ...prev, proceedingType: e.target.value }))
                 }
                 placeholder="e.g. Writ Petition / Bail / Appeal"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
               <datalist id="mention-memo-proceeding-types">
                 {allProceedingNames.map((pn) => (
@@ -1115,7 +1127,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
 
             {/* 3. Whether office pointed out any default(s): */}
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA]">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Whether office pointed out any default(s):
               </label>
               <input
@@ -1125,7 +1137,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   setValues((prev) => ({ ...prev, officeDefaults: e.target.value }))
                 }
                 placeholder="No / Yes — Default(s) Cured"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
               <div className="flex flex-wrap gap-1.5">
                 {OFFICE_DEFAULT_PRESETS.map((opt) => (
@@ -1135,8 +1147,8 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                     onClick={() => setValues((prev) => ({ ...prev, officeDefaults: opt }))}
                     className={`px-2 py-0.5 text-[11px] rounded border transition-colors ${
                       values.officeDefaults === opt
-                        ? 'border-[#C59B43] bg-[#C59B43]/15 text-[#0A1628] dark:text-[#60A5FA]'
-                        : 'border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA]'
+                        ? 'border-[#C59B43] bg-[#C59B43]/15 text-[#0A1628] dark:text-[#F3D89B]'
+                        : 'border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0D1119] text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {opt}
@@ -1147,7 +1159,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
 
             {/* 4. Reason for Posting */}
             <div className="sm:col-span-2 space-y-1.5">
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA]">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Reason for Posting
               </label>
               <input
@@ -1157,7 +1169,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   setValues((prev) => ({ ...prev, reasonForPosting: e.target.value }))
                 }
                 placeholder="e.g. For Admission / For Orders on I.A. / For Bail"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
               <div className="flex flex-wrap gap-1.5">
                 {POSTING_REASON_PRESETS.map((reason) => (
@@ -1167,8 +1179,8 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                     onClick={() => setValues((prev) => ({ ...prev, reasonForPosting: reason }))}
                     className={`px-2 py-0.5 text-[11px] rounded border transition-colors ${
                       values.reasonForPosting === reason
-                        ? 'border-[#C59B43] bg-[#C59B43]/15 text-[#0A1628] dark:text-[#60A5FA]'
-                        : 'border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA]'
+                        ? 'border-[#C59B43] bg-[#C59B43]/15 text-[#0A1628] dark:text-[#F3D89B]'
+                        : 'border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0D1119] text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {reason}
@@ -1181,7 +1193,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
           {/* 5. Urgency + Quick Presets */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA]">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Urgency
               </label>
               {aiConfigured && (
@@ -1189,7 +1201,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   type="button"
                   disabled={isPolishingUrgency}
                   onClick={handlePolishUrgency}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0A1628] dark:text-[#60A5FA] hover:underline disabled:opacity-50"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0A1628] dark:text-[#E6C885] hover:underline disabled:opacity-50"
                 >
                   <Sparkles className="w-3 h-3 text-[#C59B43]" />
                   <span>{isPolishingUrgency ? 'Refining...' : 'Polish Urgency (AI)'}</span>
@@ -1201,7 +1213,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               value={values.urgencyReason}
               onChange={(e) => setValues((prev) => ({ ...prev, urgencyReason: e.target.value }))}
               placeholder="State urgency (e.g. stay expiring, coercive notice, custody period, fresh admission)..."
-              className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+              className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
             />
             <div className="flex flex-wrap gap-1.5">
               {URGENCY_PRESETS.map((preset) => (
@@ -1214,7 +1226,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       urgencyReason: preset.text,
                     }))
                   }
-                  className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] hover:border-[#C59B43]/60 transition-colors"
+                  className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 hover:border-[#C59B43]/60 transition-colors"
                 >
                   + {preset.label}
                 </button>
@@ -1225,7 +1237,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
           {/* 6. Date for which the posting is prayed & 7. Date (Today - Automatic) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA]">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Date for which posting is prayed
               </label>
               <div className="flex items-center gap-1.5">
@@ -1236,10 +1248,10 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                     setValues((prev) => ({ ...prev, prayedPostingDate: e.target.value }))
                   }
                   placeholder="DD.MM.YYYY"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
                 <label
-                  className="relative inline-flex items-center justify-center p-2 rounded-lg border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA] cursor-pointer hover:bg-slate-50 dark:hover:bg-[#101010]"
+                  className="relative inline-flex items-center justify-center p-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-600 dark:text-slate-300 cursor-pointer hover:bg-slate-50 dark:hover:bg-[#141A26]"
                   title="Pick date from calendar"
                 >
                   <Calendar className="w-3.5 h-3.5" />
@@ -1268,7 +1280,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       prayedPostingDate: getRelativeWorkingDate(1),
                     }))
                   }
-                  className="px-2 py-0.5 text-[11px] rounded border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA]"
+                  className="px-2 py-0.5 text-[11px] rounded border border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0D1119] text-slate-600 dark:text-slate-300"
                 >
                   Next Working Day
                 </button>
@@ -1280,7 +1292,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       prayedPostingDate: getRelativeWorkingDate(2),
                     }))
                   }
-                  className="px-2 py-0.5 text-[11px] rounded border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA]"
+                  className="px-2 py-0.5 text-[11px] rounded border border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0D1119] text-slate-600 dark:text-slate-300"
                 >
                   +2 Days
                 </button>
@@ -1289,7 +1301,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA]">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Date (Today — Automatic)
                 </label>
                 <button
@@ -1300,7 +1312,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       mentionDate: formatIndianDate(new Date()),
                     }))
                   }
-                  className="text-[11px] text-[#0A1628] dark:text-[#60A5FA] hover:underline"
+                  className="text-[11px] text-[#0A1628] dark:text-[#E6C885] hover:underline"
                 >
                   Reset Today
                 </button>
@@ -1310,18 +1322,18 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                 value={values.mentionDate}
                 onChange={(e) => setValues((prev) => ({ ...prev, mentionDate: e.target.value }))}
                 placeholder="DD.MM.YYYY"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
           </div>
 
           {/* 8. Bottom-Right Advocate Name + Party Represented Selector */}
-          <div className="pt-3 border-t border-slate-200 dark:border-[#20232B] space-y-3">
+          <div className="pt-3 border-t border-slate-200 dark:border-[#1E2533] space-y-3">
             <div>
-              <div className="text-xs font-semibold text-[#0A1628] dark:text-white">
+              <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
                 Bottom-Right Counsel Sign-off
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Placed at bottom-right with at least 3 blank lines above for signature, and
                 &ldquo;Counsel for the [Selected Party]&rdquo; directly below. Replaces any sample
                 counsel name (such as Shalom Benjamin) in uploaded formats.
@@ -1331,7 +1343,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA]">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                     Advocate / Counsel Name
                   </label>
                   {settings.advocateName && values.counselName !== settings.advocateName && (
@@ -1340,7 +1352,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       onClick={() =>
                         setValues((prev) => ({ ...prev, counselName: settings.advocateName }))
                       }
-                      className="text-[11px] text-[#0A1628] dark:text-[#60A5FA] hover:underline"
+                      className="text-[11px] text-[#0A1628] dark:text-[#E6C885] hover:underline"
                     >
                       Use Chamber Name
                     </button>
@@ -1351,12 +1363,12 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   value={values.counselName}
                   onChange={(e) => setValues((prev) => ({ ...prev, counselName: e.target.value }))}
                   placeholder="Advocate Name"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Party Represented by Advocate
                 </label>
                 <select
@@ -1369,7 +1381,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       counselSide: buildCounselSideLine(nextParty),
                     }));
                   }}
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 >
                   {PARTY_REPRESENTED_OPTIONS.map((opt) => (
                     <option key={opt} value={opt}>
@@ -1382,13 +1394,13 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
           </div>
 
           {/* Optional Extra Fields (for custom uploaded formats) */}
-          <details className="pt-2 border-t border-slate-100 dark:border-[#20232B]">
-            <summary className="text-xs font-medium text-slate-600 dark:text-[#A1A1AA] cursor-pointer select-none">
+          <details className="pt-2 border-t border-slate-100 dark:border-[#1A202C]">
+            <summary className="text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer select-none">
               Additional Optional Fields (for custom uploaded templates)
             </summary>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Registered Case No. (if different)
                 </label>
                 <input
@@ -1396,11 +1408,11 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   value={values.caseNumber}
                   onChange={(e) => setValues((prev) => ({ ...prev, caseNumber: e.target.value }))}
                   placeholder="e.g. M.Cr.C. No. 4120 / 2026"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Place
                 </label>
                 <input
@@ -1408,11 +1420,11 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   value={values.place}
                   onChange={(e) => setValues((prev) => ({ ...prev, place: e.target.value }))}
                   placeholder="Jabalpur (M.P.)"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Bench / Court Room No.
                 </label>
                 <input
@@ -1422,11 +1434,11 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                     setValues((prev) => ({ ...prev, benchOrCourtRoom: e.target.value }))
                   }
                   placeholder="e.g. Court Room No. 04"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Cause List / Item No.
                 </label>
                 <input
@@ -1436,11 +1448,11 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                     setValues((prev) => ({ ...prev, listTypeAndItemNo: e.target.value }))
                   }
                   placeholder="e.g. Motion List / Item No. 18"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Enrollment No. / Mobile
                 </label>
                 <input
@@ -1450,7 +1462,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                     setValues((prev) => ({ ...prev, counselContact: e.target.value }))
                   }
                   placeholder="e.g. MP/1234/2018"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
             </div>
@@ -1458,13 +1470,13 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
 
           {/* Custom Mapped Fields from Uploaded Format */}
           {customSlots.length > 0 && (
-            <div className="pt-3 border-t border-slate-200 dark:border-[#20232B] space-y-2.5">
-              <div className="text-xs font-semibold text-[#0A1628] dark:text-white">
+            <div className="pt-3 border-t border-slate-200 dark:border-[#1E2533] space-y-2.5">
+              <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
                 Additional Custom Fields from Uploaded Format
               </div>
               {customSlots.map((slot) => (
                 <div key={slot.nodeId}>
-                  <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
                     {slot.customLabel || slot.originalText.slice(0, 60)}
                   </label>
                   <input
@@ -1480,7 +1492,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       }))
                     }
                     placeholder="Enter value for this slot..."
-                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                   />
                 </div>
               ))}
@@ -1490,14 +1502,14 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
 
         {/* Right: Single-Page A4 Preview & Export Actions */}
         <section className="xl:col-span-7 space-y-4">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-[#1677FF] dark:text-[#60A5FA]" />
-              <span className="text-xs font-semibold text-[#0A1628] dark:text-white">
+              <FileCheck2 className="w-4 h-4 text-[#C59B43]" />
+              <span className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
                 Single-Page Output
               </span>
-              <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                · {mentionMemoFormat
+              <span className="px-2 py-0.5 text-[11px] rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50">
+                {mentionMemoFormat
                   ? `Exact ${mentionMemoFormat.archiveFormat.toUpperCase()} Format`
                   : 'Standard Single-Page A4'}
               </span>
@@ -1509,7 +1521,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   type="button"
                   disabled={isGeneratingOutput}
                   onClick={handleRefreshExactOutput}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#101010] whitespace-nowrap transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#141A26]"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isGeneratingOutput ? 'animate-spin' : ''}`} />
                   <span>Generate / Refresh</span>
@@ -1519,7 +1531,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#101010] whitespace-nowrap transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#141A26]"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print 1 Page</span>
@@ -1529,7 +1541,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                 type="button"
                 disabled={isGeneratingOutput}
                 onClick={handleExportArchive}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-full bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white transition-all shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.4)] whitespace-nowrap disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black transition-colors disabled:opacity-60"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>
@@ -1544,7 +1556,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                 type="button"
                 disabled={isGeneratingOutput}
                 onClick={handleExportSinglePagePdf}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full border border-[#0A1628]/30 dark:border-[#1677FF]/60 text-[#0A1628] dark:text-[#60A5FA] hover:bg-slate-50 dark:hover:bg-[#101010] whitespace-nowrap transition-colors disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#0A1628] dark:border-[#C59B43]/60 text-[#0A1628] dark:text-[#E6C885] hover:bg-slate-50 dark:hover:bg-[#121824] transition-colors disabled:opacity-60"
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>1-Page PDF</span>
@@ -1554,7 +1566,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                 type="button"
                 disabled={isGeneratingOutput}
                 onClick={() => handleSaveRecord(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full border border-emerald-600/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 whitespace-nowrap transition-colors disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-emerald-600/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors disabled:opacity-60"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save to Vault</span>
@@ -1563,7 +1575,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
           </div>
 
           {/* Crisp Single-Page A4 Preview Sheet */}
-          <div className="bg-slate-200/70 dark:bg-black border border-slate-300 dark:border-[#20232B] rounded-2xl p-4 sm:p-6 overflow-x-auto">
+          <div className="bg-slate-200/70 dark:bg-[#05070A] border border-slate-300 dark:border-[#1E2533] rounded-xl p-4 sm:p-6 overflow-x-auto">
             <div
               id="printable-mention-memo"
               className="court-sheet mx-auto bg-white text-slate-900 shadow-sm border border-slate-200 w-full max-w-[794px] min-h-[1040px] px-10 py-9 text-[12.5pt] leading-[1.5]"
@@ -1574,13 +1586,13 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
       </div>
 
       {/* Saved Mention Memos History */}
-      <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-3">
+      <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white">
+            <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
               Saved Mention Memos ({mentionMemos.length})
             </h3>
-            <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Reopen, reprint, or re-export previously prepared Mention Memos
             </p>
           </div>
@@ -1588,7 +1600,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
             type="button"
             disabled={isGeneratingOutput}
             onClick={() => handleSaveRecord(false)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#101010]"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#263042] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#121824]"
           >
             <Save className="w-3.5 h-3.5" />
             <span>Save Current to History</span>
@@ -1596,23 +1608,23 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
         </div>
 
         {mentionMemos.length === 0 ? (
-          <p className="text-xs text-slate-500 dark:text-[#A1A1AA] py-4 text-center border border-dashed border-slate-200 dark:border-[#20232B] rounded-lg">
+          <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center border border-dashed border-slate-200 dark:border-[#1E2533] rounded-lg">
             No saved Mention Memos yet. Fill the details above and click &ldquo;Save to Vault&rdquo; or
             &ldquo;Save Current to History&rdquo;.
           </p>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70 border border-slate-200 dark:border-[#20232B] rounded-lg overflow-hidden">
+          <div className="divide-y divide-slate-100 dark:divide-[#1A202C] border border-slate-200 dark:border-[#1E2533] rounded-lg overflow-hidden">
             {mentionMemos.map((rec) => (
               <div
                 key={rec.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-[#080808]"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-[#090C12]"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#0A1628] dark:text-white truncate">
+                  <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100 truncate">
                     {rec.institutionNo || rec.caseNumber || 'Unnumbered Matter'} —{' '}
                     {rec.petitionerName || 'Petitioner'} vs. {rec.respondentName || 'Respondent'}
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] truncate">
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                     {rec.reasonForPosting || rec.proceedingType} · Prayed: {rec.prayedPostingDate || 'N/A'} · Date:{' '}
                     {rec.mentionDate}
                   </div>
@@ -1621,7 +1633,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleLoadSavedRecord(rec)}
-                    className="px-2.5 py-1 text-xs font-medium rounded border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#101010]"
+                    className="px-2.5 py-1 text-xs font-medium rounded border border-slate-300 dark:border-[#263042] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#141A26]"
                   >
                     Load
                   </button>
@@ -1637,7 +1649,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                             : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                         )
                       }
-                      className="px-2.5 py-1 text-xs font-medium rounded bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white"
+                      className="px-2.5 py-1 text-xs font-medium rounded bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black"
                     >
                       Download .{rec.outputArchiveFormat.toUpperCase()}
                     </button>
@@ -1645,7 +1657,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   {(!isNonAdminRemote || rec.canDelete) && (
                     <button
                       type="button"
-                      onClick={() => setConfirmDeleteRecordId(rec.id)}
+                      onClick={() => void onDeleteMentionMemoRecord(rec.id)}
                       className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400"
                       title="Delete saved record"
                     >
@@ -1658,33 +1670,6 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
           </div>
         )}
       </section>
-
-      <ConfirmDialog
-        open={confirmRemoveFormat}
-        title="Remove Constant Mention Memo Format?"
-        description="This clears the uploaded .docx/.odt format from your chamber vault and reverts Mention Memo output to the standard single-page layout."
-        confirmLabel="Remove Format"
-        tone="warning"
-        onCancel={() => setConfirmRemoveFormat(false)}
-        onConfirm={() => {
-          setConfirmRemoveFormat(false);
-          void handleRemoveConstantFormat();
-        }}
-      />
-
-      <ConfirmDialog
-        open={Boolean(confirmDeleteRecordId)}
-        title="Delete Saved Mention Memo?"
-        description="This permanently removes the saved Mention Memo record from your local chamber history. Any exported copy in Document Centre will remain intact."
-        confirmLabel="Delete Record"
-        tone="danger"
-        onCancel={() => setConfirmDeleteRecordId(null)}
-        onConfirm={() => {
-          const targetId = confirmDeleteRecordId;
-          setConfirmDeleteRecordId(null);
-          if (targetId) void onDeleteMentionMemoRecord(targetId);
-        }}
-      />
     </div>
   );
 };

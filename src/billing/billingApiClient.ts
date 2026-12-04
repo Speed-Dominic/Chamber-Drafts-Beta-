@@ -53,7 +53,7 @@ export async function fetchBillingBootstrap(asOfDate?: string): Promise<BillingB
 export async function saveBillingClient(payload: {
   id?: string;
   name: string;
-  address?: string;
+  address: string;
   phone: string;
   email?: string;
   aadhaar?: string;
@@ -102,22 +102,6 @@ export async function createBillingQuotation(payload: {
   });
 }
 
-export async function createDirectBillingBill(payload: {
-  clientId: string;
-  caseId?: string;
-  billDate?: string;
-  professionalFee: number;
-  filingCourtFee?: number;
-  otherCharges?: number;
-  notes?: string;
-}): Promise<BillingBill> {
-  const res = await billingRequest<{ bill: BillingBill }>('/api/billing/bills', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-  return res.bill;
-}
-
 export async function createBillingBill(payload: {
   quotationId: string;
   billDate?: string;
@@ -158,19 +142,14 @@ export async function waiveBillingLateFee(
 }
 
 export async function recordBillingPayment(payload: {
-  quotationId?: string;
+  quotationId: string;
   billId?: string;
   amount: number;
-  paymentMethod: BillingPaymentMethod | 'Bank Transfer';
+  paymentMethod: BillingPaymentMethod;
   paymentDate?: string;
   referenceNumber?: string;
   notes?: string;
-  idempotencyKey?: string;
-  explicitAdjustment?: {
-    amount: number;
-    reason: string;
-  };
-}): Promise<{ quotation?: BillingQuotation; bill?: BillingBill; receipt: BillingReceipt }> {
+}): Promise<{ quotation: BillingQuotation; bill?: BillingBill; receipt: BillingReceipt }> {
   return billingRequest('/api/billing/payments', {
     method: 'POST',
     body: JSON.stringify(payload),

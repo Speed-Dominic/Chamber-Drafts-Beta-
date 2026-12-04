@@ -116,7 +116,7 @@ test('Mode A (Full Payment): Quotation + single Paid-in-Full Receipt + AES-256-G
       'Rupees Twenty Seven Thousand Five Hundred Only'
     );
 
-    // Verify clean 1-page A4 PDF generation for Payment Receipt
+    // Verify 2-page A4 PDF generation with ₹ and Page 2 Terms & Conditions
     const pdfBytes = await generateBillingDocumentPdf({
       docType: 'RECEIPT',
       receipt,
@@ -126,7 +126,7 @@ test('Mode A (Full Payment): Quotation + single Paid-in-Full Receipt + AES-256-G
       settings: h.service.getSettings(h.actor.userId),
     });
     const loadedPdf = await PDFDocument.load(pdfBytes);
-    assert.equal(loadedPdf.getPageCount(), 1);
+    assert.equal(loadedPdf.getPageCount(), 2);
     const { width, height } = loadedPdf.getPage(0).getSize();
     assert.ok(Math.abs(width - 595.28) < 1 && Math.abs(height - 841.89) < 1);
   } finally {
@@ -215,7 +215,7 @@ test('Mode B (Advance + Multiple Part Payments): Tracks balance to Nil and block
     assert.equal(p2.receipt.totalPaidAfterReceipt, 45000);
     assert.equal(p2.receipt.remainingBalanceAfterReceipt, 0);
     assert.equal(p2.receipt.balanceLabel, 'Nil balance');
-    assert.equal(p2.quotation?.status, 'Fully Paid');
+    assert.equal(p2.quotation.status, 'Fully Paid');
   } finally {
     h.cleanup();
   }
@@ -346,7 +346,7 @@ test('Mode C (Monthly Cycle + Late Fee Applied Strictly Once + Waiver + Auto-Sto
     assert.equal(mayBillQ2.instalmentAmount, 4000);
     assert.equal(mayBillQ2.totalDueThisBill, 4500);
 
-    // Verify clean 2-page A4 PDF renders Bill cleanly (Page 1 Fee Bill + Page 2 Terms & Conditions)
+    // Verify 2-page PDF renders May bill cleanly
     const billPdfBytes = await generateBillingDocumentPdf({
       docType: 'BILL',
       bill: mayBillQ2,
@@ -602,293 +602,9 @@ test('HTTP Immutability & Auth Guard on /api/billing/*', async () => {
       headers,
     });
     assert.equal(delRecResp.status, 405);
-
-    // Simplified HTTP Workflow: Direct Bill -> Partial Payment -> Full Payment -> Bootstrap Totals
-    const directBillResp = await fetch(`${base}/api/billing/bills`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        clientId: cliJson.client.id,
-        billDate: '2026-06-10',
-        professionalFee: 20000,
-        filingCourtFee: 2500,
-        otherCharges: 500,
-        notes: 'Writ Petition drafting & filing',
-      }),
-    });
-    assert.equal(directBillResp.status, 201);
-    const directBillJson = (await directBillResp.json()) as {
-      bill: { id: string; documentNumber: string; totalDueThisBill: number; isDirectBill?: boolean };
-    };
-    assert.equal(directBillJson.bill.documentNumber, 'BILL/2026/0001');
-    assert.equal(directBillJson.bill.totalDueThisBill, 23000);
-    assert.equal(directBillJson.bill.isDirectBill, true);
-
-    const partPayResp = await fetch(`${base}/api/billing/payments`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        billId: directBillJson.bill.id,
-        amount: 10000,
-        paymentMethod: 'Bank Transfer',
-        paymentDate: '2026-06-12',
-        idempotencyKey: 'http-key-1',
-      }),
-    });
-    assert.equal(partPayResp.status, 201);
-    const partPayJson = (await partPayResp.json()) as {
-      bill: { status: string; amountPaidAgainstBill: number };
-      receipt: { documentNumber: string; remainingBalanceAfterReceipt: number; paymentMethod: string };
-    };
-    assert.equal(partPayJson.receipt.documentNumber, 'REC/2026/0001');
-    assert.equal(partPayJson.receipt.paymentMethod, 'Bank');
-    assert.equal(partPayJson.receipt.remainingBalanceAfterReceipt, 13000);
-    assert.equal(partPayJson.bill.status, 'Partially Paid');
-
-    // Duplicate idempotencyKey returns same receipt without double payment
-    const dupPayResp = await fetch(`${base}/api/billing/payments`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        billId: directBillJson.bill.id,
-        amount: 10000,
-        paymentMethod: 'Bank Transfer',
-        paymentDate: '2026-06-12',
-        idempotencyKey: 'http-key-1',
-      }),
-    });
-    assert.equal(dupPayResp.status, 201);
-    const dupPayJson = (await dupPayResp.json()) as { receipt: { documentNumber: string } };
-    assert.equal(dupPayJson.receipt.documentNumber, 'REC/2026/0001');
-
-    // Full settlement
-    const fullPayResp = await fetch(`${base}/api/billing/payments`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        billId: directBillJson.bill.id,
-        amount: 13000,
-        paymentMethod: 'UPI',
-        paymentDate: '2026-06-15',
-        idempotencyKey: 'http-key-2',
-      }),
-    });
-    assert.equal(fullPayResp.status, 201);
-    const fullPayJson = (await fullPayResp.json()) as {
-      bill: { status: string; amountPaidAgainstBill: number };
-      receipt: { documentNumber: string; remainingBalanceAfterReceipt: number };
-    };
-    assert.equal(fullPayJson.receipt.documentNumber, 'REC/2026/0002');
-    assert.equal(fullPayJson.receipt.remainingBalanceAfterReceipt, 0);
-    assert.equal(fullPayJson.bill.status, 'Paid');
-
-    const finalBoot = await fetch(`${base}/api/billing/bootstrap`);
-    assert.equal(finalBoot.status, 200);
-    const finalBootJson = (await finalBoot.json()) as {
-      dashboard: { totalBilled: number; totalReceived: number; outstanding: number };
-    };
-    assert.equal(finalBootJson.dashboard.totalBilled, 23000);
-    assert.equal(finalBootJson.dashboard.totalReceived, 23000);
-    assert.equal(finalBootJson.dashboard.outstanding, 0);
   } finally {
     await (app.locals.chamberRuntime?.serverController?.shutdown?.() ?? Promise.resolve());
     srv.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
-  }
-});
-
-test('Simplified Workflow: Direct Bill, Partial & Full Payment, Overpayment Protection, Idempotency, Isolation & Historical Preservation', async () => {
-  const h = setupBillingHarness();
-  try {
-    // 1. Client with optional address
-    const client = h.service.upsertClient(
-      h.actor.userId,
-      {
-        name: 'Meera Deshmukh',
-        phone: '9826077788',
-      },
-      h.actor
-    );
-    assert.equal(client.address, '');
-
-    const linkedCase = h.service.upsertCase(
-      h.actor.userId,
-      {
-        clientId: client.id,
-        caseNumber: 'F.A. No. 112/2026',
-        courtName: 'High Court of M.P.',
-        caseTitle: 'Meera Deshmukh vs State',
-        matterFiled: true,
-      },
-      h.actor
-    );
-
-    // 2. Create direct bill without any quotation
-    const directBill = h.service.createSimpleBill(
-      h.actor.userId,
-      {
-        clientId: client.id,
-        caseId: linkedCase.id,
-        billDate: '2026-07-01',
-        professionalFee: 30000,
-        filingCourtFee: 3500,
-        otherCharges: 1500,
-        notes: 'First Appeal drafting & court filing',
-      },
-      h.actor
-    );
-    assert.equal(directBill.documentNumber, 'BILL/2026/0001');
-    assert.equal(directBill.isDirectBill, true);
-    assert.equal(directBill.quotationId, '');
-    assert.equal(directBill.totalDueThisBill, 35000);
-    assert.equal(directBill.status, 'Unpaid');
-
-    // Configure sample-style letterhead & UPI QR settings and verify persistence
-    const updatedSettings = h.service.updateSettings(
-      h.actor.userId,
-      {
-        advocateName: 'Anurag Verma',
-        designation: 'Advocate',
-        courtLine: 'M.P. High Court',
-        officeAddress: '1219, Napier Town,\nJabalpur, 484001',
-        officePhone: '9826012345',
-        upiId: 'chamber@okaxis',
-        upiLabel: 'Google Pay / PhonePe',
-      },
-      h.actor
-    );
-    assert.equal(updatedSettings.designation, 'Advocate');
-    assert.equal(updatedSettings.courtLine, 'M.P. High Court');
-    assert.equal(updatedSettings.upiId, 'chamber@okaxis');
-    assert.equal(updatedSettings.upiLabel, 'Google Pay / PhonePe');
-
-    // Generate 2-page A4 Bill PDF (Page 1 Fee Bill with UPI QR + Page 2 Terms & Conditions)
-    const billPdfBytes = await generateBillingDocumentPdf({
-      docType: 'BILL',
-      bill: directBill,
-      client,
-      billingCase: linkedCase,
-      settings: updatedSettings,
-    });
-    const loadedBillPdf = await PDFDocument.load(billPdfBytes);
-    assert.equal(loadedBillPdf.getPageCount(), 2);
-
-    // 3. Overpayment must be blocked unless explicit adjustment is passed
-    assert.throws(
-      () =>
-        h.service.recordPayment(
-          h.actor.userId,
-          {
-            billId: directBill.id,
-            amount: 40000,
-            paymentMethod: 'Cash',
-            paymentDate: '2026-07-02',
-          },
-          h.actor
-        ),
-      /exceed/i
-    );
-
-    // 4. Partial payment (₹15,000) with idempotency key
-    const p1 = h.service.recordPayment(
-      h.actor.userId,
-      {
-        billId: directBill.id,
-        amount: 15000,
-        paymentMethod: 'Bank Transfer',
-        paymentDate: '2026-07-02',
-        referenceNumber: 'NEFT-7721',
-        idempotencyKey: 'sim-pay-1',
-      },
-      h.actor
-    );
-    assert.equal(p1.receipt.documentNumber, 'REC/2026/0001');
-    assert.equal(p1.receipt.paymentMethod, 'Bank');
-    assert.equal(p1.receipt.remainingBalanceAfterReceipt, 20000);
-    assert.equal(p1.bill?.status, 'Partially Paid');
-
-    // Duplicate retry returns same receipt
-    const p1Dup = h.service.recordPayment(
-      h.actor.userId,
-      {
-        billId: directBill.id,
-        amount: 15000,
-        paymentMethod: 'Bank Transfer',
-        paymentDate: '2026-07-02',
-        idempotencyKey: 'sim-pay-1',
-      },
-      h.actor
-    );
-    assert.equal(p1Dup.receipt.id, p1.receipt.id);
-
-    // Generate 1-page A4 Payment Receipt PDF
-    const recPdfBytes = await generateBillingDocumentPdf({
-      docType: 'RECEIPT',
-      receipt: p1.receipt,
-      bill: p1.bill,
-      client,
-      billingCase: linkedCase,
-      settings: h.service.getSettings(h.actor.userId),
-    });
-    const loadedRecPdf = await PDFDocument.load(recPdfBytes);
-    assert.equal(loadedRecPdf.getPageCount(), 1);
-
-    // 5. Historical quotation record coexists without double-counting in dashboard
-    const histQuo = h.service.createQuotation(
-      h.actor.userId,
-      {
-        clientId: client.id,
-        issueDate: '2026-01-10',
-        paymentMode: 'part',
-        professionalFee: 10000,
-        advanceAmount: 4000,
-        paymentMethod: 'Cash',
-      },
-      h.actor
-    );
-    assert.equal(histQuo.quotation.balance, 6000);
-
-    const boot = h.service.getBootstrap(h.actor.userId);
-    // Total billed = 35,000 (direct bill) + 10,000 (historical quotation) = 45,000
-    // Total received = 15,000 (direct payment) + 4,000 (historical advance) = 19,000
-    // Outstanding = 20,000 + 6,000 = 26,000
-    assert.equal(boot.dashboard.totalBilled, 45000);
-    assert.equal(boot.dashboard.totalReceived, 19000);
-    assert.equal(boot.dashboard.outstanding, 26000);
-    assert.equal(boot.dashboard.pendingPayments.length, 2);
-
-    // 6. Full remaining payment on direct bill (₹20,000)
-    const p2 = h.service.recordPayment(
-      h.actor.userId,
-      {
-        billId: directBill.id,
-        amount: 20000,
-        paymentMethod: 'Cheque',
-        paymentDate: '2026-07-10',
-        referenceNumber: 'CHQ-00912',
-        idempotencyKey: 'sim-pay-2',
-      },
-      h.actor
-    );
-    assert.equal(p2.bill?.status, 'Paid');
-    assert.equal(p2.receipt.remainingBalanceAfterReceipt, 0);
-    assert.equal(p2.receipt.balanceLabel, 'Paid in full');
-
-    // 7. Advocate-wise data isolation check
-    const otherAdvActor = { userId: 'adv-user-2', username: 'other_adv', role: 'associate' };
-    const otherBoot = h.service.getBootstrap(otherAdvActor.userId);
-    assert.equal(otherBoot.clients.length, 0);
-    assert.equal(otherBoot.bills.length, 0);
-    assert.throws(
-      () =>
-        h.service.createSimpleBill(
-          otherAdvActor.userId,
-          { clientId: client.id, professionalFee: 5000 },
-          otherAdvActor
-        ),
-      BillingDomainError
-    );
-  } finally {
-    h.cleanup();
   }
 });

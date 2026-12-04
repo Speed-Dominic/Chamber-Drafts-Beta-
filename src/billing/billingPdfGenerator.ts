@@ -1,5 +1,4 @@
 import { PDFDocument, PageSizes, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
-import QRCode from 'qrcode';
 import type {
   BillingBill,
   BillingCase,
@@ -11,15 +10,7 @@ import type {
   BillingRefund,
   BillingSettings,
 } from './types';
-import {
-  DEFAULT_BILLING_TERMS_CLAUSES,
-  amountToIndianWords,
-  buildUpiPayUri,
-  formatDotDateDisplay,
-  formatINR,
-  formatIsoDateDisplay,
-  formatPaymentMethodLabel,
-} from './utils';
+import { amountToIndianWords, formatINR, formatIsoDateDisplay } from './utils';
 
 export type BillingPdfPayload =
   | {
@@ -32,7 +23,7 @@ export type BillingPdfPayload =
   | {
       docType: 'BILL';
       bill: BillingBill;
-      quotation?: BillingQuotation;
+      quotation: BillingQuotation;
       client: BillingClient;
       billingCase?: BillingCase;
       settings: BillingSettings;
@@ -63,12 +54,15 @@ export type BillingPdfPayload =
       settings: BillingSettings;
     };
 
-const BLACK = rgb(15 / 255, 23 / 255, 42 / 255);
-const MUTED = rgb(71 / 255, 85 / 255, 105 / 255);
-const BLUE_BAR = rgb(46 / 255, 109 / 255, 164 / 255);
-const BORDER_DARK = rgb(30 / 255, 41 / 255, 59 / 255);
+const NAVY = rgb(10 / 255, 22 / 255, 40 / 255);
+const GOLD = rgb(197 / 255, 155 / 255, 67 / 255);
+const SLATE_DARK = rgb(30 / 255, 41 / 255, 59 / 255);
+const SLATE_MUTED = rgb(100 / 255, 116 / 255, 139 / 255);
+const BORDER_LIGHT = rgb(203 / 255, 213 / 255, 225 / 255);
 const BG_TINT = rgb(248 / 255, 250 / 255, 252 / 255);
-const WHITE = rgb(1, 1, 1);
+const BG_GOLD_TINT = rgb(254 / 255, 249 / 255, 238 / 255);
+const GREEN_DARK = rgb(22 / 255, 101 / 255, 52 / 255);
+const RED_DARK = rgb(153 / 255, 27 / 255, 27 / 255);
 
 const RUPEE_CHAR = '\u20B9';
 
@@ -77,7 +71,6 @@ function sanitizeWinAnsiSegment(text: string): string {
     .replace(/[\u2013\u2014]/g, '-')
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
-    .replace(/\u2022/g, '-')
     .replace(/\u2026/g, '...')
     .replace(/\u00A0/g, ' ')
     .replace(/[^\x20-\x7E\xA1-\xFF]/g, '');
@@ -99,13 +92,52 @@ function drawVectorRupee(
   const bellyBottomY = y + h * 0.34;
   const stemX = x + w * 0.45;
 
-  page.drawLine({ start: { x, y: topY }, end: { x: x + w, y: topY }, thickness, color });
-  page.drawLine({ start: { x, y: midBarY }, end: { x: x + w, y: midBarY }, thickness, color });
-  page.drawLine({ start: { x: stemX, y: topY }, end: { x: x + w * 0.78, y: midBarY }, thickness, color });
-  page.drawLine({ start: { x: x + w * 0.78, y: midBarY }, end: { x: x + w * 0.76, y: y + h * 0.48 }, thickness, color });
-  page.drawLine({ start: { x: x + w * 0.76, y: y + h * 0.48 }, end: { x: x + w * 0.48, y: bellyBottomY }, thickness, color });
-  page.drawLine({ start: { x: x + w * 0.48, y: bellyBottomY }, end: { x: x + w * 0.08, y: bellyBottomY }, thickness, color });
-  page.drawLine({ start: { x: x + w * 0.14, y: bellyBottomY }, end: { x: x + w * 0.88, y }, thickness, color });
+  // Top bar
+  page.drawLine({
+    start: { x, y: topY },
+    end: { x: x + w, y: topY },
+    thickness,
+    color,
+  });
+  // Second horizontal bar
+  page.drawLine({
+    start: { x, y: midBarY },
+    end: { x: x + w, y: midBarY },
+    thickness,
+    color,
+  });
+  // Right curve approximation from top down to belly bottom and left
+  page.drawLine({
+    start: { x: stemX, y: topY },
+    end: { x: x + w * 0.78, y: midBarY },
+    thickness,
+    color,
+  });
+  page.drawLine({
+    start: { x: x + w * 0.78, y: midBarY },
+    end: { x: x + w * 0.76, y: y + h * 0.48 },
+    thickness,
+    color,
+  });
+  page.drawLine({
+    start: { x: x + w * 0.76, y: y + h * 0.48 },
+    end: { x: x + w * 0.48, y: bellyBottomY },
+    thickness,
+    color,
+  });
+  page.drawLine({
+    start: { x: x + w * 0.48, y: bellyBottomY },
+    end: { x: x + w * 0.08, y: bellyBottomY },
+    thickness,
+    color,
+  });
+  // Diagonal leg down to bottom-right
+  page.drawLine({
+    start: { x: x + w * 0.14, y: bellyBottomY },
+    end: { x: x + w * 0.88, y },
+    thickness,
+    color,
+  });
 
   return size * 0.56;
 }
@@ -136,7 +168,7 @@ function drawTextWithRupee(
     color?: ReturnType<typeof rgb>;
     bold?: boolean;
     align?: 'left' | 'right' | 'center';
-    underline?: boolean;
+    maxWidth?: number;
   }
 ): void {
   const {
@@ -144,17 +176,15 @@ function drawTextWithRupee(
     y,
     size,
     font,
-    color = BLACK,
+    color = SLATE_DARK,
     bold = false,
     align = 'left',
-    underline = false,
   } = options;
 
   const totalWidth = measureTextWithRupee(font, text, size);
   let cursorX = x;
   if (align === 'right') cursorX = x - totalWidth;
   if (align === 'center') cursorX = x - totalWidth / 2;
-  const startX = cursorX;
 
   const parts = String(text || '').split(RUPEE_CHAR);
   for (let i = 0; i < parts.length; i += 1) {
@@ -167,15 +197,6 @@ function drawTextWithRupee(
       cursorX += drawVectorRupee(page, cursorX, y, size, color, bold);
     }
   }
-
-  if (underline && totalWidth > 0) {
-    page.drawLine({
-      start: { x: startX, y: y - 1.8 },
-      end: { x: startX + totalWidth, y: y - 1.8 },
-      thickness: bold ? 0.9 : 0.65,
-      color,
-    });
-  }
 }
 
 function wrapTextLines(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
@@ -184,7 +205,10 @@ function wrapTextLines(text: string, font: PDFFont, size: number, maxWidth: numb
 
   for (const para of paragraphs) {
     const trimmed = para.trim();
-    if (!trimmed) continue;
+    if (!trimmed) {
+      lines.push('');
+      continue;
+    }
     const words = trimmed.split(/\s+/);
     let current = '';
     for (const word of words) {
@@ -220,102 +244,95 @@ function decodeImageDataUrl(dataUrl?: string): { mime: 'png' | 'jpg'; bytes: Uin
   }
 }
 
-export async function generateUpiQrDataUrl(params: {
-  upiId?: string;
-  payeeName: string;
-  amount?: number;
-  note?: string;
-}): Promise<string | null> {
-  const uri = buildUpiPayUri(params);
-  if (!uri) return null;
-  try {
-    return await QRCode.toDataURL(uri, {
-      margin: 1,
-      width: 240,
-      color: { dark: '#000000', light: '#FFFFFF' },
-    });
-  } catch {
-    return null;
-  }
-}
-
-export function resolveEffectiveUpiHandle(settings: BillingSettings): string {
-  const explicit = (settings.upiId || '').trim();
-  if (explicit) return explicit;
-  const firstPhone = (settings.officePhone || '')
-    .split(/[,/|\s]+/)
-    .map((p) => p.replace(/[^\d]/g, ''))
-    .find((p) => p.length === 10);
-  return firstPhone || '';
-}
-
 function getDocumentHeaderMeta(payload: BillingPdfPayload): {
-  subjectTitle: string;
-  numLabel: string;
+  badge: string;
   docNumber: string;
-  dotDate: string;
-  introText: string;
+  dateStr: string;
+  subRef?: string;
 } {
   switch (payload.docType) {
+    case 'QUOTATION':
+      return {
+        badge: 'QUOTATION',
+        docNumber: payload.quotation.documentNumber,
+        dateStr: formatIsoDateDisplay(payload.quotation.issueDate),
+        subRef: `Mode: ${
+          payload.quotation.paymentMode === 'full'
+            ? 'Full Payment'
+            : payload.quotation.paymentMode === 'part'
+              ? 'Part Payment (Advance)'
+              : 'Monthly Instalment'
+        }`,
+      };
     case 'BILL':
       return {
-        subjectTitle: 'FEE BILL',
-        numLabel: 'Bill No.',
+        badge: 'BILL (DEMAND)',
         docNumber: payload.bill.documentNumber,
-        dotDate: formatDotDateDisplay(payload.bill.billDate),
-        introText:
-          'Kindly remit as below the fee bill for the following matter / legal services.',
+        dateStr: formatIsoDateDisplay(payload.bill.billDate),
+        subRef: `Ref Quotation: ${payload.quotation.documentNumber}`,
       };
     case 'RECEIPT':
       return {
-        subjectTitle: 'PAYMENT RECEIPT',
-        numLabel: 'Receipt No.',
+        badge: 'RECEIPT',
         docNumber: payload.receipt.documentNumber,
-        dotDate: formatDotDateDisplay(payload.receipt.paymentDate),
-        introText: `With thanks, please find below the payment receipt issued against ${payload.receipt.referencedDocNumber}.`,
-      };
-    case 'QUOTATION':
-      return {
-        subjectTitle: 'FEE QUOTATION',
-        numLabel: 'Quotation No.',
-        docNumber: payload.quotation.documentNumber,
-        dotDate: formatDotDateDisplay(payload.quotation.issueDate),
-        introText: 'Kindly find below the estimated fee particulars for the following matter.',
+        dateStr: formatIsoDateDisplay(payload.receipt.paymentDate),
+        subRef: `Against: ${payload.receipt.referencedDocNumber}`,
       };
     case 'REFUND_VOUCHER':
       return {
-        subjectTitle: 'REFUND VOUCHER',
-        numLabel: 'Voucher No.',
+        badge: 'REFUND VOUCHER',
         docNumber: payload.refund.voucherNumber,
-        dotDate: formatDotDateDisplay(payload.refund.refundDate),
-        introText: `Pre-filing refund voucher issued against ${payload.quotation.documentNumber}.`,
+        dateStr: formatIsoDateDisplay(payload.refund.refundDate),
+        subRef: `Ref Quotation: ${payload.quotation.documentNumber}`,
       };
     case 'CREDIT_NOTE':
       return {
-        subjectTitle: 'CREDIT NOTE',
-        numLabel: 'Credit Note No.',
+        badge: 'CREDIT NOTE',
         docNumber: payload.creditNote.creditNoteNumber,
-        dotDate: formatDotDateDisplay(payload.creditNote.createdAt.slice(0, 10)),
-        introText: `Credit adjustment issued against ${payload.creditNote.targetDocType} ${payload.creditNote.targetDocNumber}.`,
+        dateStr: formatIsoDateDisplay(payload.creditNote.createdAt.slice(0, 10)),
+        subRef: `Ref ${payload.creditNote.targetDocType}: ${payload.creditNote.targetDocNumber}`,
       };
   }
 }
 
-async function drawSampleStyleLetterhead(params: {
-  pdf: PDFDocument;
-  page: PDFPage;
-  pageW: number;
-  pageH: number;
-  marginX: number;
-  settings: BillingSettings;
-  fontRegular: PDFFont;
-  fontBold: PDFFont;
-}): Promise<number> {
-  const { pdf, page, pageW, pageH, marginX, settings, fontRegular, fontBold } = params;
-  const barLeft = marginX - 14;
-  const barW = pageW - barLeft * 2;
-  let y = pageH - 52;
+/**
+ * Generates a strict 2-page print-ready A4 PDF for any Billing document.
+ * Page 1: Chamber Letterhead, Client (+ Case/Court only if case number exists), Breakdown & Totals, Advocate Signature.
+ * Page 2: Editable Terms & Conditions of Service + Advocate & Client Execution Signatures, Place & Date.
+ */
+export async function generateBillingDocumentPdf(payload: BillingPdfPayload): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create();
+  const fontRegular = await pdf.embedFont(StandardFonts.Helvetica);
+  const fontBold = await pdf.embedFont(StandardFonts.HelveticaBold);
 
+  const [pageW, pageH] = PageSizes.A4; // 595.28 x 841.89 pt
+  const marginX = 42;
+  const contentW = pageW - marginX * 2;
+  const meta = getDocumentHeaderMeta(payload);
+  const { client, billingCase, settings } = payload;
+
+  // ==================== PAGE 1 ====================
+  const page1 = pdf.addPage(PageSizes.A4);
+
+  // Top navy banner strip
+  page1.drawRectangle({
+    x: 0,
+    y: pageH - 12,
+    width: pageW,
+    height: 12,
+    color: NAVY,
+  });
+  page1.drawRectangle({
+    x: 0,
+    y: pageH - 15,
+    width: pageW,
+    height: 3,
+    color: GOLD,
+  });
+
+  let y = pageH - 42;
+
+  // Optional Advocate Office Logo
   let logoOffset = 0;
   const decodedLogo = decodeImageDataUrl(settings.officeLogoDataUrl);
   if (decodedLogo) {
@@ -324,656 +341,474 @@ async function drawSampleStyleLetterhead(params: {
         decodedLogo.mime === 'png'
           ? await pdf.embedPng(decodedLogo.bytes)
           : await pdf.embedJpg(decodedLogo.bytes);
-      const dims = img.scaleToFit(42, 42);
-      page.drawImage(img, {
+      const dims = img.scaleToFit(54, 54);
+      page1.drawImage(img, {
         x: marginX,
         y: y - dims.height + 10,
         width: dims.width,
         height: dims.height,
       });
-      logoOffset = dims.width + 10;
+      logoOffset = dims.width + 12;
     } catch {
-      // Ignore invalid logo
+      // Ignore malformed image data cleanly
     }
   }
 
-  // Left column: Advocate Name, Designation, Court/Chamber line
-  const leftLines: Array<{ text: string; size: number }> = [
-    { text: settings.advocateName || 'Advocate', size: 12.5 },
+  // Left: Advocate / Office Header
+  drawTextWithRupee(page1, settings.officeName || 'Advocate Chambers', {
+    x: marginX + logoOffset,
+    y,
+    size: 15,
+    font: fontBold,
+    color: NAVY,
+    bold: true,
+  });
+  drawTextWithRupee(
+    page1,
+    `${settings.advocateName}${settings.enrollmentNo ? `  |  Enrolment: ${settings.enrollmentNo}` : ''}`,
     {
-      text: `${settings.designation || 'Advocate'}${
-        settings.enrollmentNo ? ` (Enrol. ${settings.enrollmentNo})` : ''
-      }`,
-      size: 11.5,
-    },
-  ];
-  const thirdLine = (settings.courtLine || settings.officeName || '').trim();
-  if (thirdLine && thirdLine.toLowerCase() !== (settings.advocateName || '').toLowerCase()) {
-    leftLines.push({ text: thirdLine, size: 11 });
-  }
-
-  leftLines.forEach((line, idx) => {
-    drawTextWithRupee(page, line.text, {
       x: marginX + logoOffset,
-      y: y - idx * 14,
-      size: line.size,
+      y: y - 16,
+      size: 9.5,
       font: fontBold,
-      color: BLACK,
+      color: SLATE_DARK,
       bold: true,
-    });
-  });
-
-  // Right column: Address lines (Bold) + Mob. (Regular)
-  const rightX = pageW - marginX;
-  const addrParts = (settings.officeAddress || '')
-    .split(/\r?\n/)
-    .flatMap((seg) => wrapTextLines(seg, fontBold, 11, 210))
-    .slice(0, 3);
-
-  addrParts.forEach((line, idx) => {
-    drawTextWithRupee(page, line, {
-      x: rightX,
-      y: y - idx * 14,
-      size: 11,
-      font: fontBold,
-      color: BLACK,
-      bold: true,
-      align: 'right',
-    });
-  });
-
-  if (settings.officePhone) {
-    const mobY = y - Math.max(1, addrParts.length) * 14;
-    drawTextWithRupee(page, `Mob. - ${settings.officePhone}`, {
-      x: rightX,
-      y: mobY,
-      size: 10.5,
-      font: fontRegular,
-      color: BLACK,
-      align: 'right',
-    });
-  }
-
-  const linesUsed = Math.max(
-    leftLines.length,
-    addrParts.length + (settings.officePhone ? 1 : 0),
-    3
-  );
-  const barY = y - linesUsed * 14 - 4;
-
-  // Signature thick blue horizontal divider bar matching sample bill
-  page.drawRectangle({
-    x: barLeft,
-    y: barY,
-    width: barW,
-    height: 6,
-    color: BLUE_BAR,
-  });
-
-  return barY - 16;
-}
-
-interface BillTableLine {
-  type: 'item';
-  sNo: string;
-  lines: Array<{ text: string; bold?: boolean; indent?: number }>;
-  amount: string;
-}
-
-interface BillSummaryLine {
-  type: 'summary';
-  label: string;
-  amount: string;
-  bold?: boolean;
-}
-
-/**
- * Generates print-ready A4 PDF matching the classic Advocate Fee Bill format:
- * - BILL: 2 pages (Page 1: Letterhead, Blue bar, Bill No./Dated, To, Subject: FEE BILL,
- *   S.No.|Particulars|Amount grid, Gross/Paid/Net Payable, Words, Advocate Signature + UPI QR;
- *   Page 2: Letterhead, Blue bar, Terms and Conditions - Advocate Fee Bill).
- * - RECEIPT: 1 clean A4 page matching the same classic letterhead, blue bar, grid & signature.
- */
-export async function generateBillingDocumentPdf(payload: BillingPdfPayload): Promise<Uint8Array> {
-  const pdf = await PDFDocument.create();
-  const fontRegular = await pdf.embedFont(StandardFonts.TimesRoman);
-  const fontBold = await pdf.embedFont(StandardFonts.TimesRomanBold);
-  const fontItalic = await pdf.embedFont(StandardFonts.TimesRomanItalic);
-
-  const [pageW, pageH] = PageSizes.A4; // 595.28 x 841.89 pt
-  const marginX = 52;
-  const contentW = pageW - marginX * 2;
-  const meta = getDocumentHeaderMeta(payload);
-  const { client, billingCase, settings } = payload;
-  const isSinglePageReceipt = payload.docType === 'RECEIPT';
-
-  // ==================== PAGE 1 ====================
-  const page1 = pdf.addPage(PageSizes.A4);
-  let y = await drawSampleStyleLetterhead({
-    pdf,
-    page: page1,
-    pageW,
-    pageH,
-    marginX,
-    settings,
-    fontRegular,
-    fontBold,
-  });
-
-  // Bill No. / Dated row
-  drawTextWithRupee(page1, `${meta.numLabel} - ${meta.docNumber}`, {
-    x: marginX,
-    y,
-    size: 10.5,
-    font: fontRegular,
-    color: BLACK,
-  });
-  drawTextWithRupee(page1, `Dated - ${meta.dotDate}`, {
-    x: pageW - marginX,
-    y,
-    size: 10.5,
-    font: fontRegular,
-    color: BLACK,
-    align: 'right',
-  });
-  y -= 28;
-
-  // Addressee Block: To, Client Name, R/o, Mob
-  drawTextWithRupee(page1, 'To,', {
-    x: marginX,
-    y,
-    size: 10.5,
-    font: fontRegular,
-    color: BLACK,
-  });
-  y -= 15;
-
-  const clientIndentX = marginX + 34;
-  drawTextWithRupee(page1, client.name, {
-    x: clientIndentX,
-    y,
-    size: 11,
-    font: fontBold,
-    color: BLACK,
-    bold: true,
-  });
-  y -= 15;
-
-  if (client.address?.trim()) {
-    const addrLines = wrapTextLines(`R/o - ${client.address.trim()}`, fontRegular, 10.5, contentW - 40);
-    for (const line of addrLines.slice(0, 2)) {
-      drawTextWithRupee(page1, line, {
-        x: clientIndentX,
-        y,
-        size: 10.5,
-        font: fontRegular,
-        color: BLACK,
-      });
-      y -= 14;
     }
-  }
-  drawTextWithRupee(page1, `Mob - ${client.phone}`, {
-    x: clientIndentX,
-    y,
-    size: 10.5,
-    font: fontRegular,
-    color: BLACK,
-  });
-  y -= 14;
-  if (client.email?.trim()) {
-    drawTextWithRupee(page1, `Email - ${client.email.trim()}`, {
-      x: clientIndentX,
-      y,
-      size: 10,
+  );
+  const addrLines = wrapTextLines(
+    `${settings.officeAddress}${settings.officePhone ? ` | Ph: ${settings.officePhone}` : ''}`,
+    fontRegular,
+    8.5,
+    contentW - logoOffset - 190
+  );
+  addrLines.slice(0, 2).forEach((line, idx) => {
+    drawTextWithRupee(page1, line, {
+      x: marginX + logoOffset,
+      y: y - 30 - idx * 11,
+      size: 8.5,
       font: fontRegular,
-      color: MUTED,
+      color: SLATE_MUTED,
     });
-    y -= 14;
-  }
+  });
 
-  y -= 10;
-
-  // Subject : FEE BILL (bold underlined)
-  const subjectPrefix = 'Subject : ';
-  drawTextWithRupee(page1, subjectPrefix, {
-    x: marginX,
-    y,
+  // Right: Document Badge Box
+  const badgeBoxW = 175;
+  const badgeBoxX = pageW - marginX - badgeBoxW;
+  page1.drawRectangle({
+    x: badgeBoxX,
+    y: y - 42,
+    width: badgeBoxW,
+    height: 54,
+    color: NAVY,
+  });
+  drawTextWithRupee(page1, meta.badge, {
+    x: badgeBoxX + badgeBoxW / 2,
+    y: y - 4,
     size: 11,
     font: fontBold,
-    color: BLACK,
+    color: GOLD,
     bold: true,
+    align: 'center',
   });
-  const prefixW = measureTextWithRupee(fontBold, subjectPrefix, 11);
-  drawTextWithRupee(page1, meta.subjectTitle, {
-    x: marginX + prefixW,
-    y,
-    size: 11,
-    font: fontBold,
-    color: BLACK,
-    bold: true,
-    underline: true,
-  });
-  y -= 22;
-
-  // Salutation & Opening line
-  drawTextWithRupee(page1, 'Dear Sir / Madam,', {
-    x: marginX,
-    y,
+  drawTextWithRupee(page1, meta.docNumber, {
+    x: badgeBoxX + badgeBoxW / 2,
+    y: y - 20,
     size: 10.5,
+    font: fontBold,
+    color: rgb(1, 1, 1),
+    bold: true,
+    align: 'center',
+  });
+  drawTextWithRupee(page1, `Date: ${meta.dateStr}`, {
+    x: badgeBoxX + badgeBoxW / 2,
+    y: y - 34,
+    size: 8.5,
     font: fontRegular,
-    color: BLACK,
+    color: rgb(226 / 255, 232 / 255, 240 / 255),
+    align: 'center',
+  });
+
+  y -= 64;
+  page1.drawLine({
+    start: { x: marginX, y },
+    end: { x: pageW - marginX, y },
+    thickness: 1,
+    color: BORDER_LIGHT,
   });
   y -= 18;
 
-  const introWrapped = wrapTextLines(meta.introText, fontRegular, 10.5, contentW - 10);
-  introWrapped.forEach((line, idx) => {
-    drawTextWithRupee(page1, line, {
-      x: idx === 0 ? marginX + 28 : marginX,
-      y,
-      size: 10.5,
-      font: fontRegular,
-      color: BLACK,
-    });
-    y -= 14;
+  // Client & Case Box (Case & Court shown ONLY if caseNumber exists)
+  const hasCaseNumber = Boolean(billingCase?.caseNumber && billingCase.caseNumber.trim());
+  const clientAddrWrapped = wrapTextLines(client.address, fontRegular, 9, hasCaseNumber ? 245 : 400);
+  const clientBoxH = Math.max(76, 46 + clientAddrWrapped.slice(0, 3).length * 12 + (client.aadhaarMasked ? 14 : 0));
+
+  page1.drawRectangle({
+    x: marginX,
+    y: y - clientBoxH,
+    width: contentW,
+    height: clientBoxH,
+    color: BG_TINT,
+    borderColor: BORDER_LIGHT,
+    borderWidth: 0.8,
   });
-  y -= 8;
 
-  // Build Sample-Style Table Rows
-  const itemRows: BillTableLine[] = [];
-  const summaryRows: BillSummaryLine[] = [];
-  let wordsFooterText = '';
+  let cy = y - 15;
+  drawTextWithRupee(page1, 'BILL TO / CLIENT PARTICULARS', {
+    x: marginX + 12,
+    y: cy,
+    size: 8,
+    font: fontBold,
+    color: SLATE_MUTED,
+    bold: true,
+  });
+  cy -= 14;
+  drawTextWithRupee(page1, client.name, {
+    x: marginX + 12,
+    y: cy,
+    size: 11,
+    font: fontBold,
+    color: NAVY,
+    bold: true,
+  });
+  cy -= 13;
+  for (const line of clientAddrWrapped.slice(0, 3)) {
+    drawTextWithRupee(page1, line, {
+      x: marginX + 12,
+      y: cy,
+      size: 8.8,
+      font: fontRegular,
+      color: SLATE_DARK,
+    });
+    cy -= 12;
+  }
+  drawTextWithRupee(page1, `Phone: +91 ${client.phone}`, {
+    x: marginX + 12,
+    y: cy,
+    size: 8.8,
+    font: fontBold,
+    color: SLATE_DARK,
+    bold: true,
+  });
+  if (client.aadhaarMasked) {
+    drawTextWithRupee(page1, `Aadhaar: ${client.aadhaarMasked}`, {
+      x: marginX + 145,
+      y: cy,
+      size: 8.8,
+      font: fontRegular,
+      color: SLATE_DARK,
+    });
+  }
 
-  const buildCaseSnippetLines = (): Array<{ text: string; bold?: boolean; indent?: number }> => {
-    const out: Array<{ text: string; bold?: boolean; indent?: number }> = [];
-    if (
-      billingCase &&
-      (billingCase.caseTitle?.trim() ||
-        billingCase.caseNumber?.trim() ||
-        billingCase.courtName?.trim())
-    ) {
-      out.push({ text: 'In the matter of:', bold: false, indent: 0 });
-      if (billingCase.caseTitle?.trim()) {
-        out.push({ text: billingCase.caseTitle.trim(), bold: true, indent: 24 });
-      }
-      if (billingCase.caseNumber?.trim() || billingCase.courtName?.trim()) {
-        const ref = [billingCase.caseNumber?.trim(), billingCase.courtName?.trim()]
-          .filter(Boolean)
-          .join(' | ');
-        out.push({ text: `~ ${ref}`, bold: true, indent: 24 });
-      }
+  // Right column in Client box: Case & Court ONLY when caseNumber exists
+  if (hasCaseNumber && billingCase) {
+    const rightColX = marginX + 295;
+    let ry = y - 15;
+    drawTextWithRupee(page1, 'CASE / MATTER DETAILS', {
+      x: rightColX,
+      y: ry,
+      size: 8,
+      font: fontBold,
+      color: SLATE_MUTED,
+      bold: true,
+    });
+    ry -= 14;
+    drawTextWithRupee(page1, `Case No.: ${billingCase.caseNumber}`, {
+      x: rightColX,
+      y: ry,
+      size: 10,
+      font: fontBold,
+      color: NAVY,
+      bold: true,
+    });
+    ry -= 14;
+    const courtLines = wrapTextLines(
+      `Court: ${billingCase.courtName || 'Hon\'ble Court'}`,
+      fontRegular,
+      8.8,
+      contentW - 305
+    );
+    for (const cl of courtLines.slice(0, 2)) {
+      drawTextWithRupee(page1, cl, {
+        x: rightColX,
+        y: ry,
+        size: 8.8,
+        font: fontRegular,
+        color: SLATE_DARK,
+      });
+      ry -= 12;
     }
-    return out;
+    if (billingCase.caseTitle) {
+      drawTextWithRupee(page1, billingCase.caseTitle.slice(0, 42), {
+        x: rightColX,
+        y: ry,
+        size: 8.2,
+        font: fontRegular,
+        color: SLATE_MUTED,
+      });
+    }
+  }
+
+  y -= clientBoxH + 16;
+  if (meta.subRef) {
+    drawTextWithRupee(page1, meta.subRef, {
+      x: marginX,
+      y,
+      size: 9.2,
+      font: fontBold,
+      color: NAVY,
+      bold: true,
+    });
+    y -= 16;
+  }
+
+  // Helper to draw structured table rows
+  const drawTable = (
+    headers: [string, string],
+    rows: Array<{ label: string; value: string; bold?: boolean; highlight?: 'gold' | 'green' | 'red' }>
+  ) => {
+    const rowH = 22;
+    // Header bar
+    page1.drawRectangle({
+      x: marginX,
+      y: y - rowH,
+      width: contentW,
+      height: rowH,
+      color: NAVY,
+    });
+    drawTextWithRupee(page1, headers[0], {
+      x: marginX + 10,
+      y: y - 15,
+      size: 9,
+      font: fontBold,
+      color: rgb(1, 1, 1),
+      bold: true,
+    });
+    drawTextWithRupee(page1, headers[1], {
+      x: pageW - marginX - 10,
+      y: y - 15,
+      size: 9,
+      font: fontBold,
+      color: rgb(1, 1, 1),
+      bold: true,
+      align: 'right',
+    });
+    y -= rowH;
+
+    rows.forEach((row, idx) => {
+      const bg =
+        row.highlight === 'gold'
+          ? BG_GOLD_TINT
+          : idx % 2 === 1
+            ? BG_TINT
+            : rgb(1, 1, 1);
+      page1.drawRectangle({
+        x: marginX,
+        y: y - rowH,
+        width: contentW,
+        height: rowH,
+        color: bg,
+        borderColor: BORDER_LIGHT,
+        borderWidth: 0.5,
+      });
+      const textColor =
+        row.highlight === 'green'
+          ? GREEN_DARK
+          : row.highlight === 'red'
+            ? RED_DARK
+            : NAVY;
+      drawTextWithRupee(page1, row.label, {
+        x: marginX + 10,
+        y: y - 15,
+        size: row.bold ? 9.5 : 9,
+        font: row.bold ? fontBold : fontRegular,
+        color: textColor,
+        bold: Boolean(row.bold),
+      });
+      drawTextWithRupee(page1, row.value, {
+        x: pageW - marginX - 10,
+        y: y - 15,
+        size: row.bold ? 9.5 : 9,
+        font: row.bold ? fontBold : fontRegular,
+        color: textColor,
+        bold: Boolean(row.bold),
+        align: 'right',
+      });
+      y -= rowH;
+    });
   };
 
-  if (payload.docType === 'BILL') {
-    const b = payload.bill;
-    const isDirect = !b.quotationId || b.isDirectBill;
-    const outstanding = Math.max(0, b.totalDueThisBill - b.amountPaidAgainstBill);
-    const fb = b.feeBreakdown || {
-      professionalFee: b.instalmentAmount,
-      filingCourtFee: 0,
-      otherCharges: 0,
-      total: b.totalDueThisBill,
-    };
+  let summaryWords = '';
+  let extraNoticeLines: string[] = [];
 
-    const row1Lines = buildCaseSnippetLines();
-    if (row1Lines.length === 0) {
-      row1Lines.push({ text: 'Professional Legal Services & Representation', bold: true, indent: 0 });
-    } else {
-      row1Lines.push({ text: '- Professional Fees', bold: false, indent: 42 });
+  if (payload.docType === 'QUOTATION') {
+    const q = payload.quotation;
+    const rows: Array<{ label: string; value: string; bold?: boolean; highlight?: 'gold' | 'green' | 'red' }> = [
+      { label: 'Professional Fee', value: formatINR(q.feeBreakdown.professionalFee, true) },
+      { label: 'Filing / Court Fees', value: formatINR(q.feeBreakdown.filingCourtFee, true) },
+      { label: 'Other Charges / Clerkage / Misc.', value: formatINR(q.feeBreakdown.otherCharges, true) },
+      { label: 'Total Estimated Proceeding Fee', value: formatINR(q.feeBreakdown.total, true), bold: true, highlight: 'gold' },
+      { label: 'Advance / Paid Till Date', value: formatINR(q.totalPaid, true) },
+    ];
+    if (q.lateFeesTotal > 0) {
+      rows.push({ label: 'Late Fees Accrued', value: formatINR(q.lateFeesTotal, true), highlight: 'red' });
     }
-    if (b.notes?.trim()) {
-      row1Lines.push({ text: `- ${b.notes.trim()}`, bold: false, indent: 42 });
+    if (q.paymentMode === 'monthly' && q.monthlyInstalmentAmount > 0) {
+      rows.push({ label: 'Agreed Monthly Instalment (Auto-billed 1st of month)', value: formatINR(q.monthlyInstalmentAmount, true) });
     }
-
-    let seq = 1;
-    if (isDirect) {
-      itemRows.push({
-        type: 'item',
-        sNo: `${seq}.`,
-        lines: row1Lines,
-        amount: formatINR(fb.professionalFee),
-      });
-      seq += 1;
-
-      if (fb.filingCourtFee > 0) {
-        itemRows.push({
-          type: 'item',
-          sNo: `${seq}.`,
-          lines: [{ text: 'Court Fees / Filing Expenses', bold: true, indent: 0 }],
-          amount: formatINR(fb.filingCourtFee),
-        });
-        seq += 1;
-      }
-
-      if (fb.otherCharges > 0) {
-        itemRows.push({
-          type: 'item',
-          sNo: `${seq}.`,
-          lines: [{ text: 'Other Expenses', bold: true, indent: 0 }],
-          amount: formatINR(fb.otherCharges),
-        });
-        seq += 1;
-      }
-    } else {
-      const q = payload.quotation;
-      if (q) {
-        row1Lines.push({ text: `- Ref Quotation: ${q.documentNumber}`, bold: false, indent: 42 });
-      }
-      itemRows.push({
-        type: 'item',
-        sNo: `${seq}.`,
-        lines: row1Lines,
-        amount: formatINR(b.instalmentAmount),
-      });
-      seq += 1;
-      if (b.lateFeeAmount > 0) {
-        itemRows.push({
-          type: 'item',
-          sNo: `${seq}.`,
-          lines: [{ text: 'Late Fee (Historical Line Item)', bold: true, indent: 0 }],
-          amount: formatINR(b.lateFeeAmount),
-        });
-        seq += 1;
-      }
-    }
-
-    summaryRows.push({ type: 'summary', label: 'GROSS TOTAL', amount: formatINR(b.totalDueThisBill) });
-    if (b.amountPaidAgainstBill > 0) {
-      summaryRows.push({
-        type: 'summary',
-        label: 'AMOUNT PAID',
-        amount: formatINR(b.amountPaidAgainstBill),
-      });
-    }
-    summaryRows.push({
-      type: 'summary',
-      label: outstanding === 0 ? 'OUTSTANDING BALANCE (PAID IN FULL)' : 'NET PAYABLE AMOUNT',
-      amount: outstanding === 0 ? 'Nil (₹0)' : formatINR(outstanding),
+    rows.push({
+      label: q.balance === 0 ? 'Remaining Balance (Nil balance)' : 'Remaining Balance Payable',
+      value: q.balance === 0 ? 'Nil (₹0)' : formatINR(q.balance, true),
       bold: true,
+      highlight: q.balance === 0 ? 'green' : 'gold',
     });
-    wordsFooterText = amountToIndianWords(outstanding > 0 ? outstanding : b.totalDueThisBill);
+    drawTable(['PARTICULARS (PROCEEDING QUOTATION)', 'AMOUNT (INR)'], rows);
+    summaryWords = amountToIndianWords(q.feeBreakdown.total);
+    extraNoticeLines.push(`Quotation Status: ${q.status}`);
+    if (q.notes) extraNoticeLines.push(`Notes: ${q.notes}`);
+  } else if (payload.docType === 'BILL') {
+    const b = payload.bill;
+    const q = payload.quotation;
+    const rows: Array<{ label: string; value: string; bold?: boolean; highlight?: 'gold' | 'green' | 'red' }> = [
+      { label: `Quotation Total (${q.documentNumber})`, value: formatINR(b.quotationTotalSnapshot, true) },
+      { label: 'Payments Received Prior to This Bill', value: formatINR(b.paidSoFarSnapshot, true) },
+      { label: 'Total Balance Before This Bill', value: formatINR(b.balanceBeforeBill, true) },
+      { label: b.billingMonth ? `Monthly Instalment Due (${b.billingMonth})` : 'Current Demand / Instalment Due', value: formatINR(b.instalmentAmount, true), bold: true },
+    ];
+    if (b.lateFeeAmount > 0) {
+      rows.push({
+        label: 'Late Fee (Unpaid Past Due Date — Separate Line Item)',
+        value: formatINR(b.lateFeeAmount, true),
+        bold: true,
+        highlight: 'red',
+      });
+    }
+    if (b.lateFeeWaived && b.lateFeeWaiverNote) {
+      rows.push({
+        label: `Late Fee Waived (${b.lateFeeWaiverNote})`,
+        value: formatINR(0, true),
+        highlight: 'green',
+      });
+    }
+    rows.push({
+      label: 'TOTAL AMOUNT DUE ON THIS BILL',
+      value: formatINR(b.totalDueThisBill, true),
+      bold: true,
+      highlight: 'gold',
+    });
+    if (b.amountPaidAgainstBill > 0) {
+      rows.push({
+        label: 'Amount Paid Against This Bill',
+        value: formatINR(b.amountPaidAgainstBill, true),
+        highlight: 'green',
+      });
+    }
+    drawTable(['PARTICULARS (PAYMENT DEMAND)', 'AMOUNT (INR)'], rows);
+    summaryWords = amountToIndianWords(b.totalDueThisBill);
+    extraNoticeLines.push(
+      `Bill Status: ${b.status}   |   Due Date: ${formatIsoDateDisplay(b.dueDate)}   |   Late fee policy: ${formatINR(settings.lateFeeAmount)} after due date`
+    );
+    if (b.notes) extraNoticeLines.push(`Notes: ${b.notes}`);
   } else if (payload.docType === 'RECEIPT') {
     const r = payload.receipt;
-    const row1Lines = buildCaseSnippetLines();
-    row1Lines.push({
-      text: `Payment Received Against: ${r.referencedDocNumber}`,
-      bold: true,
-      indent: 0,
-    });
-    row1Lines.push({
-      text: `- Method: ${formatPaymentMethodLabel(r.paymentMethod)}${
-        r.referenceNumber ? ` (Ref: ${r.referenceNumber})` : ''
-      }`,
-      bold: false,
-      indent: 24,
-    });
-    if (r.notes?.trim()) {
-      row1Lines.push({ text: `- ${r.notes.trim()}`, bold: false, indent: 24 });
-    }
-    if (r.cancelled) {
-      row1Lines.push({
-        text: `CANCELLED: ${r.cancellationNote || 'Cancelled via Credit Note'}`,
+    const rows: Array<{ label: string; value: string; bold?: boolean; highlight?: 'gold' | 'green' | 'red' }> = [
+      { label: `Professional Fee Component (${r.receiptKind.replace('_', ' ')})`, value: formatINR(r.feeBreakdown.professionalFee, true) },
+      { label: 'Filing / Court Fee Component', value: formatINR(r.feeBreakdown.filingCourtFee, true) },
+      { label: 'Other Charges Component', value: formatINR(r.feeBreakdown.otherCharges, true) },
+      { label: 'AMOUNT RECEIVED IN THIS RECEIPT', value: formatINR(r.amountReceived, true), bold: true, highlight: 'gold' },
+      { label: 'Quotation Total Fee', value: formatINR(r.quotationTotalSnapshot, true) },
+      { label: 'Total Payments Received To Date', value: formatINR(r.totalPaidAfterReceipt, true) },
+      {
+        label: `Remaining Balance (${r.balanceLabel})`,
+        value: r.remainingBalanceAfterReceipt === 0 ? 'Nil (₹0)' : formatINR(r.remainingBalanceAfterReceipt, true),
         bold: true,
-        indent: 24,
-      });
+        highlight: r.remainingBalanceAfterReceipt === 0 ? 'green' : 'gold',
+      },
+    ];
+    drawTable([`RECEIPT BREAKDOWN (REF: ${r.referencedDocNumber})`, 'AMOUNT (INR)'], rows);
+    summaryWords = r.amountInWords;
+    extraNoticeLines.push(
+      `Mode of Payment: ${r.paymentMethod}${r.referenceNumber ? ` (Ref: ${r.referenceNumber})` : ''}   |   Settlement Status: ${r.balanceLabel}`
+    );
+    if (r.cancelled) {
+      extraNoticeLines.push(`CANCELLED NOTE: ${r.cancellationNote || 'Cancelled via Credit Note'}`);
+    } else if (r.notes) {
+      extraNoticeLines.push(`Notes: ${r.notes}`);
     }
-
-    let seq = 1;
-    itemRows.push({
-      type: 'item',
-      sNo: `${seq}.`,
-      lines: row1Lines,
-      amount: formatINR(r.amountReceived),
-    });
-    seq += 1;
-
-    if (r.feeBreakdown.professionalFee > 0) {
-      itemRows.push({
-        type: 'item',
-        sNo: `${seq}.`,
-        lines: [{ text: 'Towards Professional Fees', indent: 0 }],
-        amount: formatINR(r.feeBreakdown.professionalFee),
-      });
-      seq += 1;
-    }
-    if (r.feeBreakdown.filingCourtFee > 0) {
-      itemRows.push({
-        type: 'item',
-        sNo: `${seq}.`,
-        lines: [{ text: 'Towards Court Fees / Filing Expenses', indent: 0 }],
-        amount: formatINR(r.feeBreakdown.filingCourtFee),
-      });
-      seq += 1;
-    }
-    if (r.feeBreakdown.otherCharges > 0) {
-      itemRows.push({
-        type: 'item',
-        sNo: `${seq}.`,
-        lines: [{ text: 'Towards Other Expenses', indent: 0 }],
-        amount: formatINR(r.feeBreakdown.otherCharges),
-      });
-      seq += 1;
-    }
-
-    summaryRows.push({
-      type: 'summary',
-      label: 'TOTAL BILL AMOUNT',
-      amount: formatINR(r.quotationTotalSnapshot),
-    });
-    summaryRows.push({
-      type: 'summary',
-      label: 'AMOUNT PAID (THIS RECEIPT)',
-      amount: formatINR(r.amountReceived),
-      bold: true,
-    });
-    summaryRows.push({
-      type: 'summary',
-      label: 'TOTAL PAID TO DATE',
-      amount: formatINR(r.totalPaidAfterReceipt),
-    });
-    summaryRows.push({
-      type: 'summary',
-      label: r.remainingBalanceAfterReceipt === 0 ? 'OUTSTANDING BALANCE (PAID IN FULL)' : 'OUTSTANDING BALANCE',
-      amount: r.remainingBalanceAfterReceipt === 0 ? 'Nil (₹0)' : formatINR(r.remainingBalanceAfterReceipt),
-      bold: true,
-    });
-    wordsFooterText = r.amountInWords;
-  } else if (payload.docType === 'QUOTATION') {
-    const q = payload.quotation;
-    const row1Lines = buildCaseSnippetLines();
-    if (row1Lines.length === 0) {
-      row1Lines.push({ text: 'Professional Fees (Proceeding Quotation)', bold: true, indent: 0 });
-    }
-    itemRows.push({ type: 'item', sNo: '1.', lines: row1Lines, amount: formatINR(q.feeBreakdown.professionalFee) });
-    if (q.feeBreakdown.filingCourtFee > 0) {
-      itemRows.push({ type: 'item', sNo: '2.', lines: [{ text: 'Filing / Court Fees' }], amount: formatINR(q.feeBreakdown.filingCourtFee) });
-    }
-    if (q.feeBreakdown.otherCharges > 0) {
-      itemRows.push({ type: 'item', sNo: '3.', lines: [{ text: 'Other Charges' }], amount: formatINR(q.feeBreakdown.otherCharges) });
-    }
-    summaryRows.push({ type: 'summary', label: 'GROSS TOTAL', amount: formatINR(q.feeBreakdown.total) });
-    summaryRows.push({ type: 'summary', label: 'AMOUNT PAID TO DATE', amount: formatINR(q.totalPaid) });
-    summaryRows.push({
-      type: 'summary',
-      label: 'NET PAYABLE BALANCE',
-      amount: q.balance === 0 ? 'Nil (₹0)' : formatINR(q.balance),
-      bold: true,
-    });
-    wordsFooterText = amountToIndianWords(q.feeBreakdown.total);
   } else if (payload.docType === 'REFUND_VOUCHER') {
     const rv = payload.refund;
-    itemRows.push({
-      type: 'item',
-      sNo: '1.',
-      lines: [
-        { text: `Professional Fee Refunded (${rv.profFeeRefundChoice === 'full' ? 'Full 100%' : 'Half 50%'})`, bold: true },
-        { text: `- Reason: ${rv.reason}`, indent: 18 },
-      ],
-      amount: formatINR(rv.professionalFeeRefunded),
-    });
-    if (rv.filingFeeRefunded > 0) {
-      itemRows.push({
-        type: 'item',
-        sNo: '2.',
-        lines: [{ text: 'Filing / Court Fees Refunded (100%)' }],
-        amount: formatINR(rv.filingFeeRefunded),
-      });
-    }
-    summaryRows.push({ type: 'summary', label: 'TOTAL REFUND AMOUNT', amount: formatINR(rv.totalRefundAmount), bold: true });
-    wordsFooterText = rv.amountInWords;
+    const rows: Array<{ label: string; value: string; bold?: boolean; highlight?: 'gold' | 'green' | 'red' }> = [
+      { label: 'Matter Filed Status Verified', value: 'No (Pre-Filing Withdrawal)', highlight: 'green' },
+      { label: 'Professional Fee Paid', value: formatINR(rv.professionalFeePaid, true) },
+      {
+        label: `Professional Fee Refunded (${rv.profFeeRefundChoice === 'full' ? 'Full - 100%' : 'Half - 50%'})`,
+        value: formatINR(rv.professionalFeeRefunded, true),
+      },
+      { label: 'Filing / Court Fees Paid', value: formatINR(rv.filingFeePaid, true) },
+      { label: 'Filing / Court Fees Refunded (Always 100%)', value: formatINR(rv.filingFeeRefunded, true) },
+      { label: 'TOTAL REFUND PAYABLE / ISSUED', value: formatINR(rv.totalRefundAmount, true), bold: true, highlight: 'gold' },
+    ];
+    drawTable(['PRE-FILING REFUND COMPUTATION', 'AMOUNT (INR)'], rows);
+    summaryWords = rv.amountInWords;
+    extraNoticeLines.push(
+      `Referenced Receipts: ${rv.referencedReceiptNumbers.join(', ') || 'N/A'}   |   Refund Mode: ${rv.refundMethod}`
+    );
+    extraNoticeLines.push(`Reason: ${rv.reason}`);
   } else {
     const cn = payload.creditNote;
-    itemRows.push({
-      type: 'item',
-      sNo: '1.',
-      lines: [
-        { text: `Credit Adjustment (${cn.targetDocType}: ${cn.targetDocNumber})`, bold: true },
-        { text: `- ${cn.reason}`, indent: 18 },
-      ],
-      amount: formatINR(cn.amountAdjusted),
-    });
-    summaryRows.push({ type: 'summary', label: 'CREDIT ADJUSTED', amount: formatINR(cn.amountAdjusted), bold: true });
-    wordsFooterText = amountToIndianWords(cn.amountAdjusted);
+    const rows: Array<{ label: string; value: string; bold?: boolean; highlight?: 'gold' | 'green' | 'red' }> = [
+      { label: `Target Document (${cn.targetDocType})`, value: cn.targetDocNumber },
+      { label: 'Credit Adjustment Applied to Balance', value: formatINR(cn.amountAdjusted, true), bold: true, highlight: 'gold' },
+    ];
+    drawTable(['CREDIT / CANCELLATION NOTE PARTICULARS', 'AMOUNT (INR)'], rows);
+    summaryWords = amountToIndianWords(cn.amountAdjusted);
+    extraNoticeLines.push(`Reason / Audit Note: ${cn.reason}`);
   }
 
-  // Draw crisp 3-column Table (S.No. | Particulars | Amount)
-  const col1W = 46;
-  const col3W = 112;
-  const col2W = contentW - col1W - col3W;
-  const x1 = marginX;
-  const x2 = x1 + col1W;
-  const x3 = x2 + col2W;
-
-  const headerH = 22;
+  y -= 18;
+  // Amount in words box
   page1.drawRectangle({
-    x: x1,
-    y: y - headerH,
-    width: contentW,
-    height: headerH,
-    color: BG_TINT,
-    borderColor: BORDER_DARK,
-    borderWidth: 0.75,
-  });
-  page1.drawLine({ start: { x: x2, y }, end: { x: x2, y: y - headerH }, thickness: 0.75, color: BORDER_DARK });
-  page1.drawLine({ start: { x: x3, y }, end: { x: x3, y: y - headerH }, thickness: 0.75, color: BORDER_DARK });
-
-  drawTextWithRupee(page1, 'S.No.', { x: x1 + col1W / 2, y: y - 15, size: 10.5, font: fontBold, bold: true, align: 'center' });
-  drawTextWithRupee(page1, 'Particulars', { x: x2 + col2W / 2, y: y - 15, size: 10.5, font: fontBold, bold: true, align: 'center' });
-  drawTextWithRupee(page1, 'Amount', { x: x3 + col3W / 2, y: y - 15, size: 10.5, font: fontBold, bold: true, align: 'center' });
-  y -= headerH;
-
-  // Render numbered item rows
-  for (const row of itemRows) {
-    const renderedLines: Array<{ text: string; bold?: boolean; indent: number }> = [];
-    for (const seg of row.lines) {
-      const indent = seg.indent || 0;
-      const f = seg.bold ? fontBold : fontRegular;
-      const wrapped = wrapTextLines(seg.text, f, 10, col2W - 14 - indent);
-      wrapped.forEach((wl) => renderedLines.push({ text: wl, bold: seg.bold, indent }));
-    }
-    const rowH = Math.max(22, renderedLines.length * 14 + 10);
-
-    page1.drawRectangle({
-      x: x1,
-      y: y - rowH,
-      width: contentW,
-      height: rowH,
-      color: WHITE,
-      borderColor: BORDER_DARK,
-      borderWidth: 0.75,
-    });
-    page1.drawLine({ start: { x: x2, y }, end: { x: x2, y: y - rowH }, thickness: 0.75, color: BORDER_DARK });
-    page1.drawLine({ start: { x: x3, y }, end: { x: x3, y: y - rowH }, thickness: 0.75, color: BORDER_DARK });
-
-    drawTextWithRupee(page1, row.sNo, { x: x1 + 8, y: y - 15, size: 10, font: fontRegular });
-    let lineY = y - 15;
-    for (const rl of renderedLines) {
-      drawTextWithRupee(page1, rl.text, {
-        x: x2 + 8 + rl.indent,
-        y: lineY,
-        size: 10,
-        font: rl.bold ? fontBold : fontRegular,
-        bold: Boolean(rl.bold),
-      });
-      lineY -= 14;
-    }
-    drawTextWithRupee(page1, row.amount, {
-      x: x3 + col3W - 8,
-      y: y - 15,
-      size: 10,
-      font: fontRegular,
-      align: 'right',
-    });
-
-    y -= rowH;
-  }
-
-  // Render summary rows (S.No. + Particulars merged, centered)
-  for (const srow of summaryRows) {
-    const rowH = 20;
-    page1.drawRectangle({
-      x: x1,
-      y: y - rowH,
-      width: contentW,
-      height: rowH,
-      color: WHITE,
-      borderColor: BORDER_DARK,
-      borderWidth: 0.75,
-    });
-    page1.drawLine({ start: { x: x3, y }, end: { x: x3, y: y - rowH }, thickness: 0.75, color: BORDER_DARK });
-
-    drawTextWithRupee(page1, srow.label, {
-      x: x1 + (col1W + col2W) / 2,
-      y: y - 14,
-      size: 10,
-      font: srow.bold ? fontBold : fontRegular,
-      bold: Boolean(srow.bold),
-      align: 'center',
-    });
-    drawTextWithRupee(page1, srow.amount, {
-      x: x3 + col3W - 8,
-      y: y - 14,
-      size: 10,
-      font: srow.bold ? fontBold : fontRegular,
-      bold: Boolean(srow.bold),
-      align: 'right',
-    });
-    y -= rowH;
-  }
-
-  // Bottom full-span Amount in Words row (bold underlined right-aligned)
-  const wordsH = 22;
-  page1.drawRectangle({
-    x: x1,
-    y: y - wordsH,
-    width: contentW,
-    height: wordsH,
-    color: WHITE,
-    borderColor: BORDER_DARK,
-    borderWidth: 0.75,
-  });
-  drawTextWithRupee(page1, wordsFooterText, {
-    x: x1 + contentW - 8,
-    y: y - 15,
-    size: 10,
-    font: fontBold,
-    bold: true,
-    align: 'right',
-    underline: true,
-  });
-  y -= wordsH + 22;
-
-  // Regards,
-  drawTextWithRupee(page1, 'Regards,', {
     x: marginX,
-    y: Math.max(y, 178),
-    size: 10.5,
-    font: fontRegular,
+    y: y - 34,
+    width: contentW,
+    height: 34,
+    color: BG_GOLD_TINT,
+    borderColor: GOLD,
+    borderWidth: 0.8,
   });
+  drawTextWithRupee(page1, 'AMOUNT IN WORDS (INDIAN FORMAT)', {
+    x: marginX + 10,
+    y: y - 12,
+    size: 7.5,
+    font: fontBold,
+    color: SLATE_MUTED,
+    bold: true,
+  });
+  drawTextWithRupee(page1, summaryWords, {
+    x: marginX + 10,
+    y: y - 25,
+    size: 9.5,
+    font: fontBold,
+    color: NAVY,
+    bold: true,
+  });
+  y -= 48;
 
-  // Bottom Signature (Left) & UPI QR Block (Right for Bill)
-  const footerBaseY = 94;
+  for (const notice of extraNoticeLines) {
+    const wrapped = wrapTextLines(notice, fontRegular, 8.8, contentW);
+    for (const line of wrapped.slice(0, 2)) {
+      drawTextWithRupee(page1, line, {
+        x: marginX,
+        y,
+        size: 8.8,
+        font: fontRegular,
+        color: SLATE_DARK,
+      });
+      y -= 12;
+    }
+  }
+
+  // Advocate Signature Block near bottom of Page 1
+  const sigY = 82;
   const decodedSig = decodeImageDataUrl(settings.signatureDataUrl);
   if (decodedSig) {
     try {
@@ -983,224 +818,211 @@ export async function generateBillingDocumentPdf(payload: BillingPdfPayload): Pr
           : await pdf.embedJpg(decodedSig.bytes);
       const dims = sigImg.scaleToFit(120, 42);
       page1.drawImage(sigImg, {
-        x: marginX,
-        y: footerBaseY + 26,
+        x: pageW - marginX - dims.width - 10,
+        y: sigY + 18,
         width: dims.width,
         height: dims.height,
       });
     } catch {
-      // Ignore invalid signature image
+      // Ignore malformed signature image
     }
   }
-
-  drawTextWithRupee(page1, settings.advocateName || 'Advocate', {
-    x: marginX,
-    y: footerBaseY + 12,
-    size: 11,
+  page1.drawLine({
+    start: { x: pageW - marginX - 180, y: sigY + 14 },
+    end: { x: pageW - marginX, y: sigY + 14 },
+    thickness: 0.8,
+    color: NAVY,
+  });
+  drawTextWithRupee(page1, settings.advocateName || 'Advocate Signature', {
+    x: pageW - marginX,
+    y: sigY + 2,
+    size: 9,
     font: fontBold,
+    color: NAVY,
     bold: true,
+    align: 'right',
   });
-  drawTextWithRupee(page1, settings.designation || 'Advocate', {
-    x: marginX,
-    y: footerBaseY - 3,
-    size: 10.5,
-    font: fontItalic,
+  drawTextWithRupee(page1, `Authorised Signatory | Date: ${meta.dateStr}`, {
+    x: pageW - marginX,
+    y: sigY - 10,
+    size: 8,
+    font: fontRegular,
+    color: SLATE_MUTED,
+    align: 'right',
   });
-  if (settings.enrollmentNo) {
-    drawTextWithRupee(page1, `Enrolment: ${settings.enrollmentNo}`, {
-      x: marginX,
-      y: footerBaseY - 17,
+
+  drawTextWithRupee(
+    page1,
+    'Page 1 of 2 — Continued on Page 2 (Terms & Conditions of Service)',
+    {
+      x: pageW / 2,
+      y: 26,
+      size: 8,
+      font: fontRegular,
+      color: SLATE_MUTED,
+      align: 'center',
+    }
+  );
+
+  // ==================== PAGE 2 (TERMS & CONDITIONS OF SERVICE) ====================
+  const page2 = pdf.addPage(PageSizes.A4);
+  page2.drawRectangle({ x: 0, y: pageH - 12, width: pageW, height: 12, color: NAVY });
+  page2.drawRectangle({ x: 0, y: pageH - 15, width: pageW, height: 3, color: GOLD });
+
+  let y2 = pageH - 46;
+  drawTextWithRupee(page2, 'TERMS & CONDITIONS OF SERVICE', {
+    x: pageW / 2,
+    y: y2,
+    size: 14,
+    font: fontBold,
+    color: NAVY,
+    bold: true,
+    align: 'center',
+  });
+  y2 -= 16;
+  drawTextWithRupee(
+    page2,
+    `${settings.officeName}  |  Document: ${meta.docNumber}  |  Client: ${client.name}`,
+    {
+      x: pageW / 2,
+      y: y2,
       size: 9,
       font: fontRegular,
-      color: MUTED,
-    });
-  }
-
-  if (payload.docType === 'BILL') {
-    const upiHandle = resolveEffectiveUpiHandle(settings);
-    const outstanding = Math.max(0, payload.bill.totalDueThisBill - payload.bill.amountPaidAgainstBill);
-    let qrDataUrl = settings.upiQrDataUrl;
-    if (!qrDataUrl && upiHandle) {
-      qrDataUrl =
-        (await generateUpiQrDataUrl({
-          upiId: upiHandle,
-          payeeName: settings.advocateName || settings.officeName,
-          amount: outstanding > 0 ? outstanding : payload.bill.totalDueThisBill,
-          note: payload.bill.documentNumber,
-        })) || undefined;
+      color: SLATE_MUTED,
+      align: 'center',
     }
-
-    const decodedQr = decodeImageDataUrl(qrDataUrl);
-    if (decodedQr || upiHandle) {
-      const qrSize = 72;
-      const qrX = pageW - marginX - qrSize;
-      const qrY = footerBaseY - 18;
-      const qrCenterX = qrX + qrSize / 2;
-
-      if (upiHandle) {
-        drawTextWithRupee(page1, settings.upiLabel || 'Google Pay / PhonePe', {
-          x: qrCenterX,
-          y: qrY + qrSize + 28,
-          size: 8.5,
-          font: fontRegular,
-          align: 'center',
-        });
-        drawTextWithRupee(page1, '@', {
-          x: qrCenterX,
-          y: qrY + qrSize + 17,
-          size: 8.5,
-          font: fontRegular,
-          align: 'center',
-        });
-        drawTextWithRupee(page1, upiHandle, {
-          x: qrCenterX,
-          y: qrY + qrSize + 6,
-          size: 9,
-          font: fontBold,
-          bold: true,
-          align: 'center',
-        });
-      }
-
-      const helperLines = [
-        'For your convenience, please use',
-        'the attached QR code or UPI ID',
-        'for online payments.',
-      ];
-      helperLines.forEach((hl, i) => {
-        drawTextWithRupee(page1, hl, {
-          x: qrX - 10,
-          y: qrY + 42 - i * 11,
-          size: 8.5,
-          font: fontRegular,
-          align: 'right',
-        });
-      });
-
-      if (decodedQr) {
-        try {
-          const qrImg =
-            decodedQr.mime === 'png'
-              ? await pdf.embedPng(decodedQr.bytes)
-              : await pdf.embedJpg(decodedQr.bytes);
-          page1.drawImage(qrImg, {
-            x: qrX,
-            y: qrY,
-            width: qrSize,
-            height: qrSize,
-          });
-        } catch {
-          // Ignore malformed QR image
-        }
-      }
-    }
-  } else {
-    // Receipt: Client Acknowledgement on bottom right
-    page1.drawLine({
-      start: { x: pageW - marginX - 165, y: footerBaseY + 24 },
-      end: { x: pageW - marginX, y: footerBaseY + 24 },
-      thickness: 0.75,
-      color: MUTED,
-    });
-    drawTextWithRupee(page1, `Client: ${client.name}`, {
-      x: pageW - marginX,
-      y: footerBaseY + 11,
-      size: 9.5,
-      font: fontBold,
-      bold: true,
-      align: 'right',
-    });
-    drawTextWithRupee(page1, 'Received / Acknowledged', {
-      x: pageW - marginX,
-      y: footerBaseY - 3,
-      size: 8.5,
-      font: fontRegular,
-      color: MUTED,
-      align: 'right',
-    });
-  }
-
-  if (isSinglePageReceipt) {
-    return pdf.save();
-  }
-
-  // ==================== PAGE 2 (TERMS AND CONDITIONS - ADVOCATE FEE BILL) ====================
-  const page2 = pdf.addPage(PageSizes.A4);
-  let y2 = await drawSampleStyleLetterhead({
-    pdf,
-    page: page2,
-    pageW,
-    pageH,
-    marginX,
-    settings,
-    fontRegular,
-    fontBold,
-  });
-
-  drawTextWithRupee(page2, 'Terms and Conditions - Advocate Fee Bill', {
-    x: marginX,
-    y: y2,
-    size: 12,
-    font: fontBold,
-    color: BLACK,
-    bold: true,
-    underline: true,
+  );
+  y2 -= 14;
+  page2.drawLine({
+    start: { x: marginX, y: y2 },
+    end: { x: pageW - marginX, y: y2 },
+    thickness: 1,
+    color: GOLD,
   });
   y2 -= 24;
 
   const clauses =
     settings.termsClauses && settings.termsClauses.length > 0
       ? settings.termsClauses
-      : DEFAULT_BILLING_TERMS_CLAUSES;
+      : [];
 
   for (const clause of clauses) {
-    const segments = String(clause || '')
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (segments.length === 0) continue;
-
-    // First segment is numbered clause heading
-    const headingLines = wrapTextLines(segments[0], fontRegular, 10.5, contentW - 22);
-    for (const hl of headingLines) {
-      if (y2 < 65) break;
-      drawTextWithRupee(page2, hl, {
-        x: marginX + 20,
-        y: y2,
-        size: 10.5,
+    const wrapped = wrapTextLines(clause, fontRegular, 10.2, contentW - 16);
+    const boxH = Math.max(30, wrapped.length * 15 + 14);
+    if (y2 - boxH < 175) break;
+    page2.drawRectangle({
+      x: marginX,
+      y: y2 - boxH,
+      width: contentW,
+      height: boxH,
+      color: BG_TINT,
+      borderColor: BORDER_LIGHT,
+      borderWidth: 0.7,
+    });
+    let cy2 = y2 - 16;
+    for (const line of wrapped) {
+      drawTextWithRupee(page2, line, {
+        x: marginX + 10,
+        y: cy2,
+        size: 10.2,
         font: fontRegular,
-        color: BLACK,
+        color: SLATE_DARK,
       });
-      y2 -= 15;
+      cy2 -= 15;
     }
-
-    // Remaining lines as clean bullet sub-points
-    for (const sub of segments.slice(1)) {
-      const cleanSub = sub.replace(/^[-•*]\s*/, '');
-      const subWrapped = wrapTextLines(cleanSub, fontRegular, 10, contentW - 64);
-      subWrapped.forEach((sl, idx) => {
-        if (y2 < 65) return;
-        if (idx === 0) {
-          page2.drawCircle({
-            x: marginX + 54,
-            y: y2 + 3.2,
-            size: 1.8,
-            color: BLACK,
-          });
-        }
-        drawTextWithRupee(page2, sl, {
-          x: marginX + 66,
-          y: y2,
-          size: 10,
-          font: fontRegular,
-          color: BLACK,
-        });
-        y2 -= 14;
-      });
-      y2 -= 3;
-    }
-    y2 -= 8;
+    y2 -= boxH + 12;
   }
+
+  // Execution & Acceptance Signatures at bottom of Page 2
+  const execY = 135;
+  page2.drawLine({
+    start: { x: marginX, y: execY + 42 },
+    end: { x: pageW - marginX, y: execY + 42 },
+    thickness: 0.8,
+    color: BORDER_LIGHT,
+  });
+  drawTextWithRupee(page2, 'ACKNOWLEDGEMENT & EXECUTION', {
+    x: marginX,
+    y: execY + 26,
+    size: 9,
+    font: fontBold,
+    color: NAVY,
+    bold: true,
+  });
+
+  if (decodedSig) {
+    try {
+      const sigImg =
+        decodedSig.mime === 'png'
+          ? await pdf.embedPng(decodedSig.bytes)
+          : await pdf.embedJpg(decodedSig.bytes);
+      const dims = sigImg.scaleToFit(110, 36);
+      page2.drawImage(sigImg, {
+        x: marginX + 10,
+        y: execY - 30,
+        width: dims.width,
+        height: dims.height,
+      });
+    } catch {
+      // Ignore signature embed error
+    }
+  }
+
+  // Left: Advocate signature block
+  page2.drawLine({
+    start: { x: marginX, y: execY - 34 },
+    end: { x: marginX + 205, y: execY - 34 },
+    thickness: 0.8,
+    color: NAVY,
+  });
+  drawTextWithRupee(page2, `Advocate: ${settings.advocateName}`, {
+    x: marginX,
+    y: execY - 46,
+    size: 9,
+    font: fontBold,
+    color: NAVY,
+    bold: true,
+  });
+  drawTextWithRupee(page2, `Place: ______________________   Date: ${meta.dateStr}`, {
+    x: marginX,
+    y: execY - 62,
+    size: 8.5,
+    font: fontRegular,
+    color: SLATE_MUTED,
+  });
+
+  // Right: Client signature block
+  const clientSigX = pageW - marginX - 205;
+  page2.drawLine({
+    start: { x: clientSigX, y: execY - 34 },
+    end: { x: pageW - marginX, y: execY - 34 },
+    thickness: 0.8,
+    color: NAVY,
+  });
+  drawTextWithRupee(page2, `Client: ${client.name}`, {
+    x: clientSigX,
+    y: execY - 46,
+    size: 9,
+    font: fontBold,
+    color: NAVY,
+    bold: true,
+  });
+  drawTextWithRupee(page2, 'Place: ______________________   Date: ____________', {
+    x: clientSigX,
+    y: execY - 62,
+    size: 8.5,
+    font: fontRegular,
+    color: SLATE_MUTED,
+  });
+
+  drawTextWithRupee(page2, 'Page 2 of 2 — Terms & Conditions of Service', {
+    x: pageW / 2,
+    y: 26,
+    size: 8,
+    font: fontRegular,
+    color: SLATE_MUTED,
+    align: 'center',
+  });
 
   return pdf.save();
 }
@@ -1236,10 +1058,10 @@ export function buildBillingReminderText(params: {
   const caseSegment = params.caseNumber ? ` (${params.caseNumber})` : '';
   return (
     `Dear ${params.clientName},\n` +
-    `Fee bill reminder from ${params.officeName} (${params.advocateName})${caseSegment}:\n` +
+    `Payment reminder from ${params.officeName} (${params.advocateName})${caseSegment}:\n` +
     `Bill Ref: ${params.docNumber}\n` +
     `Amount Due: ${formatINR(params.amountDue)}\n` +
-    `Date: ${formatIsoDateDisplay(params.dueDate)}\n` +
-    `Kindly remit at your earliest convenience. Thank you.`
+    `Due Date: ${formatIsoDateDisplay(params.dueDate)}\n` +
+    `Kindly clear the dues on time to avoid a late fee. Thank you.`
   );
 }

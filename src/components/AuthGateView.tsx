@@ -214,15 +214,15 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
 
   return (
     <div className="min-h-screen bg-[#0A1628] dark:bg-black flex items-center justify-center p-4 sm:p-6">
-      <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl">
-        <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-[#20232B]">
+      <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-2xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl">
+        <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-[#1A202C]">
           <AdvocateBandIcon className="w-10 h-10 shrink-0" />
           <div className="min-w-0 flex-1">
-            <h1 className="font-serif-legal text-xl font-bold text-[#0A1628] dark:text-white tracking-wide">
+            <h1 className="font-serif-legal text-xl font-bold text-[#0A1628] dark:text-slate-100 tracking-wide">
               CHAMBER DRAFT
             </h1>
-            <p className="text-xs text-slate-500 dark:text-[#A1A1AA] flex items-center gap-1.5">
-              <Lock className="w-3 h-3 text-[#B4882E] dark:text-[#60A5FA] shrink-0" />
+            <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <Lock className="w-3 h-3 text-[#B4882E] dark:text-[#D4AE5D] shrink-0" />
               <span>Centralized Multi-Device Chamber Portal · Authorized Access Only</span>
             </p>
           </div>
@@ -230,21 +230,21 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
 
         {/* Device Authorization Status Banner */}
         <div
-          className={`px-3.5 py-2.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+          className={`px-3.5 py-2.5 rounded-lg border text-xs flex items-center justify-between gap-3 ${
             regStatus.approvalStatus === 'approved'
-              ? 'bg-emerald-50 dark:bg-[#16A34A]/10 border-emerald-200 dark:border-[#16A34A]/35 text-emerald-900 dark:text-emerald-200'
+              ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900/60 text-emerald-900 dark:text-emerald-200'
               : regStatus.approvalStatus === 'pending'
-                ? 'bg-amber-50 dark:bg-[#F59E0B]/10 border-amber-200 dark:border-[#F59E0B]/35 text-amber-900 dark:text-amber-200'
-                : 'bg-slate-50 dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B] text-slate-700 dark:text-[#A1A1AA]'
+                ? 'bg-amber-50 dark:bg-amber-950/35 border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-200'
+                : 'bg-slate-50 dark:bg-[#0D1119] border-slate-200 dark:border-[#232B3A] text-slate-700 dark:text-slate-300'
           }`}
         >
           <div className="flex items-center gap-2 min-w-0">
             {regStatus.approvalStatus === 'approved' ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-[#16A34A]" />
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             ) : regStatus.approvalStatus === 'pending' ? (
-              <Clock className="w-4 h-4 shrink-0 text-amber-600 dark:text-[#F59E0B]" />
+              <Clock className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
             ) : (
-              <ShieldCheck className="w-4 h-4 shrink-0 text-slate-500 dark:text-[#71717A]" />
+              <ShieldCheck className="w-4 h-4 shrink-0 text-slate-500" />
             )}
             <div className="min-w-0">
               <div className="font-semibold truncate">
@@ -265,7 +265,7 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
               type="button"
               onClick={handleCheckApproval}
               disabled={busy}
-              className="px-2.5 py-1 rounded-lg border border-current/25 text-[11px] font-medium flex items-center gap-1 shrink-0 hover:bg-black/5 dark:hover:bg-white/5"
+              className="px-2.5 py-1 rounded border border-current/25 text-[11px] font-medium flex items-center gap-1 shrink-0 hover:bg-black/5 dark:hover:bg-white/5"
             >
               <RefreshCw className={`w-3 h-3 ${busy ? 'animate-spin' : ''}`} />
               Check
@@ -274,17 +274,17 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
         </div>
 
         {/* Portal Mode Tabs */}
-        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0B0B0B] rounded-full border border-slate-200 dark:border-[#20232B]">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0D1119] rounded-lg border border-slate-200 dark:border-[#1E2533]">
           <button
             type="button"
             onClick={() => {
               setActiveTab('login');
               setErrorMsg(null);
             }}
-            className={`flex-1 py-1.5 px-3 text-xs font-medium rounded-full transition-colors whitespace-nowrap ${
+            className={`flex-1 py-1.5 px-2.5 text-xs font-medium rounded-md transition-colors ${
               activeTab === 'login'
-                ? 'bg-white dark:bg-[#1677FF] text-[#0A1628] dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-[#A1A1AA]'
+                ? 'bg-white dark:bg-[#161D2B] text-[#0A1628] dark:text-slate-100 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400'
             }`}
           >
             User Sign In
@@ -295,10 +295,10 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
               setActiveTab('register_device');
               setErrorMsg(null);
             }}
-            className={`flex-1 py-1.5 px-3 text-xs font-medium rounded-full transition-colors whitespace-nowrap ${
+            className={`flex-1 py-1.5 px-2.5 text-xs font-medium rounded-md transition-colors ${
               activeTab === 'register_device'
-                ? 'bg-white dark:bg-[#1677FF] text-[#0A1628] dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-[#A1A1AA]'
+                ? 'bg-white dark:bg-[#161D2B] text-[#0A1628] dark:text-slate-100 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400'
             }`}
           >
             Register Device
@@ -310,10 +310,10 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                 setActiveTab('setup_admin');
                 setErrorMsg(null);
               }}
-              className={`flex-1 py-1.5 px-3 text-xs font-medium rounded-full transition-colors whitespace-nowrap ${
+              className={`flex-1 py-1.5 px-2.5 text-xs font-medium rounded-md transition-colors ${
                 activeTab === 'setup_admin'
-                  ? 'bg-white dark:bg-[#1677FF] text-[#0A1628] dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-[#A1A1AA]'
+                  ? 'bg-white dark:bg-[#161D2B] text-[#0A1628] dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400'
               }`}
             >
               Admin Setup
@@ -322,14 +322,14 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/35 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
+          <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-900/60 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {infoMsg && (
-          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-[#16A34A]/10 border border-emerald-200 dark:border-[#16A34A]/35 text-xs text-emerald-800 dark:text-emerald-200 flex items-start gap-2">
+          <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-900/60 text-xs text-emerald-800 dark:text-emerald-200 flex items-start gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{infoMsg}</span>
           </div>
@@ -339,7 +339,7 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
         {activeTab === 'login' && (
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Username
               </label>
               <input
@@ -349,12 +349,12 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Enter your Chamber username"
-                className="w-full px-3 py-2.5 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
+                className="w-full px-3 py-2.5 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Password
               </label>
               <input
@@ -364,13 +364,13 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your Chamber password"
-                className="w-full px-3 py-2.5 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
+                className="w-full px-3 py-2.5 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
               />
             </div>
 
             {requiresTotp && (
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   2FA Authenticator Code (6 digits)
                 </label>
                 <input
@@ -381,7 +381,7 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                   value={totpCode}
                   onChange={(e) => setTotpCode(e.target.value)}
                   placeholder="123456"
-                  className="w-full px-3 py-2.5 text-sm font-mono-tabular tracking-widest bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl"
+                  className="w-full px-3 py-2.5 text-sm font-mono-tabular tracking-widest bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
             )}
@@ -389,18 +389,18 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 px-5 bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white text-sm font-semibold rounded-full transition-all shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.45)] disabled:opacity-50"
+              className="w-full py-2.5 px-4 bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black text-sm font-semibold rounded-lg transition-colors disabled:opacity-50"
             >
               {busy ? 'Verifying Credentials...' : 'Sign In to Chamber Draft'}
             </button>
 
             {regStatus.approvalStatus === 'unregistered' && (
-              <p className="text-[11px] text-slate-500 dark:text-[#71717A] text-center">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center">
                 New iPad or laptop? Switch to{' '}
                 <button
                   type="button"
                   onClick={() => setActiveTab('register_device')}
-                  className="font-semibold text-[#9A7020] dark:text-[#60A5FA] hover:underline"
+                  className="font-semibold text-[#9A7020] dark:text-[#D4AE5D] hover:underline"
                 >
                   Register Device
                 </button>{' '}
@@ -414,7 +414,7 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
         {activeTab === 'register_device' && (
           <form onSubmit={handleRegisterDevice} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Administrator Invitation Code
               </label>
               <input
@@ -423,36 +423,36 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                 value={invitationCode}
                 onChange={(e) => setInvitationCode(e.target.value.toUpperCase())}
                 placeholder="CHMB-XXXX-XXXX-XXXX"
-                className="w-full px-3 py-2 text-sm font-mono-tabular uppercase bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl"
+                className="w-full px-3 py-2 text-sm font-mono-tabular uppercase bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Device Name
                 </label>
                 <div className="relative">
-                  <DeviceIcon className="w-4 h-4 text-slate-400 dark:text-[#71717A] absolute left-3 top-2.5" />
+                  <DeviceIcon className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                   <input
                     type="text"
                     required
                     value={deviceName}
                     onChange={(e) => setDeviceName(e.target.value)}
                     placeholder="e.g., Junior Advocate iPad"
-                    className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl"
+                    className="w-full pl-9 pr-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Device Type
                 </label>
                 <select
                   value={deviceType}
                   onChange={(e) => setDeviceType(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 >
                   <option value="iPad / Tablet">iPad / Tablet</option>
                   <option value="Windows PC">Windows Laptop / PC</option>
@@ -466,7 +466,7 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Requested Chamber Username (Optional)
               </label>
               <input
@@ -474,14 +474,14 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                 value={requestedUsername}
                 onChange={(e) => setRequestedUsername(e.target.value)}
                 placeholder="e.g., associate1"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
 
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 px-5 bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white text-sm font-semibold rounded-full transition-all shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.45)] flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full py-2.5 px-4 bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] text-white dark:text-black text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <KeyRound className="w-4 h-4" />
               {busy ? 'Submitting Request...' : 'Request Device Authorization'}
@@ -492,12 +492,12 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
         {/* TAB 3: INITIAL ADMIN SETUP */}
         {activeTab === 'setup_admin' && sessionState.needsInitialAdminSetup && (
           <form onSubmit={handleSetupAdmin} className="space-y-3.5">
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] text-xs text-slate-600 dark:text-[#A1A1AA]">
+            <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0D1119] border border-slate-200 dark:border-[#1E2533] text-xs text-slate-600 dark:text-slate-400">
               Create the primary Administrator account for this Windows Chamber server. Passwords are hashed locally with <strong>Argon2id</strong>.
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Admin Username
                 </label>
                 <input
@@ -505,11 +505,11 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                   required
                   value={adminUsername}
                   onChange={(e) => setAdminUsername(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Advocate Display Name
                 </label>
                 <input
@@ -517,13 +517,13 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                   required
                   value={adminDisplayName}
                   onChange={(e) => setAdminDisplayName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Password (min 8 chars)
                 </label>
                 <input
@@ -532,11 +532,11 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                   minLength={8}
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Confirm Password
                 </label>
                 <input
@@ -545,14 +545,14 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                   minLength={8}
                   value={adminConfirm}
                   onChange={(e) => setAdminConfirm(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-xl"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
             </div>
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 px-5 bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white text-sm font-semibold rounded-full flex items-center justify-center gap-2 transition-all shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.45)]"
+              className="w-full py-2.5 px-4 bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black text-sm font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors"
             >
               <UserPlus className="w-4 h-4" />
               Initialize Chamber Administrator &amp; Sign In

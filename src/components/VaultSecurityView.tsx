@@ -33,14 +33,6 @@ import {
   setupOwnTotp,
   verifyOwnTotp,
 } from '../services/centralVaultClient';
-import {
-  AccentStatCard,
-  ChamberHeroBanner,
-  ConfirmDialog,
-  StatusNotice,
-} from './ui/ChamberPrimitives';
-
-type VaultSubTab = 'profile_lock' | 'network' | 'ai' | 'backup_audit';
 
 interface VaultSecurityViewProps {
   vaultState: VaultState;
@@ -102,11 +94,6 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
   const [totpSecretData, setTotpSecretData] = useState<{ secret: string; otpauthUri: string } | null>(null);
   const [totpVerifyCode, setTotpVerifyCode] = useState('');
   const [totpDisablePwd, setTotpDisablePwd] = useState('');
-
-  const [activeSubTab, setActiveSubTab] = useState<VaultSubTab>('profile_lock');
-  const [confirmDisableLock, setConfirmDisableLock] = useState(false);
-  const [pendingRestoreVault, setPendingRestoreVault] = useState<VaultState | null>(null);
-  const [isRestoring, setIsRestoring] = useState(false);
 
   const isAmoled = settings.theme === 'amoled';
 
@@ -289,7 +276,9 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
     try {
       const text = await file.text();
       const restored = await decryptVaultBackup(text, restorePassphrase);
-      setPendingRestoreVault(restored);
+      await onRestoreVault(restored);
+      setRestorePassphrase('');
+      setNotice({ type: 'success', msg: 'Encrypted Chamber Vault restored successfully.' });
     } catch {
       setNotice({
         type: 'error',
@@ -300,127 +289,29 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
     }
   };
 
-  const handleConfirmRestoreVault = async () => {
-    if (!pendingRestoreVault) return;
-    setIsRestoring(true);
-    try {
-      await onRestoreVault(pendingRestoreVault);
-      setRestorePassphrase('');
-      setPendingRestoreVault(null);
-      setNotice({ type: 'success', msg: 'Encrypted Chamber Vault restored successfully.' });
-    } catch {
-      setNotice({ type: 'error', msg: 'Unable to apply restored vault backup.' });
-    } finally {
-      setIsRestoring(false);
-    }
-  };
-
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {notice && (
-        <StatusNotice
-          tone={notice.type}
-          message={notice.msg}
-          onDismiss={() => setNotice(null)}
-        />
-      )}
-
-      {/* Home-Style Hero Banner */}
-      <ChamberHeroBanner
-        compact
-        icon={ShieldCheck}
-        title="Chamber Vault, Security & LAN Server"
-        subtitle="AES-256-GCM encrypted backups, passcode & TOTP 2FA lock, Cloud AI PII redaction, and authorized device access."
-        contextChips={
-          <>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B]">
-              {isAmoled ? 'AMOLED Dark Mode' : 'Parchment Light Mode'}
-            </span>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
-              {settings.lockEnabled ? 'Vault PIN Enabled' : 'Vault PIN Off'}
-            </span>
-            <span className="inline-flex items-center px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-mono-tabular">
-              {auditLog.length} audit events
-            </span>
-          </>
-        }
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={() => onOpenCustomize('theme')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/85 dark:hover:bg-[#101010] border border-white/25 dark:border-[#20232B] text-white text-xs font-medium whitespace-nowrap transition-colors"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Customize Theme</span>
-            </button>
-            {settings.lockEnabled && (
-              <button
-                type="button"
-                onClick={onLockNow}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-[#0A1628] hover:bg-blue-50 dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white text-xs font-semibold whitespace-nowrap transition-all shadow-xs"
-              >
-                <Lock className="w-3.5 h-3.5" />
-                <span>Lock Chamber Now</span>
-              </button>
-            )}
-          </>
-        }
-      />
-
-      {isAdmin && (
-        <nav
-          aria-label="Vault & Security Sections"
-          className="grid grid-cols-2 lg:grid-cols-4 gap-3.5"
+        <div
+          className={`px-4 py-3 rounded-lg border text-sm ${
+            notice.type === 'success'
+              ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900/60 text-emerald-900 dark:text-emerald-200'
+              : 'bg-red-50 dark:bg-red-950/35 border-red-200 dark:border-red-900/60 text-red-900 dark:text-red-200'
+          }`}
         >
-          <AccentStatCard
-            tone="blue"
-            icon={KeyRound}
-            label="Profile & Chamber Lock"
-            value={settings.lockEnabled ? 'PIN Locked' : 'Unlocked'}
-            delta={activeSubTab === 'profile_lock' ? 'Active' : 'Open'}
-            active={activeSubTab === 'profile_lock'}
-            onClick={() => setActiveSubTab('profile_lock')}
-          />
-          <AccentStatCard
-            tone="purple"
-            icon={Smartphone}
-            label="Network & Devices"
-            value={sessionState?.standaloneLocalMode ? 'Local PC' : 'LAN Hosted'}
-            delta={activeSubTab === 'network' ? 'Active' : 'Manage'}
-            active={activeSubTab === 'network'}
-            onClick={() => setActiveSubTab('network')}
-          />
-          <AccentStatCard
-            tone="green"
-            icon={ShieldCheck}
-            label="AI & Confidentiality"
-            value={settings.redactBeforeCloudAI ? 'PII Redacted' : 'Standard'}
-            delta={aiServerStatus.aiConfigured ? 'Key Ready' : 'No Key'}
-            active={activeSubTab === 'ai'}
-            onClick={() => setActiveSubTab('ai')}
-          />
-          <AccentStatCard
-            tone="amber"
-            icon={HardDrive}
-            label="Backup & Audit Log"
-            value={auditLog.length}
-            delta={activeSubTab === 'backup_audit' ? 'Active' : 'History'}
-            active={activeSubTab === 'backup_audit'}
-            onClick={() => setActiveSubTab('backup_audit')}
-          />
-        </nav>
+          {notice.msg}
+        </div>
       )}
 
       {/* Account Session & Self-Service Password / 2FA (for authenticated multi-device users & admins) */}
-      {isAuthenticatedUser && currentUser && (!isAdmin || activeSubTab === 'profile_lock') && (
-        <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#20232B] pb-3">
+      {isAuthenticatedUser && currentUser && (
+        <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#1A202C] pb-3">
             <div>
-              <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
+              <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
                 Signed-In Chamber Account &amp; Two-Factor Security
               </h2>
-              <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 User: <strong>{currentUser.displayName}</strong> (@{currentUser.username}) · Role:{' '}
                 <span className="uppercase font-semibold">{currentUser.role}</span>
                 {sessionState?.currentDevice ? ` · Device: ${sessionState.currentDevice.deviceName}` : ''}
@@ -440,7 +331,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <form onSubmit={handleChangeOwnPassword} className="space-y-2.5 text-xs">
-              <div className="font-semibold text-[#0A1628] dark:text-white">
+              <div className="font-semibold text-[#0A1628] dark:text-slate-200">
                 Change Account Password (Argon2id)
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -450,7 +341,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                   value={curPwd}
                   onChange={(e) => setCurPwd(e.target.value)}
                   placeholder="Current password"
-                  className="px-3 py-2 bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
+                  className="px-3 py-2 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
                 <input
                   type="password"
@@ -459,20 +350,20 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                   value={nextAccountPwd}
                   onChange={(e) => setNextAccountPwd(e.target.value)}
                   placeholder="New password (8+ chars)"
-                  className="px-3 py-2 bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
+                  className="px-3 py-2 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-1.5 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white rounded-lg"
+                className="px-3.5 py-1.5 text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg"
               >
                 Update Account Password
               </button>
             </form>
 
             <div className="space-y-2.5 text-xs">
-              <div className="font-semibold text-[#0A1628] dark:text-white flex items-center gap-1.5">
-                <Smartphone className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#60A5FA]" />
+              <div className="font-semibold text-[#0A1628] dark:text-slate-200 flex items-center gap-1.5">
+                <Smartphone className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#D4AE5D]" />
                 <span>Two-Factor Authentication (TOTP Authenticator)</span>
               </div>
               {currentUser.totpEnabled ? (
@@ -486,7 +377,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                     value={totpDisablePwd}
                     onChange={(e) => setTotpDisablePwd(e.target.value)}
                     placeholder="Password to disable 2FA"
-                    className="px-2.5 py-1.5 bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
+                    className="px-2.5 py-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
                   />
                   <button
                     type="submit"
@@ -497,7 +388,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 </form>
               ) : totpSecretData ? (
                 <form onSubmit={handleConfirmTotp} className="space-y-2">
-                  <div className="p-2 rounded bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] font-mono-tabular break-all">
+                  <div className="p-2 rounded bg-slate-50 dark:bg-[#0D1119] border border-slate-200 dark:border-[#232B3A] font-mono-tabular break-all">
                     Secret Key: <strong>{totpSecretData.secret}</strong>
                   </div>
                   <div className="flex items-center gap-2">
@@ -508,7 +399,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                       value={totpVerifyCode}
                       onChange={(e) => setTotpVerifyCode(e.target.value)}
                       placeholder="6-digit authenticator code"
-                      className="px-3 py-1.5 font-mono-tabular bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-lg"
+                      className="px-3 py-1.5 font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
                     />
                     <button
                       type="submit"
@@ -522,7 +413,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleStartTotpSetup()}
-                  className="px-3 py-1.5 border border-slate-300 dark:border-[#20232B] rounded-lg hover:bg-slate-50 dark:hover:bg-[#101010]"
+                  className="px-3 py-1.5 border border-slate-300 dark:border-[#232B3A] rounded-lg hover:bg-slate-50 dark:hover:bg-[#111622]"
                 >
                   Configure 2FA Authenticator
                 </button>
@@ -533,7 +424,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
       )}
 
       {/* PART 3: NETWORK & DEVICE ACCESS SUBSECTION (Administrator Only) */}
-      {isAdmin && activeSubTab === 'network' && sessionState && onSessionRefresh && onVaultRefresh && (
+      {isAdmin && sessionState && onSessionRefresh && onVaultRefresh && (
         <NetworkDeviceAccessPanel
           sessionState={sessionState}
           onSessionRefresh={onSessionRefresh}
@@ -542,30 +433,30 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
       )}
 
       {!isAdmin && (
-        <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 text-xs text-slate-600 dark:text-[#A1A1AA]">
+        <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 text-xs text-slate-600 dark:text-slate-400">
           Server configuration, user/device administration, master templates, and security audit logs are restricted to the Chamber Draft administrator on the host Windows PC.
         </section>
       )}
 
-      {isAdmin && activeSubTab === 'profile_lock' && (
+      {isAdmin && (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left 6 Cols: Customization, AI Access, Profile & Chamber Lock */}
         <div className="lg:col-span-6 space-y-6">
-          {/* Display Theme */}
-          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#20232B] pb-3">
+          {/* Display Theme & Server AI Setup */}
+          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-[#1677FF] dark:text-[#60A5FA]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
-                  Chamber Appearance
+                <SlidersHorizontal className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+                  Chamber Appearance &amp; AI Access
                 </h2>
               </div>
               <button
                 type="button"
-                onClick={() => onOpenCustomize('theme')}
-                className="text-xs font-medium text-[#1677FF] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
+                onClick={() => onOpenCustomize('ai')}
+                className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline whitespace-nowrap"
               >
-                Open Customize
+                Open Full Setup
               </button>
             </div>
 
@@ -573,10 +464,10 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
               <button
                 type="button"
                 onClick={() => onUpdateSettings({ ...settings, theme: 'light' })}
-                className={`px-3 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-colors ${
+                className={`px-3 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-2 transition-colors ${
                   !isAmoled
                     ? 'bg-[#0A1628] text-white border-[#0A1628]'
-                    : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B] hover:border-slate-300 dark:hover:border-slate-600'
+                    : 'bg-slate-50 dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#232B3A] hover:border-slate-300 dark:hover:border-slate-600'
                 }`}
               >
                 <Sun className="w-3.5 h-3.5 text-[#D4AE5D]" />
@@ -585,152 +476,23 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
               <button
                 type="button"
                 onClick={() => onUpdateSettings({ ...settings, theme: 'amoled' })}
-                className={`px-3 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-colors ${
+                className={`px-3 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-2 transition-colors ${
                   isAmoled
-                    ? 'bg-[#1677FF] text-white border-[#1677FF] shadow-[0_2px_12px_-2px_rgba(22,119,255,0.45)]'
-                    : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B] hover:border-slate-300'
+                    ? 'bg-[#C59B43] text-black border-[#C59B43]'
+                    : 'bg-slate-50 dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#232B3A] hover:border-slate-300'
                 }`}
               >
                 <Moon className="w-3.5 h-3.5" />
                 AMOLED Obsidian
               </button>
             </div>
-          </section>
 
-          {/* Advocate Profile */}
-          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5">
-            <h2 className="text-base font-semibold text-[#0A1628] dark:text-white border-b border-slate-100 dark:border-[#20232B] pb-3">
-              Advocate Chamber Profile (Appears in Court Signature Blocks)
-            </h2>
-            <form onSubmit={handleSaveProfileAndPrivacy} className="mt-4 space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
-                  Advocate Name
-                </label>
-                <input
-                  type="text"
-                  value={advocateName}
-                  onChange={(e) => setAdvocateName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
-                    State Bar Enrollment No.
-                  </label>
-                  <input
-                    type="text"
-                    value={enrollmentNo}
-                    onChange={(e) => setEnrollmentNo(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono-tabular bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
-                  />
+            <div className="pt-3 border-t border-slate-100 dark:border-[#1A202C] flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100 flex items-center gap-1.5">
+                  <Cpu className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#D4AE5D]" />
+                  <span>Gemini Cloud AI Status</span>
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
-                    Chamber Location
-                  </label>
-                  <input
-                    type="text"
-                    value={chamberLocation}
-                    onChange={(e) => setChamberLocation(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
-                  />
-                </div>
-              </div>
-              <button
-                type="submit"
-                className="px-4 py-2 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white rounded-full hover:bg-[#132644] dark:hover:bg-[#2B85FF] transition-all shadow-xs"
-              >
-                Save Chamber Profile
-              </button>
-            </form>
-          </section>
-
-        </div>
-
-        <div className="lg:col-span-6 space-y-6">
-          {/* Private Login / Chamber Lock */}
-          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#20232B] pb-3">
-              <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-[#1677FF] dark:text-[#60A5FA]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
-                  Private Login &amp; Chamber Vault Lock
-                </h2>
-              </div>
-              {settings.lockEnabled && (
-                <button
-                  type="button"
-                  onClick={onLockNow}
-                  className="px-3.5 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#101010] text-white border border-transparent dark:border-[#20232B] rounded-full flex items-center gap-1.5"
-                >
-                  <Lock className="w-3.5 h-3.5" />
-                  Lock Now
-                </button>
-              )}
-            </div>
-
-            <form onSubmit={handleSetPasscode} className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
-                  type="password"
-                  value={newPasscode}
-                  onChange={(e) => setNewPasscode(e.target.value)}
-                  placeholder="New Chamber Passcode"
-                  className="px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
-                />
-                <input
-                  type="password"
-                  value={confirmPasscode}
-                  onChange={(e) => setConfirmPasscode(e.target.value)}
-                  placeholder="Confirm Passcode"
-                  className="px-3 py-2 text-sm bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
-                />
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white rounded-full hover:bg-[#132644] dark:hover:bg-[#2B85FF] transition-all shadow-xs"
-                >
-                  {settings.lockEnabled ? 'Update Passcode' : 'Enable Passcode Lock'}
-                </button>
-                {settings.lockEnabled && (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDisableLock(true)}
-                    className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-lg text-slate-700 dark:text-[#A1A1AA] hover:bg-slate-50 dark:hover:bg-[#101010]"
-                  >
-                    Disable Lock
-                  </button>
-                )}
-              </div>
-            </form>
-          </section>
-        </div>
-      </div>
-      )}
-
-      {isAdmin && activeSubTab === 'ai' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-6 space-y-6">
-            <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#20232B] pb-3">
-                <div className="flex items-center gap-2">
-                  <Cpu className="w-4 h-4 text-[#1677FF] dark:text-[#60A5FA]" />
-                  <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
-                    Gemini Cloud AI Gateway Status
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onOpenCustomize('ai')}
-                  className="text-xs font-medium text-[#1677FF] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
-                >
-                  Open Full Setup
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="text-xs flex items-center gap-1.5">
                   {aiServerStatus.aiConfigured ? (
                     <span className="text-emerald-700 dark:text-emerald-400 flex items-center gap-1 font-medium">
@@ -746,91 +508,194 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCheckApi}
-                    disabled={isTestingApi}
-                    className="px-3.5 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-full text-slate-700 dark:text-white hover:bg-slate-50 dark:hover:bg-[#101010] flex items-center gap-1.5 transition-colors"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isTestingApi ? 'animate-spin' : ''}`} />
-                    Test API
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenCustomize('ai')}
-                    className="px-4 py-1.5 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white rounded-full transition-all shadow-xs"
-                  >
-                    Configure API Key
-                  </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleCheckApi}
+                  disabled={isTestingApi}
+                  className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#111622] flex items-center gap-1.5 transition-colors"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isTestingApi ? 'animate-spin' : ''}`} />
+                  Test API
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenCustomize('ai')}
+                  className="px-3 py-1.5 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-colors"
+                >
+                  Configure API Key
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Advocate Profile */}
+          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
+            <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100 border-b border-slate-100 dark:border-[#1A202C] pb-3">
+              Advocate Chamber Profile (Appears in Court Signature Blocks)
+            </h2>
+            <form onSubmit={handleSaveProfileAndPrivacy} className="mt-4 space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  Advocate Name
+                </label>
+                <input
+                  type="text"
+                  value={advocateName}
+                  onChange={(e) => setAdvocateName(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    State Bar Enrollment No.
+                  </label>
+                  <input
+                    type="text"
+                    value={enrollmentNo}
+                    onChange={(e) => setEnrollmentNo(e.target.value)}
+                    className="w-full px-3 py-2 text-sm font-mono-tabular bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Chamber Location
+                  </label>
+                  <input
+                    type="text"
+                    value={chamberLocation}
+                    onChange={(e) => setChamberLocation(e.target.value)}
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                  />
                 </div>
               </div>
-            </section>
-          </div>
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#132644] dark:hover:bg-[#D4AE5D] transition-colors"
+              >
+                Save Chamber Profile
+              </button>
+            </form>
+          </section>
 
-          <div className="lg:col-span-6 space-y-6">
-            {/* Cloud AI Confidentiality Controls */}
-            <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-3">
-              <div className="flex items-center gap-2 border-b border-slate-100 dark:border-[#20232B] pb-3">
-                <ShieldCheck className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
-                  Cloud AI Confidentiality &amp; Key Governance
+          {/* Private Login / Chamber Lock */}
+          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+                  Private Login &amp; Chamber Vault Lock
                 </h2>
               </div>
+              {settings.lockEnabled && (
+                <button
+                  type="button"
+                  onClick={onLockNow}
+                  className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#131926] text-white border border-transparent dark:border-[#232B3A] rounded-lg flex items-center gap-1.5"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  Lock Now
+                </button>
+              )}
+            </div>
 
-              <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-[#A1A1AA] cursor-pointer">
+            <form onSubmit={handleSetPasscode} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
-                  type="checkbox"
-                  checked={settings.redactBeforeCloudAI}
-                  onChange={() => handleTogglePrivacyFlag('redactBeforeCloudAI')}
-                  className="mt-0.5 rounded border-slate-300 dark:border-[#20232B]"
+                  type="password"
+                  value={newPasscode}
+                  onChange={(e) => setNewPasscode(e.target.value)}
+                  placeholder="New Chamber Passcode"
+                  className="px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
-                <span>
-                  <strong className="text-[#0A1628] dark:text-white block">
-                    Default to PII Redaction Before Cloud AI Calls
-                  </strong>
-                  Automatically masks names, addresses, mobile numbers, IDs, and crime numbers locally before transmitting a brief to the server-side AI endpoint.
-                </span>
-              </label>
-
-              <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-[#A1A1AA] cursor-pointer">
                 <input
-                  type="checkbox"
-                  checked={settings.requireManualCloudConfirmation}
-                  onChange={() => handleTogglePrivacyFlag('requireManualCloudConfirmation')}
-                  className="mt-0.5 rounded border-slate-300 dark:border-[#20232B]"
+                  type="password"
+                  value={confirmPasscode}
+                  onChange={(e) => setConfirmPasscode(e.target.value)}
+                  placeholder="Confirm Passcode"
+                  className="px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
-                <span>
-                  <strong className="text-[#0A1628] dark:text-white block">
-                    Require Manual Payload Inspection Prior to Cloud AI
-                  </strong>
-                  Prevents automatic background transmission; advocate reviews the exact outbound payload before clicking confirm.
-                </span>
-              </label>
-
-              <div className="p-3 bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] rounded-lg text-xs text-slate-600 dark:text-[#A1A1AA]">
-                In-app Gemini API keys are kept locally inside your Chamber Vault and forwarded only through the app&apos;s own <span className="font-mono-tabular">/api/*</span> gateway (with optional <span className="font-mono-tabular">.env</span> <span className="font-mono-tabular">GEMINI_API_KEY</span> fallback when cleared).
               </div>
-            </section>
-          </div>
-        </div>
-      )}
+              <div className="flex items-center gap-3">
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] transition-colors"
+                >
+                  {settings.lockEnabled ? 'Update Passcode' : 'Enable Passcode Lock'}
+                </button>
+                {settings.lockEnabled && (
+                  <button
+                    type="button"
+                    onClick={handleDisablePasscode}
+                    className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#111622]"
+                  >
+                    Disable Lock
+                  </button>
+                )}
+              </div>
+            </form>
+          </section>
 
-      {isAdmin && activeSubTab === 'backup_audit' && (
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left 6 Cols: Encrypted Backup & Architecture */}
+          {/* Cloud AI Confidentiality Controls */}
+          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3">
+            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-[#1A202C] pb-3">
+              <ShieldCheck className="w-4 h-4 text-[#0A1628] dark:text-[#D4AE5D]" />
+              <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+                Cloud AI Confidentiality &amp; Key Governance
+              </h2>
+            </div>
+
+            <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.redactBeforeCloudAI}
+                onChange={() => handleTogglePrivacyFlag('redactBeforeCloudAI')}
+                className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
+              />
+              <span>
+                <strong className="text-[#0A1628] dark:text-slate-100 block">
+                  Default to PII Redaction Before Cloud AI Calls
+                </strong>
+                Automatically masks names, addresses, mobile numbers, IDs, and crime numbers locally before transmitting a brief to the server-side AI endpoint.
+              </span>
+            </label>
+
+            <label className="flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={settings.requireManualCloudConfirmation}
+                onChange={() => handleTogglePrivacyFlag('requireManualCloudConfirmation')}
+                className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
+              />
+              <span>
+                <strong className="text-[#0A1628] dark:text-slate-100 block">
+                  Require Manual Payload Inspection Prior to Cloud AI
+                </strong>
+                Prevents automatic background transmission; advocate reviews the exact outbound payload before clicking confirm.
+              </span>
+            </label>
+
+            <div className="p-3 bg-slate-50 dark:bg-[#0D1119] border border-slate-200 dark:border-[#1E2533] rounded-lg text-xs text-slate-600 dark:text-slate-400">
+              In-app Gemini API keys are kept locally inside your Chamber Vault and forwarded only through the app&apos;s own <span className="font-mono-tabular">/api/*</span> gateway (with optional <span className="font-mono-tabular">.env</span> <span className="font-mono-tabular">GEMINI_API_KEY</span> fallback when cleared).
+            </div>
+          </section>
+        </div>
+
+        {/* Right 6 Cols: Encrypted Backup, Local Storage & Audit History */}
         <div className="lg:col-span-6 space-y-6">
           {/* Encrypted Backup */}
-          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#20232B] pb-3">
+          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
               <div className="flex items-center gap-2">
-                <HardDrive className="w-4 h-4 text-[#F59E0B]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
+                <HardDrive className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
                   Encrypted Local Vault Backup (AES-256-GCM)
                 </h2>
               </div>
               {settings.lastBackupAt && (
-                <span className="text-[11px] font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
+                <span className="text-[11px] font-mono-tabular text-slate-500 dark:text-slate-400">
                   Last backup: {new Date(settings.lastBackupAt).toLocaleDateString('en-IN')}
                 </span>
               )}
@@ -838,7 +703,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA]">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Export Encrypted .chamber Archive
                 </label>
                 <input
@@ -846,12 +711,12 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                   value={backupPassphrase}
                   onChange={(e) => setBackupPassphrase(e.target.value)}
                   placeholder="Encryption passphrase"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
                 <button
                   type="button"
                   onClick={handleExportEncryptedBackup}
-                  className="w-full py-2 px-4 text-xs font-semibold bg-[#0A1628] dark:bg-[#1677FF] text-white rounded-full hover:bg-[#132644] dark:hover:bg-[#2B85FF] flex items-center justify-center gap-1.5 transition-colors shadow-xs"
+                  className="w-full py-2 px-3 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#132644] dark:hover:bg-[#D4AE5D] flex items-center justify-center gap-1.5 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Export Encrypted Backup
@@ -859,7 +724,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA]">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Restore from .chamber Archive
                 </label>
                 <input
@@ -867,9 +732,9 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                   value={restorePassphrase}
                   onChange={(e) => setRestorePassphrase(e.target.value)}
                   placeholder="Decryption passphrase"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white border border-slate-300 dark:border-[#20232B] rounded-lg"
+                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
-                <label className="w-full py-2 px-4 text-xs font-medium border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-white rounded-full hover:bg-slate-50 dark:hover:bg-[#101010] cursor-pointer flex items-center justify-center gap-1.5 transition-colors">
+                <label className="w-full py-2 px-3 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-[#131926] cursor-pointer flex items-center justify-center gap-1.5 transition-colors">
                   <Upload className="w-3.5 h-3.5" />
                   Select .chamber File
                   <input
@@ -885,42 +750,40 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
           </section>
 
           {/* Local Windows Architecture Note */}
-          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 space-y-2">
-            <h2 className="text-sm font-semibold text-[#0A1628] dark:text-white">
+          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-2">
+            <h2 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
               Local-First &amp; Windows Desktop Deployment Blueprint
             </h2>
-            <p className="text-xs text-slate-600 dark:text-[#A1A1AA] leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               This interactive web chamber stores all cases, drafts, master `.docx` templates, generated DOCX/PDF files, and knowledge notes locally in your browser’s IndexedDB vault — enabling offline drafting, editing, and DOCX/PDF export without cloud databases. For native Windows desktop installation (`C:\ChamberDraft\`), the modular frontend connects identically to a local Python FastAPI + SQLite + `python-docx` + LibreOffice (headless PDF) + optional local LLM backend.
             </p>
           </section>
-        </div>
 
-        {/* Right 6 Cols: Audit History */}
-        <div className="lg:col-span-6 space-y-6">
-          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
+          {/* Audit History */}
+          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1A202C] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA]" />
-                <h2 className="text-sm font-semibold text-[#0A1628] dark:text-white">
+                <History className="w-4 h-4 text-[#0A1628] dark:text-[#D4AE5D]" />
+                <h2 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
                   Local Chamber Audit History
                 </h2>
               </div>
-              <span className="text-xs font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
+              <span className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
                 {auditLog.length} events
               </span>
             </div>
-            <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-100 dark:divide-[#20232B]/70">
+            <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-[#151B26]">
               {auditLog.map((entry) => (
                 <div key={entry.id} className="px-5 py-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#0A1628] dark:text-white">
+                    <span className="font-semibold text-[#0A1628] dark:text-slate-100">
                       {entry.action}
                     </span>
-                    <span className="font-mono-tabular text-[11px] text-slate-400 dark:text-[#71717A]">
+                    <span className="font-mono-tabular text-[11px] text-slate-400 dark:text-slate-500">
                       {new Date(entry.timestamp).toLocaleString('en-IN')}
                     </span>
                   </div>
-                  <div className="text-slate-600 dark:text-[#A1A1AA] mt-0.5">
+                  <div className="text-slate-600 dark:text-slate-400 mt-0.5">
                     {entry.category} · {entry.details}
                   </div>
                 </div>
@@ -930,34 +793,6 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
         </div>
       </div>
       )}
-
-      <ConfirmDialog
-        open={confirmDisableLock}
-        title="Disable Chamber Passcode Lock?"
-        description="Removing the local vault passcode allows opening Chamber Draft directly on this device without entering a lock PIN."
-        confirmLabel="Disable Lock"
-        tone="warning"
-        onCancel={() => setConfirmDisableLock(false)}
-        onConfirm={() => {
-          setConfirmDisableLock(false);
-          void handleDisablePasscode();
-        }}
-      />
-
-      <ConfirmDialog
-        open={Boolean(pendingRestoreVault)}
-        title="Restore Encrypted Vault Backup?"
-        description={
-          pendingRestoreVault
-            ? `Decryption succeeded (${pendingRestoreVault.cases?.length || 0} case(s), ${pendingRestoreVault.drafts?.length || 0} draft(s), ${pendingRestoreVault.documents?.length || 0} document(s)). Applying this backup will replace your active local chamber vault data.`
-            : ''
-        }
-        confirmLabel="Restore Backup"
-        tone="danger"
-        busy={isRestoring}
-        onCancel={() => setPendingRestoreVault(null)}
-        onConfirm={() => void handleConfirmRestoreVault()}
-      />
     </div>
   );
 };

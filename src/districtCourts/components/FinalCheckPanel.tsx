@@ -26,13 +26,13 @@ export const FinalCheckPanel: React.FC<FinalCheckPanelProps> = ({
   );
 
   return (
-    <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl p-4 space-y-3 district-hindi-font">
+    <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3 district-hindi-font">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-[#0A1628] dark:text-white">
+          <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
             अंतिम जाँच (Pre-Export Final Check)
           </h3>
-          <p className="text-xs text-slate-500 dark:text-[#A1A1AA]">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {errors.length === 0 && warnings.length === 0
               ? 'कोई त्रुटि या चेतावनी नहीं मिली — अभिलेख निर्यात हेतु तैयार है।'
               : `${errors.length} त्रुटि(याँ) · ${warnings.length} चेतावनी(याँ)`}
@@ -97,8 +97,8 @@ export const FinalCheckPanel: React.FC<FinalCheckPanelProps> = ({
       )}
 
       {onProceedExport && (
-        <div className="pt-2 border-t border-slate-100 dark:border-[#20232B] flex items-center justify-between gap-2">
-          <span className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
+        <div className="pt-2 border-t border-slate-100 dark:border-[#1A202C] flex items-center justify-between gap-2">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
             {errors.length > 0
               ? 'चेतावनी: कुछ अनिवार्य फ़ील्ड अधूरे हैं, फिर भी आप चाहें तो निर्यात कर सकते हैं।'
               : 'निर्यात के लिए तैयार।'}
@@ -106,7 +106,7 @@ export const FinalCheckPanel: React.FC<FinalCheckPanelProps> = ({
           <button
             type="button"
             onClick={onProceedExport}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white dark:text-white hover:opacity-90"
+            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90"
           >
             {exportActionLabel || 'फिर भी निर्यात करें'}
           </button>

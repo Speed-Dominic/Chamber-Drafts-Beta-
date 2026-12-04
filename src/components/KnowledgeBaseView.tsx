@@ -2,29 +2,12 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
-  Check,
   CheckCircle2,
-  Copy,
   Download,
-  Maximize2,
   Plus,
-  Scale,
-  Search,
   Upload,
 } from 'lucide-react';
 import { KnowledgeItemType, KnowledgeNote, ProceedingCategory } from '../types/legal';
-import {
-  AccentStatCard,
-  ChamberBadge,
-  ChamberButton,
-  ChamberHeroBanner,
-  ChamberInput,
-  ChamberSelect,
-  ChamberTextarea,
-  EmptyState,
-  ModalShell,
-  SurfaceCard,
-} from './ui/ChamberPrimitives';
 
 interface KnowledgeBaseViewProps {
   knowledge: KnowledgeNote[];
@@ -59,18 +42,6 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
   const [typeFilter, setTypeFilter] = useState<'ALL' | KnowledgeItemType>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
-  const [readingNote, setReadingNote] = useState<KnowledgeNote | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const handleCopyContent = async (note: KnowledgeNote) => {
-    try {
-      await navigator.clipboard.writeText(`${note.title}\nSource: ${note.sourceReference}\n\n${note.content}`);
-      setCopiedId(note.id);
-      setTimeout(() => setCopiedId((prev) => (prev === note.id ? null : prev)), 2000);
-    } catch {
-      // Clipboard blocked in non-HTTPS contexts; ignore silently
-    }
-  };
 
   // Add note state — defaults to 'Unverified Source' per policy!
   const [title, setTitle] = useState('');
@@ -205,96 +176,52 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
     if (mdInputRef.current) mdInputRef.current.value = '';
   };
 
-  const verifiedCount = useMemo(
-    () => knowledge.filter((n) => n.verificationStatus === 'Advocate Verified').length,
-    [knowledge]
-  );
-  const unverifiedCount = knowledge.length - verifiedCount;
-  const judgmentAndStatuteCount = useMemo(
-    () => knowledge.filter((n) => n.type === 'Judgment' || n.type === 'Statutory Provision').length,
-    [knowledge]
-  );
-
   return (
-    <div className="space-y-5">
-      {/* Home-Style Hero Banner */}
-      <ChamberHeroBanner
-        compact
-        icon={BookOpen}
-        title="Legal Knowledge Base (Obsidian-Compatible)"
-        subtitle="Store judgments, statutory propositions, reusable grounds, and court rules. Newly added or imported items stay marked Unverified Source until Advocate review."
-        actions={
-          <>
-            <label className="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[38px] rounded-xl bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/80 dark:hover:bg-[#16181E] border border-white/25 dark:border-[#2A303D] backdrop-blur-xs text-white text-xs sm:text-[13px] font-medium cursor-pointer whitespace-nowrap transition-all">
-              <Upload className="w-3.5 h-3.5" />
-              <span>Import Obsidian .md</span>
-              <input
-                ref={mdInputRef}
-                type="file"
-                accept=".md,text/markdown"
-                onChange={handleImportObsidianMd}
-                className="hidden"
-              />
-            </label>
-            <ChamberButton
-              variant="secondary"
-              size="md"
-              onClick={() => setShowAddForm((v) => !v)}
-              className="dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:border-[#3B82F6]/30"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Legal Note</span>
-            </ChamberButton>
-          </>
-        }
-      />
+    <div className="space-y-6">
+      {/* Header */}
+      <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold text-[#0A1628] dark:text-slate-100">
+            Legal Knowledge Base (Obsidian-Compatible)
+          </h2>
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-3xl">
+            Store judgments, statutory notes, reusable grounds, and court rules by subject and proceeding. Newly added or imported judgments remain flagged as <strong className="font-semibold text-amber-800 dark:text-amber-400">Unverified Source</strong> until manually verified by the Advocate.
+          </p>
+        </div>
 
-      {/* 4 Colourful Wave-Accented Knowledge KPIs */}
-      <section aria-label="Knowledge Base Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
-        <AccentStatCard
-          tone="blue"
-          icon={BookOpen}
-          label="Total Knowledge Notes"
-          value={knowledge.length}
-          delta={`${filteredNotes.length} shown`}
-          active={typeFilter === 'ALL'}
-          onClick={() => setTypeFilter('ALL')}
-        />
-        <AccentStatCard
-          tone="green"
-          icon={CheckCircle2}
-          label="Advocate Verified"
-          value={verifiedCount}
-          delta="Court-ready"
-        />
-        <AccentStatCard
-          tone="amber"
-          icon={AlertTriangle}
-          label="Unverified Source"
-          value={unverifiedCount}
-          delta="Review needed"
-        />
-        <AccentStatCard
-          tone="purple"
-          icon={Scale}
-          label="Judgments & Statutes"
-          value={judgmentAndStatuteCount}
-          delta="Citations"
-          active={typeFilter === 'Judgment'}
-          onClick={() => setTypeFilter((prev) => (prev === 'Judgment' ? 'ALL' : 'Judgment'))}
-        />
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <label className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#131926] cursor-pointer flex items-center gap-1.5 transition-colors">
+            <Upload className="w-3.5 h-3.5" />
+            Import Obsidian .md
+            <input
+              ref={mdInputRef}
+              type="file"
+              accept=".md,text/markdown"
+              onChange={handleImportObsidianMd}
+              className="hidden"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => setShowAddForm((v) => !v)}
+            className="px-3.5 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg flex items-center gap-1.5 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add Legal Note
+          </button>
+        </div>
       </section>
 
-      {/* Filter & Rounded Search Bar */}
-      <SurfaceCard padding="sm" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Filter Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setTypeFilter('ALL')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
               typeFilter === 'ALL'
-                ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-[#0A1628] dark:border-[#1677FF]'
-                : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B] hover:bg-slate-100 dark:hover:bg-[#101010]'
+                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-[#0A1628] dark:border-[#C59B43]'
+                : 'bg-white dark:bg-[#07090D] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#1E2533] hover:bg-slate-50 dark:hover:bg-[#0D1119]'
             }`}
           >
             All ({knowledge.length})
@@ -304,10 +231,10 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
               key={t}
               type="button"
               onClick={() => setTypeFilter(t)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors whitespace-nowrap ${
+              className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
                 typeFilter === t
-                  ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-[#0A1628] dark:border-[#1677FF]'
-                  : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B] hover:bg-slate-100 dark:hover:bg-[#101010]'
+                  ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-[#0A1628] dark:border-[#C59B43]'
+                  : 'bg-white dark:bg-[#07090D] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#1E2533] hover:bg-slate-50 dark:hover:bg-[#0D1119]'
               }`}
             >
               {t}
@@ -315,361 +242,208 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
           ))}
         </div>
 
-        <ChamberInput
-          inputSize="sm"
+        <input
           type="search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search judgments, sections, clauses..."
-          leftIcon={<Search className="w-3.5 h-3.5" />}
-          containerClassName="w-full sm:w-64 shrink-0"
+          className="px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 w-full sm:w-64 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
         />
-      </SurfaceCard>
+      </div>
 
       {/* Add Form */}
       {showAddForm && (
-        <SurfaceCard className="border-[#B4882E] dark:border-[#1677FF]/60">
-          <form onSubmit={handleAddNote} className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white">
-                Add Entry to Legal Knowledge Base
-              </h3>
-              <ChamberBadge tone="warning" size="sm">
-                Saved initially as Unverified Source
-              </ChamberBadge>
-            </div>
+        <form
+          onSubmit={handleAddNote}
+          className="bg-white dark:bg-[#07090D] border border-[#B4882E] dark:border-[#C59B43]/60 rounded-xl p-5 space-y-4"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
+              Add Entry to Legal Knowledge Base
+            </h3>
+            <span className="text-xs text-amber-700 dark:text-amber-400 font-medium">
+              Saved initially as Unverified Source
+            </span>
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
-                  Title / Legal Proposition Heading
-                </label>
-                <ChamberInput
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Parity in Bail Grants (MP High Court Note)"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
-                  Entry Type
-                </label>
-                <ChamberSelect
-                  value={type}
-                  onChange={(e) => setType(e.target.value as KnowledgeItemType)}
-                >
-                  {NOTE_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </ChamberSelect>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
-                  Legal Subject
-                </label>
-                <ChamberInput
-                  type="text"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
-                  Associated Proceeding
-                </label>
-                <ChamberSelect
-                  value={proceedingTypeName}
-                  onChange={(e) => setProceedingTypeName(e.target.value)}
-                >
-                  {allProcNames.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </ChamberSelect>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
-                  Source / Citation Reference
-                </label>
-                <ChamberInput
-                  type="text"
-                  required
-                  value={sourceReference}
-                  onChange={(e) => setSourceReference(e.target.value)}
-                  placeholder="Reporter citation, statute section, or file origin"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
-                Note / Ground / Statutory Extract
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="md:col-span-2">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Title / Legal Proposition Heading
               </label>
-              <ChamberTextarea
-                rows={4}
-                required
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder="Enter exact proposition, drafting ground, or legal research note..."
-              />
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <ChamberInput
-                inputSize="sm"
+              <input
                 type="text"
-                value={tagsInput}
-                onChange={(e) => setTagsInput(e.target.value)}
-                placeholder="Obsidian tags (comma separated)"
-                containerClassName="w-64"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g., Parity in Bail Grants (MP High Court Note)"
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
-              <div className="flex items-center gap-2">
-                <ChamberButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowAddForm(false)}
-                >
-                  Cancel
-                </ChamberButton>
-                <ChamberButton type="submit" variant="primary" size="sm">
-                  Save to Knowledge Base
-                </ChamberButton>
-              </div>
             </div>
-          </form>
-        </SurfaceCard>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Entry Type
+              </label>
+              <select
+                value={type}
+                onChange={(e) => setType(e.target.value as KnowledgeItemType)}
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
+              >
+                {NOTE_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Legal Subject
+              </label>
+              <input
+                type="text"
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Associated Proceeding
+              </label>
+              <select
+                value={proceedingTypeName}
+                onChange={(e) => setProceedingTypeName(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
+              >
+                {allProcNames.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Source / Citation Reference
+              </label>
+              <input
+                type="text"
+                required
+                value={sourceReference}
+                onChange={(e) => setSourceReference(e.target.value)}
+                placeholder="Reporter citation, statute section, or file origin"
+                className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Note / Ground / Statutory Extract
+            </label>
+            <textarea
+              rows={4}
+              required
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder="Enter exact proposition, drafting ground, or legal research note..."
+              className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <input
+              type="text"
+              value={tagsInput}
+              onChange={(e) => setTagsInput(e.target.value)}
+              placeholder="Obsidian tags (comma separated)"
+              className="px-3 py-1.5 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 w-64"
+            />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAddForm(false)}
+                className="px-3 py-1.5 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#111622]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-1.5 text-xs font-semibold bg-[#B4882E] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D]"
+              >
+                Save to Knowledge Base
+              </button>
+            </div>
+          </div>
+        </form>
       )}
 
       {/* Notes Grid */}
-      {filteredNotes.length === 0 ? (
-        <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl">
-          <EmptyState
-            icon={BookOpen}
-            title={knowledge.length === 0 ? 'Knowledge base is empty' : 'No matching legal notes'}
-            description={
-              knowledge.length === 0
-                ? 'Add a judgment summary, statutory proposition, or import an Obsidian .md note to build your chamber reference vault.'
-                : 'No entries match your selected category or search query.'
-            }
-            action={
-              typeFilter !== 'ALL' || searchQuery.trim() ? (
-                <ChamberButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => {
-                    setTypeFilter('ALL');
-                    setSearchQuery('');
-                  }}
-                >
-                  Clear Filters
-                </ChamberButton>
-              ) : (
-                <ChamberButton variant="primary" size="sm" onClick={() => setShowAddForm(true)}>
-                  Add Legal Note
-                </ChamberButton>
-              )
-            }
-          />
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {filteredNotes.map((note) => {
-            const isLong = note.content.length > 260 || note.content.split('\n').length > 4;
-            return (
-              <article
-                key={note.id}
-                className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl p-5 space-y-3 hover:border-blue-300/70 dark:hover:border-[#1677FF]/40 transition-colors"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA] shrink-0" />
-                      <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white">
-                        {note.title}
-                      </h3>
-                    </div>
-                    <div className="mt-1 text-xs text-slate-500 dark:text-[#A1A1AA]">
-                      <span>{note.type}</span>
-                      <span aria-hidden="true"> · </span>
-                      <span>{note.subject}</span>
-                      <span aria-hidden="true"> · </span>
-                      <span>{note.proceedingTypeName}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <ChamberButton
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => handleToggleVerification(note)}
-                      className={
-                        note.verificationStatus === 'Advocate Verified'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-400 hover:bg-emerald-100/80 dark:hover:bg-emerald-950/55'
-                          : 'bg-amber-50 dark:bg-amber-950/35 border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-400 hover:bg-amber-100/80 dark:hover:bg-amber-950/55'
-                      }
-                    >
-                      {note.verificationStatus === 'Advocate Verified' ? (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                      ) : (
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                      )}
-                      {note.verificationStatus}
-                    </ChamberButton>
-                    <ChamberButton
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => void handleCopyContent(note)}
-                      title="Copy text to clipboard"
-                    >
-                      {copiedId === note.id ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                          Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          Copy
-                        </>
-                      )}
-                    </ChamberButton>
-                    <ChamberButton
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => handleExportObsidianMarkdown(note)}
-                      title="Export as Obsidian Markdown (.md)"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      .md
-                    </ChamberButton>
-                  </div>
+      <div className="space-y-4">
+        {filteredNotes.map((note) => (
+          <article
+            key={note.id}
+            className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-[#B4882E] dark:text-[#C59B43] shrink-0" />
+                  <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">{note.title}</h3>
                 </div>
-
-                <p className="text-sm text-slate-700 dark:text-[#A1A1AA] leading-relaxed whitespace-pre-wrap line-clamp-4">
-                  {note.content}
-                </p>
-
-                <div className="pt-2 border-t border-slate-100 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#A1A1AA]">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span>Source: {note.sourceReference}</span>
-                    {isLong && (
-                      <button
-                        type="button"
-                        onClick={() => setReadingNote(note)}
-                        className="font-semibold text-[#0A1628] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1"
-                      >
-                        <Maximize2 className="w-3 h-3" />
-                        Read Full Entry
-                      </button>
-                    )}
-                  </div>
-                  <span className="font-mono-tabular">{note.obsidianTags.join(' ')}</span>
+                <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <span>{note.type}</span>
+                  <span aria-hidden="true"> · </span>
+                  <span>{note.subject}</span>
+                  <span aria-hidden="true"> · </span>
+                  <span>{note.proceedingTypeName}</span>
                 </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Full Entry Reader Modal */}
-      <ModalShell
-        open={Boolean(readingNote)}
-        onClose={() => setReadingNote(null)}
-        title={readingNote?.title || ''}
-        subtitle={
-          readingNote
-            ? `${readingNote.type} · ${readingNote.subject} · ${readingNote.proceedingTypeName}`
-            : undefined
-        }
-        maxWidthClass="max-w-2xl"
-        footer={
-          readingNote && (
-            <>
-              <ChamberButton
-                variant="secondary"
-                size="sm"
-                onClick={() => void handleCopyContent(readingNote)}
-              >
-                {copiedId === readingNote.id ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    Copy Content
-                  </>
-                )}
-              </ChamberButton>
-              <ChamberButton
-                variant="secondary"
-                size="sm"
-                onClick={() => handleExportObsidianMarkdown(readingNote)}
-              >
-                <Download className="w-3.5 h-3.5" />
-                Export .md
-              </ChamberButton>
-              <ChamberButton
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  void handleToggleVerification(readingNote);
-                  setReadingNote((prev) =>
-                    prev
-                      ? {
-                          ...prev,
-                          verificationStatus:
-                            prev.verificationStatus === 'Advocate Verified'
-                              ? 'Unverified Source'
-                              : 'Advocate Verified',
-                        }
-                      : null
-                  );
-                }}
-              >
-                {readingNote.verificationStatus === 'Advocate Verified'
-                  ? 'Mark Unverified'
-                  : 'Mark Advocate Verified'}
-              </ChamberButton>
-            </>
-          )
-        }
-      >
-        {readingNote && (
-          <div className="space-y-4">
-            <div className="text-xs text-slate-600 dark:text-[#A1A1AA] flex flex-wrap items-center gap-x-2 gap-y-1 pb-3 border-b border-slate-100 dark:border-[#20232B]">
-              <span
-                className={
-                  readingNote.verificationStatus === 'Advocate Verified'
-                    ? 'font-semibold text-emerald-700 dark:text-emerald-400'
-                    : 'font-semibold text-amber-700 dark:text-amber-400'
-                }
-              >
-                {readingNote.verificationStatus}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>Source: {readingNote.sourceReference}</span>
-            </div>
-            <div className="text-sm text-slate-800 dark:text-white leading-relaxed whitespace-pre-wrap">
-              {readingNote.content}
-            </div>
-            {readingNote.obsidianTags.length > 0 && (
-              <div className="pt-3 border-t border-slate-100 dark:border-[#20232B] text-xs font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">
-                {readingNote.obsidianTags.join('  ')}
               </div>
-            )}
-          </div>
-        )}
-      </ModalShell>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleToggleVerification(note)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-lg border flex items-center gap-1.5 transition-colors ${
+                    note.verificationStatus === 'Advocate Verified'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-400'
+                      : 'bg-amber-50 dark:bg-amber-950/35 border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-400'
+                  }`}
+                >
+                  {note.verificationStatus === 'Advocate Verified' ? (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  ) : (
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                  )}
+                  {note.verificationStatus}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleExportObsidianMarkdown(note)}
+                  title="Export as Obsidian Markdown (.md)"
+                  className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  .md
+                </button>
+              </div>
+            </div>
+
+            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
+              {note.content}
+            </p>
+
+            <div className="pt-2 border-t border-slate-100 dark:border-[#161B26] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span>Source: {note.sourceReference}</span>
+              <span className="font-mono-tabular">{note.obsidianTags.join(' ')}</span>
+            </div>
+          </article>
+        ))}
+      </div>
     </div>
   );
 };

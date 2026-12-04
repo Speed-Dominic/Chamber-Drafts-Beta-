@@ -95,17 +95,15 @@ export interface BillingBill {
   advocateUserId: string;
   clientId: string;
   caseId?: string;
-  quotationId: string; // Empty string '' for direct bills created in simplified workflow
-  isDirectBill?: boolean;
-  feeBreakdown?: BillingFeeBreakdown;
-  billingMonth?: string; // YYYY-MM for legacy monthly auto-bills
+  quotationId: string;
+  billingMonth?: string; // YYYY-MM for monthly auto-bills
   isAutoMonthly: boolean;
   billDate: string; // YYYY-MM-DD
   dueDate: string; // YYYY-MM-DD
   instalmentAmount: number;
-  lateFeeAmount: number; // Legacy overdue line item when present on historical bills
+  lateFeeAmount: number; // Separate visible line item carried onto this bill when overdue fee applies
   lateFeeSourceBillId?: string;
-  lateFeeApplied: boolean;
+  lateFeeApplied: boolean; // Ensures late fee is charged at most once per overdue bill
   lateFeeWaived: boolean;
   lateFeeWaiverNote?: string;
   quotationTotalSnapshot: number;
@@ -156,7 +154,6 @@ export interface BillingPayment {
   quotationId?: string;
   billId?: string;
   receiptId: string;
-  idempotencyKey?: string;
   amount: number;
   paymentMethod: BillingPaymentMethod;
   referenceNumber?: string;
@@ -231,38 +228,19 @@ export interface BillingSettings {
   advocateUserId: string;
   officeName: string;
   advocateName: string;
-  designation?: string;
-  courtLine?: string;
   enrollmentNo: string;
   officeAddress: string;
   officePhone: string;
-  upiId?: string;
-  upiLabel?: string;
-  upiQrDataUrl?: string;
   officeLogoDataUrl?: string;
   signatureDataUrl?: string;
-  defaultDueDays: number;
-  monthlyPaymentDeadlineDay: number;
-  lateFeeAmount: number;
-  numberPrefixQuotation: string;
-  numberPrefixBill: string;
-  numberPrefixReceipt: string;
-  termsClauses: string[];
+  defaultDueDays: number; // Default: 2 days from bill date
+  monthlyPaymentDeadlineDay: number; // Default: 5th of the month
+  lateFeeAmount: number; // Default: 500
+  numberPrefixQuotation: string; // Default: 'QUO'
+  numberPrefixBill: string; // Default: 'BILL'
+  numberPrefixReceipt: string; // Default: 'REC'
+  termsClauses: string[]; // Page 2 Terms & Conditions of Service (editable)
   updatedAt: string;
-}
-
-export interface BillingDashboardPendingItem {
-  billId?: string;
-  quotationId?: string;
-  documentNumber: string;
-  clientId: string;
-  clientName: string;
-  phone: string;
-  date: string;
-  totalAmount: number;
-  amountPaid: number;
-  balanceDue: number;
-  status: string;
 }
 
 export interface BillingDashboardSummary {
@@ -289,7 +267,6 @@ export interface BillingDashboardSummary {
     amountDue: number;
     status: BillingBillStatus;
   }>;
-  pendingPayments: BillingDashboardPendingItem[];
 }
 
 export interface BillingBootstrapResponse {

@@ -1,11 +1,10 @@
 import type { BillingFeeBreakdown, BillingQuotation } from './types';
 
 export const DEFAULT_BILLING_TERMS_CLAUSES: string[] = [
-  '1. Payment Acknowledgment and Non-Refundability:\n• Upon receipt of payment, whether in full or as an advance, the client acknowledges and agrees that the transferred amount represents fees for professional services rendered or to be rendered.\n• It is explicitly understood and agreed that any amount transferred as payment towards this fee bill shall not be subject to refund under any circumstances. This policy is in place due to the professional commitment and resources allocated upon commencement of legal services.',
-  '2. Fee Bill Validity and Disputes:\n• This fee bill, including the terms and conditions herein, shall be deemed accepted upon receipt of payment or commencement of legal services, whichever occurs first.\n• Any disputes regarding the fee bill or these terms and conditions must be communicated in writing within seven (7) days of receipt of the bill. Failure to do so shall constitute acceptance of the bill in its entirety.',
-  '3. Professional Services and Scope:\n• This fee bill pertains to the specific legal services as detailed within the provided invoice.\n• Any additional legal services requested by the client, beyond the scope of those outlined in the invoice, will be subject to a separate fee agreement.',
-  '4. Confidentiality:\n• All financial transactions and related information shall be kept confidential, in accordance with professional ethical standards.',
-  '5. Right to withhold services:\n• In the event of non-payment of the fee bill, the advocate has the right to withhold services until the payment has been made.',
+  '1. Payment: Fees must be paid before the 5th of every month where the client has opted for monthly instalments, or within two days of receipt of a bill. Otherwise a late fee of ₹500 will be charged to the client\'s account.',
+  '2. Non-refundable: Fees for services engaged are non-refundable in any circumstance.',
+  '3. Exception: A refund is considered only if the client has paid and withdraws BEFORE the matter is filed in court. In that case: (a) the professional fee is refunded in full or in part (full or half) at the sole discretion of the Advocate; (b) the filing/court fees paid are refunded in full.',
+  '4. Execution: Signed and accepted by the Advocate and Client with place and date below.',
 ];
 
 export function roundCurrency(value: number): number {
@@ -253,40 +252,3 @@ export function formatIsoDateDisplay(isoDate: string): string {
   if (!m) return isoDate;
   return `${m[3]}/${m[2]}/${m[1]}`;
 }
-
-export function formatDotDateDisplay(isoDate: string): string {
-  if (!isoDate) return '';
-  const m = isoDate.slice(0, 10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return isoDate;
-  return `${m[3]}.${m[2]}.${m[1]}`;
-}
-
-export function formatPaymentMethodLabel(method: string): string {
-  if (method === 'Bank') return 'Bank Transfer';
-  return method || 'UPI';
-}
-
-export function buildUpiPayUri(params: {
-  upiId?: string;
-  payeeName: string;
-  amount?: number;
-  note?: string;
-}): string | null {
-  const raw = String(params.upiId || '').trim();
-  if (!raw) return null;
-  const pa = raw.includes('@') ? raw : `${raw.replace(/[^\dA-Za-z._-]/g, '')}@upi`;
-  if (!pa || pa.startsWith('@')) return null;
-  const query = new URLSearchParams({
-    pa,
-    pn: params.payeeName || 'Advocate',
-    cu: 'INR',
-  });
-  if (params.amount && params.amount > 0) {
-    query.set('am', String(roundCurrency(params.amount)));
-  }
-  if (params.note) {
-    query.set('tn', params.note.slice(0, 50));
-  }
-  return `upi://pay?${query.toString()}`;
-}
-
