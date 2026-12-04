@@ -1,5 +1,7 @@
 export type NavSection =
   | 'dashboard'
+  | 'workplan'
+  | 'calendar'
   | 'studio'
   | 'district_courts'
   | 'petty'
@@ -141,6 +143,9 @@ export interface CaseMatter {
   draftingStyle: DraftingStyle;
   advocateInstructions: string;
   selectedTemplateId?: string;
+  nextHearingDate?: string;
+  nextHearingPurpose?: string;
+  courtRoomNo?: string;
   status: 'Active' | 'Pending Filing' | 'Disposed' | 'Archived';
   isSample?: boolean;
   origin?: 'existing' | 'new_remote' | 'copied';
