@@ -188,7 +188,7 @@ export const QuickCaptureModal: React.FC<QuickCaptureModalProps> = ({
         </div>
 
         <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-[#71717A] pt-1">
-          <Lightbulb className="w-3.5 h-3.5 text-[#C59B43] shrink-0" />
+          <Lightbulb className="w-3.5 h-3.5 text-[#C59B43] dark:text-[#60A5FA] shrink-0" />
           <span>Stored locally in Chamber Workplan IndexedDB; refine full timeline &amp; checklists anytime.</span>
         </div>
       </form>
@@ -209,7 +209,7 @@ export const QuickCaptureFab: React.FC<QuickCaptureFabProps> = ({ onClick }) => 
       aria-label="Quick Capture Idea to Chamber Workplan"
       className="print:hidden fixed bottom-5 right-5 z-40 h-12 px-4 rounded-full bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white border border-[#C59B43]/50 dark:border-[#60A5FA]/40 shadow-[0_10px_28px_-6px_rgba(10,22,40,0.45)] dark:shadow-[0_10px_28px_-6px_rgba(22,119,255,0.55)] inline-flex items-center gap-2 text-xs font-semibold transition-transform hover:scale-[1.03] active:scale-[0.97]"
     >
-      <Plus className="w-4 h-4 text-[#E6C885] dark:text-white" />
+      <Plus className="w-4 h-4 text-amber-200 dark:text-white" />
       <span className="hidden sm:inline">Quick Idea</span>
     </button>
   );

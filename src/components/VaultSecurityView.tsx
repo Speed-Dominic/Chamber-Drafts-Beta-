@@ -33,6 +33,13 @@ import {
   setupOwnTotp,
   verifyOwnTotp,
 } from '../services/centralVaultClient';
+import {
+  ChamberBadge,
+  ChamberButton,
+  ChamberInput,
+  StatusNotice,
+  SurfaceCard,
+} from './ui/ChamberPrimitives';
 
 interface VaultSecurityViewProps {
   vaultState: VaultState;
@@ -290,137 +297,135 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 chamber-stage-enter">
       {notice && (
-        <div
-          className={`px-4 py-3 rounded-lg border text-sm ${
-            notice.type === 'success'
-              ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900/60 text-emerald-900 dark:text-emerald-200'
-              : 'bg-red-50 dark:bg-red-950/35 border-red-200 dark:border-red-900/60 text-red-900 dark:text-red-200'
-          }`}
-        >
-          {notice.msg}
-        </div>
+        <StatusNotice
+          tone={notice.type}
+          message={notice.msg}
+          onDismiss={() => setNotice(null)}
+        />
       )}
 
       {/* Account Session & Self-Service Password / 2FA (for authenticated multi-device users & admins) */}
       {isAuthenticatedUser && currentUser && (
-        <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#1A202C] pb-3">
+        <SurfaceCard className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#20232B] pb-3">
             <div>
-              <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+              <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
                 Signed-In Chamber Account &amp; Two-Factor Security
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">
                 User: <strong>{currentUser.displayName}</strong> (@{currentUser.username}) · Role:{' '}
                 <span className="uppercase font-semibold">{currentUser.role}</span>
                 {sessionState?.currentDevice ? ` · Device: ${sessionState.currentDevice.deviceName}` : ''}
               </p>
             </div>
             {onLogout && (
-              <button
-                type="button"
+              <ChamberButton
+                variant="secondary"
+                size="sm"
                 onClick={() => void onLogout()}
-                className="px-3 py-1.5 text-xs font-medium border border-red-300 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 flex items-center gap-1.5"
+                className="border-red-300 dark:border-red-500/35 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-500/10"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Sign Out
-              </button>
+              </ChamberButton>
             )}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <form onSubmit={handleChangeOwnPassword} className="space-y-2.5 text-xs">
-              <div className="font-semibold text-[#0A1628] dark:text-slate-200">
+              <div className="font-semibold text-[#0A1628] dark:text-white">
                 Change Account Password (Argon2id)
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <input
+                <ChamberInput
                   type="password"
+                  inputSize="sm"
                   required
                   value={curPwd}
                   onChange={(e) => setCurPwd(e.target.value)}
                   placeholder="Current password"
-                  className="px-3 py-2 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
-                <input
+                <ChamberInput
                   type="password"
+                  inputSize="sm"
                   required
                   minLength={8}
                   value={nextAccountPwd}
                   onChange={(e) => setNextAccountPwd(e.target.value)}
                   placeholder="New password (8+ chars)"
-                  className="px-3 py-2 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
-              <button
-                type="submit"
-                className="px-3.5 py-1.5 text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg"
-              >
+              <ChamberButton type="submit" variant="primary" size="sm">
                 Update Account Password
-              </button>
+              </ChamberButton>
             </form>
 
             <div className="space-y-2.5 text-xs">
-              <div className="font-semibold text-[#0A1628] dark:text-slate-200 flex items-center gap-1.5">
-                <Smartphone className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#D4AE5D]" />
+              <div className="font-semibold text-[#0A1628] dark:text-white flex items-center gap-1.5">
+                <Smartphone className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#60A5FA]" />
                 <span>Two-Factor Authentication (TOTP Authenticator)</span>
               </div>
               {currentUser.totpEnabled ? (
                 <form onSubmit={handleDisableTotp} className="flex flex-wrap items-center gap-2">
-                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-                    Active on your account.
-                  </span>
-                  <input
+                  <ChamberBadge tone="success">Active on your account</ChamberBadge>
+                  <ChamberInput
                     type="password"
+                    inputSize="sm"
                     required
                     value={totpDisablePwd}
                     onChange={(e) => setTotpDisablePwd(e.target.value)}
                     placeholder="Password to disable 2FA"
-                    className="px-2.5 py-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-auto"
                   />
-                  <button
+                  <ChamberButton
                     type="submit"
-                    className="px-3 py-1.5 border border-red-300 text-red-700 dark:text-red-300 rounded-lg"
+                    variant="secondary"
+                    size="sm"
+                    className="border-red-300 dark:border-red-500/35 text-red-700 dark:text-red-300"
                   >
                     Disable 2FA
-                  </button>
+                  </ChamberButton>
                 </form>
               ) : totpSecretData ? (
                 <form onSubmit={handleConfirmTotp} className="space-y-2">
-                  <div className="p-2 rounded bg-slate-50 dark:bg-[#0D1119] border border-slate-200 dark:border-[#232B3A] font-mono-tabular break-all">
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] font-mono-tabular break-all text-slate-700 dark:text-slate-200">
                     Secret Key: <strong>{totpSecretData.secret}</strong>
                   </div>
                   <div className="flex items-center gap-2">
-                    <input
+                    <ChamberInput
                       type="text"
+                      inputSize="sm"
                       required
                       maxLength={6}
                       value={totpVerifyCode}
                       onChange={(e) => setTotpVerifyCode(e.target.value)}
                       placeholder="6-digit authenticator code"
-                      className="px-3 py-1.5 font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="font-mono-tabular"
                     />
-                    <button
+                    <ChamberButton
                       type="submit"
-                      className="px-3 py-1.5 font-semibold bg-emerald-700 text-white rounded-lg"
+                      variant="primary"
+                      size="sm"
+                      className="bg-emerald-700 hover:bg-emerald-800 dark:bg-[#16A34A] dark:hover:bg-emerald-500"
                     >
                       Verify &amp; Enable
-                    </button>
+                    </ChamberButton>
                   </div>
                 </form>
               ) : (
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="secondary"
+                  size="sm"
                   onClick={() => void handleStartTotpSetup()}
-                  className="px-3 py-1.5 border border-slate-300 dark:border-[#232B3A] rounded-lg hover:bg-slate-50 dark:hover:bg-[#111622]"
                 >
                   Configure 2FA Authenticator
-                </button>
+                </ChamberButton>
               )}
             </div>
           </div>
-        </section>
+        </SurfaceCard>
       )}
 
       {/* PART 3: NETWORK & DEVICE ACCESS SUBSECTION (Administrator Only) */}
@@ -433,9 +438,9 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
       )}
 
       {!isAdmin && (
-        <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 text-xs text-slate-600 dark:text-slate-400">
+        <SurfaceCard className="text-xs text-slate-600 dark:text-[#A1A1AA]">
           Server configuration, user/device administration, master templates, and security audit logs are restricted to the Chamber Draft administrator on the host Windows PC.
-        </section>
+        </SurfaceCard>
       )}
 
       {isAdmin && (
@@ -443,18 +448,18 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
         {/* Left 6 Cols: Customization, AI Access, Profile & Chamber Lock */}
         <div className="lg:col-span-6 space-y-6">
           {/* Display Theme & Server AI Setup */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
+          <SurfaceCard className="space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#20232B] pb-3">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+                <SlidersHorizontal className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
+                <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
                   Chamber Appearance &amp; AI Access
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => onOpenCustomize('ai')}
-                className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline whitespace-nowrap"
+                className="text-xs font-medium text-[#9A7020] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
               >
                 Open Full Setup
               </button>
@@ -464,22 +469,22 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
               <button
                 type="button"
                 onClick={() => onUpdateSettings({ ...settings, theme: 'light' })}
-                className={`px-3 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-2 transition-colors ${
+                className={`px-3 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-all ${
                   !isAmoled
-                    ? 'bg-[#0A1628] text-white border-[#0A1628]'
-                    : 'bg-slate-50 dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#232B3A] hover:border-slate-300 dark:hover:border-slate-600'
+                    ? 'bg-[#0A1628] text-white border-[#0A1628] shadow-xs'
+                    : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B] hover:border-slate-300 dark:hover:border-[#2E3440]'
                 }`}
               >
-                <Sun className="w-3.5 h-3.5 text-[#D4AE5D]" />
+                <Sun className="w-3.5 h-3.5 text-[#C59B43] dark:text-[#A1A1AA]" />
                 Parchment Light
               </button>
               <button
                 type="button"
                 onClick={() => onUpdateSettings({ ...settings, theme: 'amoled' })}
-                className={`px-3 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-center gap-2 transition-colors ${
+                className={`px-3 py-2.5 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-all ${
                   isAmoled
-                    ? 'bg-[#C59B43] text-black border-[#C59B43]'
-                    : 'bg-slate-50 dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#232B3A] hover:border-slate-300'
+                    ? 'bg-[#1677FF] text-white border-[#1677FF] shadow-[0_2px_12px_-2px_rgba(22,119,255,0.35)]'
+                    : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B] hover:border-slate-300'
                 }`}
               >
                 <Moon className="w-3.5 h-3.5" />
@@ -487,10 +492,10 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
               </button>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-[#1A202C] flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-3 border-t border-slate-100 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-0.5">
-                <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100 flex items-center gap-1.5">
-                  <Cpu className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#D4AE5D]" />
+                <div className="text-xs font-semibold text-[#0A1628] dark:text-white flex items-center gap-1.5">
+                  <Cpu className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#60A5FA]" />
                   <span>Gemini Cloud AI Status</span>
                 </div>
                 <div className="text-xs flex items-center gap-1.5">
@@ -510,29 +515,29 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="secondary"
+                  size="sm"
                   onClick={handleCheckApi}
                   disabled={isTestingApi}
-                  className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#111622] flex items-center gap-1.5 transition-colors"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isTestingApi ? 'animate-spin' : ''}`} />
                   Test API
-                </button>
-                <button
-                  type="button"
+                </ChamberButton>
+                <ChamberButton
+                  variant="gold"
+                  size="sm"
                   onClick={() => onOpenCustomize('ai')}
-                  className="px-3 py-1.5 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-colors"
                 >
                   Configure API Key
-                </button>
+                </ChamberButton>
               </div>
             </div>
-          </section>
+          </SurfaceCard>
 
           {/* Advocate Profile */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
-            <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100 border-b border-slate-100 dark:border-[#1A202C] pb-3">
+          <SurfaceCard>
+            <h2 className="text-base font-semibold text-[#0A1628] dark:text-white border-b border-slate-100 dark:border-[#20232B] pb-3">
               Advocate Chamber Profile (Appears in Court Signature Blocks)
             </h2>
             <form onSubmit={handleSaveProfileAndPrivacy} className="mt-4 space-y-3">
@@ -540,11 +545,10 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Advocate Name
                 </label>
-                <input
+                <ChamberInput
                   type="text"
                   value={advocateName}
                   onChange={(e) => setAdvocateName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -552,97 +556,84 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                     State Bar Enrollment No.
                   </label>
-                  <input
+                  <ChamberInput
                     type="text"
                     value={enrollmentNo}
                     onChange={(e) => setEnrollmentNo(e.target.value)}
-                    className="w-full px-3 py-2 text-sm font-mono-tabular bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="font-mono-tabular"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                     Chamber Location
                   </label>
-                  <input
+                  <ChamberInput
                     type="text"
                     value={chamberLocation}
                     onChange={(e) => setChamberLocation(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                   />
                 </div>
               </div>
-              <button
-                type="submit"
-                className="px-4 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#132644] dark:hover:bg-[#D4AE5D] transition-colors"
-              >
+              <ChamberButton type="submit" variant="primary" size="sm">
                 Save Chamber Profile
-              </button>
+              </ChamberButton>
             </form>
-          </section>
+          </SurfaceCard>
 
           {/* Private Login / Chamber Lock */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
+          <SurfaceCard className="space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#20232B] pb-3">
               <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+                <KeyRound className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
+                <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
                   Private Login &amp; Chamber Vault Lock
                 </h2>
               </div>
               {settings.lockEnabled && (
-                <button
-                  type="button"
-                  onClick={onLockNow}
-                  className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#131926] text-white border border-transparent dark:border-[#232B3A] rounded-lg flex items-center gap-1.5"
-                >
+                <ChamberButton variant="secondary" size="sm" onClick={onLockNow}>
                   <Lock className="w-3.5 h-3.5" />
                   Lock Now
-                </button>
+                </ChamberButton>
               )}
             </div>
 
             <form onSubmit={handleSetPasscode} className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
+                <ChamberInput
                   type="password"
                   value={newPasscode}
                   onChange={(e) => setNewPasscode(e.target.value)}
                   placeholder="New Chamber Passcode"
-                  className="px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
-                <input
+                <ChamberInput
                   type="password"
                   value={confirmPasscode}
                   onChange={(e) => setConfirmPasscode(e.target.value)}
                   placeholder="Confirm Passcode"
-                  className="px-3 py-2 text-sm bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <div className="flex items-center gap-3">
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] transition-colors"
-                >
+                <ChamberButton type="submit" variant="gold" size="sm">
                   {settings.lockEnabled ? 'Update Passcode' : 'Enable Passcode Lock'}
-                </button>
+                </ChamberButton>
                 {settings.lockEnabled && (
-                  <button
-                    type="button"
+                  <ChamberButton
+                    variant="secondary"
+                    size="sm"
                     onClick={handleDisablePasscode}
-                    className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#111622]"
                   >
                     Disable Lock
-                  </button>
+                  </ChamberButton>
                 )}
               </div>
             </form>
-          </section>
+          </SurfaceCard>
 
           {/* Cloud AI Confidentiality Controls */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-[#1A202C] pb-3">
-              <ShieldCheck className="w-4 h-4 text-[#0A1628] dark:text-[#D4AE5D]" />
-              <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+          <SurfaceCard className="space-y-3">
+            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-[#20232B] pb-3">
+              <ShieldCheck className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA]" />
+              <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
                 Cloud AI Confidentiality &amp; Key Governance
               </h2>
             </div>
@@ -652,10 +643,10 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 type="checkbox"
                 checked={settings.redactBeforeCloudAI}
                 onChange={() => handleTogglePrivacyFlag('redactBeforeCloudAI')}
-                className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
+                className="mt-0.5 rounded border-slate-300 dark:border-[#20232B] accent-[#0A1628] dark:accent-[#1677FF]"
               />
               <span>
-                <strong className="text-[#0A1628] dark:text-slate-100 block">
+                <strong className="text-[#0A1628] dark:text-white block">
                   Default to PII Redaction Before Cloud AI Calls
                 </strong>
                 Automatically masks names, addresses, mobile numbers, IDs, and crime numbers locally before transmitting a brief to the server-side AI endpoint.
@@ -667,37 +658,37 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 type="checkbox"
                 checked={settings.requireManualCloudConfirmation}
                 onChange={() => handleTogglePrivacyFlag('requireManualCloudConfirmation')}
-                className="mt-0.5 rounded border-slate-300 dark:border-slate-700"
+                className="mt-0.5 rounded border-slate-300 dark:border-[#20232B] accent-[#0A1628] dark:accent-[#1677FF]"
               />
               <span>
-                <strong className="text-[#0A1628] dark:text-slate-100 block">
+                <strong className="text-[#0A1628] dark:text-white block">
                   Require Manual Payload Inspection Prior to Cloud AI
                 </strong>
                 Prevents automatic background transmission; advocate reviews the exact outbound payload before clicking confirm.
               </span>
             </label>
 
-            <div className="p-3 bg-slate-50 dark:bg-[#0D1119] border border-slate-200 dark:border-[#1E2533] rounded-lg text-xs text-slate-600 dark:text-slate-400">
+            <div className="p-3 bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] rounded-xl text-xs text-slate-600 dark:text-[#A1A1AA]">
               In-app Gemini API keys are kept locally inside your Chamber Vault and forwarded only through the app&apos;s own <span className="font-mono-tabular">/api/*</span> gateway (with optional <span className="font-mono-tabular">.env</span> <span className="font-mono-tabular">GEMINI_API_KEY</span> fallback when cleared).
             </div>
-          </section>
+          </SurfaceCard>
         </div>
 
         {/* Right 6 Cols: Encrypted Backup, Local Storage & Audit History */}
         <div className="lg:col-span-6 space-y-6">
           {/* Encrypted Backup */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#1A202C] pb-3">
+          <SurfaceCard className="space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-[#20232B] pb-3">
               <div className="flex items-center gap-2">
-                <HardDrive className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
+                <HardDrive className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
+                <h2 className="text-base font-semibold text-[#0A1628] dark:text-white">
                   Encrypted Local Vault Backup (AES-256-GCM)
                 </h2>
               </div>
               {settings.lastBackupAt && (
-                <span className="text-[11px] font-mono-tabular text-slate-500 dark:text-slate-400">
+                <ChamberBadge tone="neutral" className="font-mono-tabular">
                   Last backup: {new Date(settings.lastBackupAt).toLocaleDateString('en-IN')}
-                </span>
+                </ChamberBadge>
               )}
             </div>
 
@@ -706,35 +697,36 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Export Encrypted .chamber Archive
                 </label>
-                <input
+                <ChamberInput
                   type="password"
+                  inputSize="sm"
                   value={backupPassphrase}
                   onChange={(e) => setBackupPassphrase(e.target.value)}
                   placeholder="Encryption passphrase"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="primary"
+                  size="sm"
                   onClick={handleExportEncryptedBackup}
-                  className="w-full py-2 px-3 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#132644] dark:hover:bg-[#D4AE5D] flex items-center justify-center gap-1.5 transition-colors"
+                  className="w-full"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Export Encrypted Backup
-                </button>
+                </ChamberButton>
               </div>
 
               <div className="space-y-2">
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                   Restore from .chamber Archive
                 </label>
-                <input
+                <ChamberInput
                   type="password"
+                  inputSize="sm"
                   value={restorePassphrase}
                   onChange={(e) => setRestorePassphrase(e.target.value)}
                   placeholder="Decryption passphrase"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
-                <label className="w-full py-2 px-3 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-[#131926] cursor-pointer flex items-center justify-center gap-1.5 transition-colors">
+                <label className="w-full min-h-[34px] py-1.5 px-3 text-xs font-medium border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-white rounded-xl hover:bg-slate-50 dark:hover:bg-[#16181E] cursor-pointer flex items-center justify-center gap-1.5 transition-colors">
                   <Upload className="w-3.5 h-3.5" />
                   Select .chamber File
                   <input
@@ -747,49 +739,49 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
                 </label>
               </div>
             </div>
-          </section>
+          </SurfaceCard>
 
           {/* Local Windows Architecture Note */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-2">
-            <h2 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
+          <SurfaceCard className="space-y-2">
+            <h2 className="text-sm font-semibold text-[#0A1628] dark:text-white">
               Local-First &amp; Windows Desktop Deployment Blueprint
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-xs text-slate-600 dark:text-[#A1A1AA] leading-relaxed">
               This interactive web chamber stores all cases, drafts, master `.docx` templates, generated DOCX/PDF files, and knowledge notes locally in your browser’s IndexedDB vault — enabling offline drafting, editing, and DOCX/PDF export without cloud databases. For native Windows desktop installation (`C:\ChamberDraft\`), the modular frontend connects identically to a local Python FastAPI + SQLite + `python-docx` + LibreOffice (headless PDF) + optional local LLM backend.
             </p>
-          </section>
+          </SurfaceCard>
 
           {/* Audit History */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1A202C] flex items-center justify-between">
+          <SurfaceCard padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <History className="w-4 h-4 text-[#0A1628] dark:text-[#D4AE5D]" />
-                <h2 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
+                <History className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA]" />
+                <h2 className="text-sm font-semibold text-[#0A1628] dark:text-white">
                   Local Chamber Audit History
                 </h2>
               </div>
-              <span className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
+              <ChamberBadge tone="neutral" className="font-sans tabular-nums">
                 {auditLog.length} events
-              </span>
+              </ChamberBadge>
             </div>
-            <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-[#151B26]">
+            <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-[#20232B]">
               {auditLog.map((entry) => (
-                <div key={entry.id} className="px-5 py-2.5 text-xs">
+                <div key={entry.id} className="px-5 py-2.5 text-xs hover:bg-slate-50/70 dark:hover:bg-[#0B0B0B] transition-colors">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-[#0A1628] dark:text-slate-100">
+                    <span className="font-semibold text-[#0A1628] dark:text-white">
                       {entry.action}
                     </span>
-                    <span className="font-mono-tabular text-[11px] text-slate-400 dark:text-slate-500">
+                    <span className="font-mono-tabular text-[11px] text-slate-400 dark:text-[#71717A]">
                       {new Date(entry.timestamp).toLocaleString('en-IN')}
                     </span>
                   </div>
-                  <div className="text-slate-600 dark:text-slate-400 mt-0.5">
+                  <div className="text-slate-600 dark:text-[#A1A1AA] mt-0.5">
                     {entry.category} · {entry.details}
                   </div>
                 </div>
               ))}
             </div>
-          </section>
+          </SurfaceCard>
         </div>
       </div>
       )}

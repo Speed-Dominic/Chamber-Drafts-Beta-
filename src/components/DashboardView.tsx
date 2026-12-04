@@ -4,10 +4,15 @@ import {
   Download,
   FileCode2,
   FileText,
+  FolderKanban,
   FolderOpen,
+  Gavel,
+  LayoutDashboard,
   Plus,
   Scale,
   ScrollText,
+  ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import {
   CaseMatter,
@@ -21,6 +26,22 @@ import {
 } from '../types/legal';
 import { MADHYA_PRADESH_COURTS } from '../data/seedData';
 import { base64ToUint8Array, triggerDownloadBytes } from '../services/documentEngine';
+import supremeCourtPhoto from '../assets/images/supreme_court_india_1796307528471.jpg';
+import {
+  AccentStatCard,
+  ChamberAccentTone,
+  ChamberBadge,
+  ChamberButton,
+  ChamberHeroBanner,
+  ChamberInput,
+  ChamberSelect,
+  ChamberTable,
+  EmptyState,
+  QuickActionTile,
+  SectionHeader,
+  SegmentedTabs,
+  SurfaceCard,
+} from './ui/ChamberPrimitives';
 
 interface DashboardViewProps {
   cases: CaseMatter[];
@@ -43,12 +64,48 @@ interface DashboardViewProps {
   onPreviewDocument: (doc: GeneratedDocument) => void;
 }
 
-const SHORTCUT_IDS = [
-  { id: 'proc-regular-bail', label: 'New Regular Bail Application', code: 'Sec. 483 BNSS / 439 CrPC' },
-  { id: 'proc-anticipatory-bail', label: 'New Anticipatory Bail Application', code: 'Sec. 482 BNSS / 438 CrPC' },
-  { id: 'proc-writ-226', label: 'New Writ Petition', code: 'Article 226 Constitution' },
-  { id: 'proc-criminal-revision', label: 'New Criminal Revision', code: 'Sec. 438 BNSS / 397 CrPC' },
-  { id: 'proc-528-bnss', label: 'New Quashing Petition', code: 'Section 528 BNSS' },
+const SHORTCUT_ITEMS: Array<{
+  id: string;
+  label: string;
+  code: string;
+  tone: ChamberAccentTone;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  {
+    id: 'proc-regular-bail',
+    label: 'New Regular Bail Application',
+    code: 'Sec. 483 BNSS / 439 CrPC',
+    tone: 'blue',
+    icon: Scale,
+  },
+  {
+    id: 'proc-anticipatory-bail',
+    label: 'New Anticipatory Bail Application',
+    code: 'Sec. 482 BNSS / 438 CrPC',
+    tone: 'purple',
+    icon: ShieldCheck,
+  },
+  {
+    id: 'proc-writ-226',
+    label: 'New Writ Petition',
+    code: 'Article 226 Constitution',
+    tone: 'amber',
+    icon: Gavel,
+  },
+  {
+    id: 'proc-criminal-revision',
+    label: 'New Criminal Revision',
+    code: 'Sec. 438 BNSS / 397 CrPC',
+    tone: 'green',
+    icon: ScrollText,
+  },
+  {
+    id: 'proc-528-bnss',
+    label: 'New Quashing Petition',
+    code: 'Section 528 BNSS',
+    tone: 'blue',
+    icon: FileText,
+  },
 ];
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -70,6 +127,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [quickCourt, setQuickCourt] = useState<string>(MADHYA_PRADESH_COURTS[0]);
   const [quickLanguage, setQuickLanguage] = useState<DraftLanguage>('English');
   const [quickTitle, setQuickTitle] = useState<string>('');
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
 
   const activeMatters = cases.filter((c) => c.status === 'Active' || c.status === 'Pending Filing');
   const highCourtMattersCount = cases.filter((c) => c.court.includes('High Court')).length;
@@ -94,41 +152,91 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
 
   return (
-    <div className="space-y-8">
-      {/* Prominent Drafting Shortcuts */}
-      <section aria-labelledby="shortcuts-heading">
-        <div className="flex items-center justify-between mb-3">
-          <h2 id="shortcuts-heading" className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
-            Urgent Filing Shortcuts
-          </h2>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            Madhya Pradesh High Court &amp; Subordinate Jurisdictions
-          </span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {SHORTCUT_IDS.map((sc) => (
-            <button
-              key={sc.id}
-              type="button"
-              onClick={() => onStartProceedingDraft(sc.id)}
-              className="group bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] hover:border-[#B4882E] dark:hover:border-[#C59B43] dark:hover:bg-[#0D1119] rounded-xl p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#B4882E]"
+    <div className="space-y-6">
+      {/* Chamber Hero Command Banner */}
+      <ChamberHeroBanner
+        icon={LayoutDashboard}
+        title="Chamber Command & Drafting Hub"
+        subtitle="Madhya Pradesh High Court & Subordinate Jurisdictions — launch petitions, manage active matters, and organize chamber work."
+        backgroundImage={!heroImgFailed ? supremeCourtPhoto : undefined}
+        backgroundImageAlt="Supreme Court of India architectural facade"
+        onBackgroundImageError={() => setHeroImgFailed(true)}
+        contextChips={
+          <>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-sans tabular-nums">
+              {activeMatters.length} active matters
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-sans tabular-nums">
+              {drafts.length} saved drafts
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 dark:bg-[#0B0B0B]/85 border border-white/20 dark:border-[#20232B] font-sans tabular-nums">
+              {templates.length} master templates
+            </span>
+          </>
+        }
+        actions={
+          <>
+            <ChamberButton
+              variant="gold"
+              size="md"
+              onClick={() => onStartProceedingDraft('proc-regular-bail')}
             >
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <Plus className="w-4 h-4 text-[#B4882E] dark:text-[#C59B43] shrink-0" />
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-[#0A1628] dark:group-hover:text-[#C59B43] transition-colors shrink-0" />
-              </div>
-              <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 leading-snug">
-                {sc.label}
-              </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono-tabular truncate">
-                {sc.code}
-              </div>
-            </button>
+              <Plus className="w-4 h-4" />
+              <span>New Regular Bail</span>
+            </ChamberButton>
+            <ChamberButton
+              variant="translucent"
+              size="md"
+              onClick={() => onNavigate('workplan')}
+            >
+              <FolderKanban className="w-4 h-4" />
+              <span>Chamber Workplan</span>
+            </ChamberButton>
+            <ChamberButton
+              variant="translucent"
+              size="md"
+              onClick={() =>
+                onStartProceedingDraft('proc-writ-226', {
+                  draftingMode: 'new_case',
+                  openSubTab: 'rough',
+                })
+              }
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Rough Lab</span>
+            </ChamberButton>
+          </>
+        }
+      />
+
+      {/* Prominent Urgent Filing Shortcuts */}
+      <section aria-labelledby="shortcuts-heading" className="space-y-3">
+        <SectionHeader
+          title="Urgent Filing Shortcuts"
+          subtitle="Madhya Pradesh High Court & Subordinate Jurisdictions"
+          action={
+            <ChamberButton variant="ghost" size="sm" onClick={() => onNavigate('proceedings')}>
+              <span>All Proceedings</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </ChamberButton>
+          }
+        />
+
+        <div id="shortcuts-heading" className="chamber-stagger grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {SHORTCUT_ITEMS.map((sc) => (
+            <QuickActionTile
+              key={sc.id}
+              tone={sc.tone}
+              icon={sc.icon}
+              title={sc.label}
+              subtitle={sc.code}
+              onClick={() => onStartProceedingDraft(sc.id)}
+            />
           ))}
         </div>
 
         {/* Pending Case Applications, Standalone Affidavits & Rough Discussion Pad */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+        <div className="chamber-stagger grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button
             type="button"
             onClick={() =>
@@ -137,17 +245,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 title: 'Additional I.A. in Pending Case',
               })
             }
-            className="group bg-[#0A1628]/[0.03] dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] hover:border-[#0A1628] dark:hover:border-[#C59B43] rounded-xl px-4 py-3 text-left transition-colors flex items-center justify-between gap-3"
+            className="chamber-card-interactive group bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] hover:border-[#C59B43] dark:hover:border-[#1677FF] rounded-2xl px-4 py-3.5 text-left flex items-center justify-between gap-3"
           >
-            <div>
-              <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold text-[#0A1628] dark:text-white leading-snug">
                 Additional Application (I.A.) in Pending Case
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] mt-0.5 truncate">
                 Urgent Hearing, Stay, Amendment, Addl. Documents, Sec. 430 BNSS
               </div>
             </div>
-            <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-[#0A1628] dark:group-hover:text-[#C59B43] shrink-0" />
+            <ArrowRight className="w-4 h-4 text-slate-400 dark:text-[#71717A] group-hover:text-[#0A1628] dark:group-hover:text-[#60A5FA] group-hover:translate-x-0.5 transition-all shrink-0" />
           </button>
 
           <button
@@ -158,17 +266,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 title: 'Standalone Affidavit',
               })
             }
-            className="group bg-[#0A1628]/[0.03] dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] hover:border-[#0A1628] dark:hover:border-[#C59B43] rounded-xl px-4 py-3 text-left transition-colors flex items-center justify-between gap-3"
+            className="chamber-card-interactive group bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] hover:border-[#C59B43] dark:hover:border-[#1677FF] rounded-2xl px-4 py-3.5 text-left flex items-center justify-between gap-3"
           >
-            <div>
-              <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold text-[#0A1628] dark:text-white leading-snug">
                 Standalone Affidavit
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] mt-0.5 truncate">
                 Counter / Rejoinder / Compliance / Custom Deponent Oath Format
               </div>
             </div>
-            <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-[#0A1628] dark:group-hover:text-[#C59B43] shrink-0" />
+            <ArrowRight className="w-4 h-4 text-slate-400 dark:text-[#71717A] group-hover:text-[#0A1628] dark:group-hover:text-[#60A5FA] group-hover:translate-x-0.5 transition-all shrink-0" />
           </button>
 
           <button
@@ -179,131 +287,111 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 openSubTab: 'rough',
               })
             }
-            className="group bg-[#B4882E]/[0.06] dark:bg-[#C59B43]/10 border border-[#B4882E]/30 dark:border-[#C59B43]/35 hover:border-[#B4882E] dark:hover:border-[#C59B43] rounded-xl px-4 py-3 text-left transition-colors flex items-center justify-between gap-3"
+            className="chamber-card-interactive group bg-amber-50/75 dark:bg-[#071633]/85 border border-[#C59B43]/40 dark:border-[#1677FF]/40 hover:border-[#B4882E] dark:hover:border-[#1677FF] rounded-2xl px-4 py-3.5 text-left flex items-center justify-between gap-3"
           >
-            <div>
-              <div className="text-xs font-semibold text-[#0A1628] dark:text-[#E5C272]">
+            <div className="min-w-0">
+              <div className="text-[13px] font-semibold text-[#0A1628] dark:text-[#60A5FA] leading-snug">
                 Rough Facts &amp; Grounds Discussion Pad
               </div>
-              <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
+              <div className="text-[11px] text-slate-600 dark:text-[#A1A1AA] mt-0.5 truncate">
                 Jot rough points, arrange &amp; reiterate in diplomatic language via AI
               </div>
             </div>
-            <ArrowRight className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#C59B43] group-hover:text-[#0A1628] dark:group-hover:text-[#E5C272] shrink-0" />
+            <ArrowRight className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA] group-hover:translate-x-0.5 transition-transform shrink-0" />
           </button>
         </div>
       </section>
 
-      {/* Sections 1 & 2 Summary Row: Total Cases, Active Matters, Master Templates, Document Centre */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* 1. Total Cases */}
-        <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Total Cases</div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-semibold text-[#0A1628] dark:text-slate-100 font-mono-tabular">
-              {cases.length}
-            </span>
-            <span className="text-xs text-slate-600 dark:text-slate-400 tabular-nums">
-              {highCourtMattersCount} High Court
-            </span>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-[#161B26] text-xs text-slate-500 dark:text-slate-400">
-            Stored locally in Chamber Vault
-          </div>
-        </div>
-
-        {/* 2. Active Matters */}
-        <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Active Matters</div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-semibold text-[#0A1628] dark:text-slate-100 font-mono-tabular">
-              {activeMatters.length}
-            </span>
-            <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium tabular-nums">
-              {approvedDraftsCount} Approved Drafts
-            </span>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-[#161B26] text-xs text-slate-500 dark:text-slate-400">
-            Active &amp; pending court filings
-          </div>
-        </div>
-
-        {/* 6. Template Library Summary */}
-        <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Template Library</div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-semibold text-[#0A1628] dark:text-slate-100 font-mono-tabular">
-              {templates.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => onNavigate('templates')}
-              className="text-xs font-medium text-[#9A7020] dark:text-[#C59B43] hover:underline whitespace-nowrap shrink-0"
-            >
-              Manage Templates
-            </button>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-[#161B26] text-xs text-slate-500 dark:text-slate-400">
-            Approved .docx court master formats
-          </div>
-        </div>
-
-        {/* 7. Document Centre Summary */}
-        <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Document Centre</div>
-          <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-3xl font-semibold text-[#0A1628] dark:text-slate-100 font-mono-tabular">
-              {documents.length}
-            </span>
-            <button
-              type="button"
-              onClick={() => onNavigate('documents')}
-              className="text-xs font-medium text-[#9A7020] dark:text-[#C59B43] hover:underline whitespace-nowrap shrink-0"
-            >
-              Open Folders
-            </button>
-          </div>
-          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-[#161B26] text-xs text-slate-500 dark:text-slate-400">
-            Matter-wise DOCX &amp; PDF exports
-          </div>
-        </div>
+      {/* Summary Metrics Row */}
+      <section aria-label="Chamber Metrics Overview" className="chamber-stagger grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
+        <AccentStatCard
+          tone="blue"
+          icon={Scale}
+          label="Total Cases"
+          value={cases.length}
+          delta={`${highCourtMattersCount} High Court`}
+          onClick={() => onNavigate('calendar')}
+        />
+        <AccentStatCard
+          tone="green"
+          icon={ScrollText}
+          label="Active Matters"
+          value={activeMatters.length}
+          delta={`${approvedDraftsCount} Approved`}
+          onClick={() => onNavigate('studio')}
+        />
+        <AccentStatCard
+          tone="purple"
+          icon={FileCode2}
+          label="Template Library"
+          value={templates.length}
+          delta="Manage"
+          onClick={() => onNavigate('templates')}
+        />
+        <AccentStatCard
+          tone="amber"
+          icon={FolderOpen}
+          label="Document Centre"
+          value={documents.length}
+          delta="Folders"
+          onClick={() => onNavigate('documents')}
+        />
       </section>
 
       {/* Main Split: Active Matters + Quick Drafting */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Active Matters & Recent Drafts (8 cols) */}
-        <div className="lg:col-span-8 space-y-6">
+        <div className="lg:col-span-8 space-y-5">
           {/* Active Matters List */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <Scale className="w-4 h-4 text-[#0A1628] dark:text-[#C59B43]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">Active Matters</h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('studio')}
-                className="text-xs font-medium text-[#9A7020] dark:text-[#C59B43] hover:underline whitespace-nowrap shrink-0"
-              >
-                Open Drafting Studio
-              </button>
-            </div>
-            <div className="divide-y divide-slate-100 dark:divide-[#161B26]">
-              {activeMatters.length === 0 ? (
-                <div className="p-6 text-sm text-slate-500 dark:text-slate-400">
-                  No active matters yet. Launch a shortcut above to create your first case record.
+          <SurfaceCard padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-[#1677FF]/15 border border-blue-200/80 dark:border-[#1677FF]/30 flex items-center justify-center text-[#1677FF] dark:text-[#60A5FA] shrink-0">
+                  <Scale className="w-3.5 h-3.5" />
                 </div>
-              ) : (
-                activeMatters.map((matter) => (
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold text-[#0A1628] dark:text-white truncate">
+                    Active Matters
+                  </h2>
+                  <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA] font-sans tabular-nums">
+                    {activeMatters.length} active or pending-filing record(s)
+                  </p>
+                </div>
+              </div>
+              <ChamberButton variant="secondary" size="sm" onClick={() => onNavigate('studio')}>
+                <span>Open Drafting Studio</span>
+                <ArrowRight className="w-3 h-3" />
+              </ChamberButton>
+            </div>
+
+            {activeMatters.length === 0 ? (
+              <EmptyState
+                compact
+                icon={Scale}
+                title="No active matters yet"
+                description="Launch a filing shortcut above or start a structured draft in the Drafting Studio."
+                action={
+                  <ChamberButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => onStartProceedingDraft('proc-regular-bail')}
+                  >
+                    Create First Case
+                  </ChamberButton>
+                }
+              />
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
+                {activeMatters.map((matter) => (
                   <div
                     key={matter.id}
-                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#0D1119] transition-colors"
+                    className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#101010] transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                      <div className="text-[13.5px] font-semibold text-[#0A1628] dark:text-white truncate">
                         {matter.title}
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-[#A1A1AA]">
                         <span>{matter.proceedingName}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono-tabular">{matter.caseNumber || 'Unnumbered'}</span>
@@ -313,124 +401,145 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         <span>{matter.language}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-xs font-medium text-slate-600 dark:text-slate-400">{matter.status}</span>
-                      <button
-                        type="button"
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <ChamberBadge
+                        tone={matter.status === 'Active' ? 'blue' : 'amber'}
+                        size="sm"
+                      >
+                        {matter.status}
+                      </ChamberBadge>
+                      <ChamberButton
+                        variant="primary"
+                        size="sm"
                         onClick={() => onOpenCaseInStudio(matter.id)}
-                        className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#132644] dark:hover:bg-[#D4AE5D] transition-colors whitespace-nowrap shrink-0"
                       >
                         Draft / Edit
-                      </button>
+                      </ChamberButton>
                     </div>
                   </div>
-                ))
-              )}
-            </div>
-          </section>
-
-          {/* 3. Recent Drafts */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <ScrollText className="w-4 h-4 text-[#0A1628] dark:text-[#C59B43]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">Recent Drafts</h2>
+                ))}
               </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                {drafts.length} saved locally
-              </span>
+            )}
+          </SurfaceCard>
+
+          {/* Recent Drafts */}
+          <SurfaceCard padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-[#16A34A]/15 border border-emerald-200/80 dark:border-[#16A34A]/30 flex items-center justify-center text-[#16A34A] dark:text-emerald-400 shrink-0">
+                  <ScrollText className="w-3.5 h-3.5" />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold text-[#0A1628] dark:text-white truncate">
+                    Recent Drafts
+                  </h2>
+                  <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA] font-sans tabular-nums">
+                    {drafts.length} saved locally in Chamber Vault
+                  </p>
+                </div>
+              </div>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-[#1E2533] text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-[#0B0E14]">
-                    <th className="py-2.5 px-5">Matter &amp; Proceeding</th>
-                    <th className="py-2.5 px-4">Language / Source</th>
-                    <th className="py-2.5 px-4">Approval State</th>
-                    <th className="py-2.5 px-5 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#161B26] text-sm">
-                  {drafts.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="py-6 px-5 text-xs text-slate-500 dark:text-slate-400">
-                        No saved drafts yet. Start a matter from the shortcuts above or open Drafting Studio.
-                      </td>
+
+            {drafts.length === 0 ? (
+              <EmptyState
+                compact
+                icon={ScrollText}
+                title="No saved drafts yet"
+                description="Start a matter from the shortcuts above or open Drafting Studio."
+              />
+            ) : (
+              <ChamberTable className="border-0 rounded-none">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-[#20232B] text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#71717A] bg-slate-50/70 dark:bg-[#0B0B0B]">
+                      <th className="py-2.5 px-5">Matter &amp; Proceeding</th>
+                      <th className="py-2.5 px-4">Language / Source</th>
+                      <th className="py-2.5 px-4">Approval State</th>
+                      <th className="py-2.5 px-5 text-right">Action</th>
                     </tr>
-                  ) : (
-                    drafts.slice(0, 6).map((draft) => (
-                      <tr key={draft.id} className="hover:bg-slate-50/70 dark:hover:bg-[#0D1119] transition-colors">
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-[#20232B]/70 text-sm">
+                    {drafts.slice(0, 6).map((draft) => (
+                      <tr
+                        key={draft.id}
+                        className="hover:bg-slate-50/70 dark:hover:bg-[#101010] transition-colors"
+                      >
                         <td className="py-3 px-5">
-                          <div className="font-medium text-[#0A1628] dark:text-slate-100">{draft.matterTitle}</div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400">
-                            {draft.proceedingName} · v<span className="font-mono-tabular">{draft.version}</span>
+                          <div className="text-[13px] font-semibold text-[#0A1628] dark:text-white">
+                            {draft.matterTitle}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-[#A1A1AA]">
+                            {draft.proceedingName} · v<span className="font-sans tabular-nums">{draft.version}</span>
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-300">
-                          <div>{draft.language}</div>
-                          <div className="text-slate-400 dark:text-slate-500">{draft.generationSource}</div>
+                        <td className="py-3 px-4 text-xs text-slate-600 dark:text-[#A1A1AA]">
+                          <div className="font-medium text-slate-800 dark:text-white">
+                            {draft.language}
+                          </div>
+                          <div className="text-[11px] text-slate-500 dark:text-[#71717A]">
+                            {draft.generationSource}
+                          </div>
                         </td>
                         <td className="py-3 px-4 text-xs">
-                          <span
-                            className={`font-medium ${
+                          <ChamberBadge
+                            tone={
                               draft.approvalStatus === 'Advocate Approved'
-                                ? 'text-emerald-700 dark:text-emerald-400'
+                                ? 'success'
                                 : draft.approvalStatus === 'AI Assisted (Unapproved)'
-                                  ? 'text-amber-700 dark:text-amber-400'
-                                  : 'text-slate-600 dark:text-slate-400'
-                            }`}
+                                  ? 'warning'
+                                  : 'neutral'
+                            }
+                            size="sm"
                           >
                             {draft.approvalStatus}
-                          </span>
+                          </ChamberBadge>
                         </td>
                         <td className="py-3 px-5 text-right">
-                          <button
-                            type="button"
+                          <ChamberButton
+                            variant="secondary"
+                            size="sm"
                             onClick={() => onOpenCaseInStudio(draft.matterId, draft.id)}
-                            className="text-xs font-medium text-[#0A1628] dark:text-[#C59B43] hover:text-[#9A7020] dark:hover:text-[#E5C272] underline-offset-2 hover:underline whitespace-nowrap"
                           >
                             Open Draft
-                          </button>
+                          </ChamberButton>
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                    ))}
+                  </tbody>
+                </table>
+              </ChamberTable>
+            )}
+          </SurfaceCard>
         </div>
 
-        {/* Right Column (4 cols): 5. Quick Drafting + 4. Recently Accessed Documents + Template Library */}
-        <div className="lg:col-span-4 space-y-6">
-          {/* 5. Quick Drafting */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5">
-            <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">Quick Drafting</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Start a structured petition in English or Hindi using chamber formats.
-            </p>
+        {/* Right Column (4 cols): Quick Drafting + Recently Accessed Documents + Approved Templates */}
+        <div className="lg:col-span-4 space-y-5">
+          {/* Quick Drafting */}
+          <SurfaceCard padding="md">
+            <SectionHeader
+              title="Quick Drafting"
+              subtitle="Start a structured petition in English or Hindi using chamber formats."
+            />
             <form onSubmit={handleQuickLaunch} className="mt-4 space-y-3.5">
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                   Matter Title (Optional)
                 </label>
-                <input
+                <ChamberInput
                   type="text"
                   value={quickTitle}
                   onChange={(e) => setQuickTitle(e.target.value)}
                   placeholder="e.g., Ajay Singh vs. State of M.P."
-                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                   Proceeding Type
                 </label>
-                <select
+                <ChamberSelect
                   value={quickProceedingId}
                   onChange={(e) => setQuickProceedingId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
                 >
                   {proceedings.map((cat) => (
                     <optgroup key={cat.id} label={cat.name}>
@@ -441,144 +550,151 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       ))}
                     </optgroup>
                   ))}
-                </select>
+                </ChamberSelect>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                   Court / Forum
                 </label>
-                <select
+                <ChamberSelect
                   value={quickCourt}
                   onChange={(e) => setQuickCourt(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
                 >
                   {MADHYA_PRADESH_COURTS.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
                   ))}
-                </select>
+                </ChamberSelect>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                   Drafting Language
                 </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {(['English', 'Hindi'] as DraftLanguage[]).map((lang) => (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => setQuickLanguage(lang)}
-                      className={`py-2 px-3 text-xs font-medium rounded-lg border transition-colors ${
-                        quickLanguage === lang
-                          ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-[#0A1628] dark:border-[#C59B43]'
-                          : 'bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-[#232B3A] hover:bg-slate-50 dark:hover:bg-[#131926]'
-                      }`}
-                    >
-                      {lang === 'Hindi' ? 'Hindi (हिन्दी)' : 'English'}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedTabs<DraftLanguage>
+                  className="w-full grid grid-cols-2"
+                  value={quickLanguage}
+                  onChange={setQuickLanguage}
+                  items={[
+                    { id: 'English', label: 'English' },
+                    { id: 'Hindi', label: 'Hindi (हिन्दी)' },
+                  ]}
+                />
               </div>
 
-              <button
-                type="submit"
-                className="w-full py-2.5 px-4 bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] text-white dark:text-black text-sm font-semibold rounded-lg transition-colors"
-              >
-                Launch Drafting Studio
-              </button>
+              <ChamberButton type="submit" variant="gold" size="md" className="w-full">
+                <span>Launch Drafting Studio</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </ChamberButton>
             </form>
-          </section>
+          </SurfaceCard>
 
-          {/* 4. Recently Accessed Documents */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FolderOpen className="w-4 h-4 text-[#0A1628] dark:text-[#C59B43]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">Recently Accessed Documents</h2>
+          {/* Recently Accessed Documents */}
+          <SurfaceCard padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <FolderOpen className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA] shrink-0" />
+                <h2 className="text-sm font-semibold text-[#0A1628] dark:text-white truncate">
+                  Recently Accessed Documents
+                </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('documents')}
-                className="text-xs font-medium text-[#9A7020] dark:text-[#C59B43] hover:underline whitespace-nowrap shrink-0"
-              >
+              <ChamberButton variant="ghost" size="sm" onClick={() => onNavigate('documents')}>
                 View All
-              </button>
+              </ChamberButton>
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-[#161B26]">
-              {documents.length === 0 ? (
-                <div className="p-5 text-xs text-slate-500 dark:text-slate-400">
-                  Generated DOCX and PDF files will appear here.
-                </div>
-              ) : (
-                documents.slice(0, 4).map((doc) => (
-                  <div key={doc.id} className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#0D1119] transition-colors">
+            {documents.length === 0 ? (
+              <EmptyState
+                compact
+                icon={FolderOpen}
+                title="No exported files yet"
+                description="Generated DOCX and PDF files will appear here."
+              />
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
+                {documents.slice(0, 4).map((doc) => (
+                  <div
+                    key={doc.id}
+                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#101010] transition-colors"
+                  >
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                      <div className="text-xs font-semibold text-[#0A1628] dark:text-white truncate">
                         {doc.fileName}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                      <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] truncate mt-0.5">
                         {doc.format} · {doc.approvalStatus} · {doc.folderPath}
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
+                      <ChamberButton
+                        variant="secondary"
+                        size="sm"
                         onClick={() => onPreviewDocument(doc)}
                         title="Preview Document"
-                        className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-[#C59B43] border border-slate-200 dark:border-[#232B3A] rounded-lg"
+                        className="!px-2"
                       >
                         <FileText className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
+                      </ChamberButton>
+                      <ChamberButton
+                        variant="secondary"
+                        size="sm"
                         onClick={() => handleDownloadDoc(doc)}
                         title="Download File"
-                        className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-[#C59B43] border border-slate-200 dark:border-[#232B3A] rounded-lg"
+                        className="!px-2"
                       >
                         <Download className="w-3.5 h-3.5" />
-                      </button>
+                      </ChamberButton>
                     </div>
                   </div>
-                ))
-              )}
-            </div>
-          </section>
-
-          {/* 6. Master Template Library Snapshot */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <FileCode2 className="w-4 h-4 text-[#0A1628] dark:text-[#C59B43]" />
-                <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">Approved Templates</h2>
+                ))}
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('templates')}
-                className="text-xs font-medium text-[#9A7020] dark:text-[#C59B43] hover:underline whitespace-nowrap shrink-0"
-              >
+            )}
+          </SurfaceCard>
+
+          {/* Approved Templates Snapshot */}
+          <SurfaceCard padding="none" className="overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileCode2 className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA] shrink-0" />
+                <h2 className="text-sm font-semibold text-[#0A1628] dark:text-white truncate">
+                  Approved Templates
+                </h2>
+              </div>
+              <ChamberButton variant="ghost" size="sm" onClick={() => onNavigate('templates')}>
                 Open Builder
-              </button>
+              </ChamberButton>
             </div>
-            <div className="divide-y divide-slate-100 dark:divide-[#161B26]">
-              {templates.length === 0 ? (
-                <div className="p-5 text-xs text-slate-500 dark:text-slate-400">
-                  No custom formats saved yet. Open Template Builder to define your multi-part court layout.
-                </div>
-              ) : (
-                templates.slice(0, 3).map((tpl) => (
-                  <div key={tpl.id} className="px-5 py-3">
-                    <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">{tpl.name}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                      {tpl.language} · {tpl.parts?.length || 3} parts · {tpl.formattingMeta.margins}
+            {templates.length === 0 ? (
+              <EmptyState
+                compact
+                icon={FileCode2}
+                title="No custom formats yet"
+                description="Open Template Builder to define your multi-part court layout."
+              />
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
+                {templates.slice(0, 3).map((tpl) => (
+                  <div
+                    key={tpl.id}
+                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-[#101010] transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[#0A1628] dark:text-white truncate">
+                        {tpl.name}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] mt-0.5 truncate">
+                        {tpl.language} · {tpl.parts?.length || 3} parts · {tpl.formattingMeta.margins}
+                      </div>
                     </div>
+                    <ChamberBadge tone="purple" size="sm">
+                      Master
+                    </ChamberBadge>
                   </div>
-                ))
-              )}
-            </div>
-          </section>
+                ))}
+              </div>
+            )}
+          </SurfaceCard>
         </div>
       </div>
     </div>

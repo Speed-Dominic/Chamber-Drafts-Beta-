@@ -50,8 +50,8 @@ export const MiniLiquidVessel: React.FC<MiniLiquidVesselProps> = ({
           overdue
             ? 'border-red-400/80 dark:border-red-500/70 bg-red-50/40 dark:bg-red-950/30'
             : meta.isGoldSeal
-              ? 'border-[#C59B43]/70 bg-[#C59B43]/15'
-              : 'border-slate-300/90 dark:border-[#303542] bg-slate-100/70 dark:bg-[#14171F]'
+              ? 'border-[#C59B43]/70 bg-[#C59B43]/15 dark:border-[#1677FF]/60 dark:bg-[#1677FF]/15'
+              : 'border-slate-300/90 dark:border-[#20232B] bg-slate-100/70 dark:bg-[#101010]'
         }`}
       />
 
@@ -61,8 +61,8 @@ export const MiniLiquidVessel: React.FC<MiniLiquidVesselProps> = ({
           overdue
             ? 'border-red-500/75 dark:border-red-500/70 workplan-overdue-pulse bg-red-50/20 dark:bg-[#140709]'
             : meta.isGoldSeal
-              ? 'border-[#C59B43]/80 shadow-[0_0_20px_-4px_rgba(197,155,67,0.45)] bg-amber-50/25 dark:bg-[#141005]'
-              : 'border-slate-300/85 dark:border-[#2B303C] bg-slate-50/75 dark:bg-[#0D0F14]'
+              ? 'border-[#C59B43]/80 shadow-[0_0_20px_-4px_rgba(197,155,67,0.45)] bg-amber-50/25 dark:border-[#1677FF]/60 dark:shadow-[0_0_20px_-4px_rgba(22,119,255,0.4)] dark:bg-[#0B0B0B]'
+              : 'border-slate-300/85 dark:border-[#20232B] bg-slate-50/75 dark:bg-[#0B0B0B]'
         }`}
       >
         {/* Rising liquid fill column */}
@@ -76,21 +76,25 @@ export const MiniLiquidVessel: React.FC<MiniLiquidVesselProps> = ({
               <svg
                 viewBox="0 0 240 16"
                 preserveAspectRatio="none"
-                className="workplan-wave-back absolute bottom-0 left-0 w-[200%] h-full opacity-55"
+                className={`workplan-wave-back absolute bottom-0 left-0 w-[200%] h-full opacity-55 ${
+                  meta.isGoldSeal ? 'text-amber-300 dark:text-[#60A5FA]' : ''
+                }`}
               >
                 <path
                   d="M0 8 Q 30 0 60 8 T 120 8 T 180 8 T 240 8 L 240 16 L 0 16 Z"
-                  fill={meta.liquidSecondaryHex}
+                  fill={meta.isGoldSeal ? 'currentColor' : meta.liquidSecondaryHex}
                 />
               </svg>
               <svg
                 viewBox="0 0 240 16"
                 preserveAspectRatio="none"
-                className="workplan-wave-front absolute bottom-0 left-0 w-[200%] h-full"
+                className={`workplan-wave-front absolute bottom-0 left-0 w-[200%] h-full ${
+                  meta.isGoldSeal ? 'text-[#C59B43] dark:text-[#1677FF]' : ''
+                }`}
               >
                 <path
                   d="M0 8 Q 30 15 60 8 T 120 8 T 180 8 T 240 8 L 240 16 L 0 16 Z"
-                  fill={meta.liquidHex}
+                  fill={meta.isGoldSeal ? 'currentColor' : meta.liquidHex}
                 />
               </svg>
             </div>
@@ -98,10 +102,18 @@ export const MiniLiquidVessel: React.FC<MiniLiquidVesselProps> = ({
 
           {/* Liquid body gradient */}
           <div
-            className="w-full h-full"
-            style={{
-              background: `linear-gradient(180deg, ${meta.liquidHex}EE 0%, ${meta.liquidHex} 100%)`,
-            }}
+            className={`w-full h-full ${
+              meta.isGoldSeal
+                ? 'bg-gradient-to-b from-[#C59B43]/90 to-[#C59B43] dark:from-[#1677FF]/90 dark:to-[#1677FF]'
+                : ''
+            }`}
+            style={
+              meta.isGoldSeal
+                ? undefined
+                : {
+                    background: `linear-gradient(180deg, ${meta.liquidHex}EE 0%, ${meta.liquidHex} 100%)`,
+                  }
+            }
           />
         </div>
 
@@ -124,7 +136,7 @@ export const MiniLiquidVessel: React.FC<MiniLiquidVesselProps> = ({
         {/* Center progress / seal readout */}
         <div className="relative z-10 w-full h-full flex flex-col items-center justify-center px-1">
           {meta.isGoldSeal ? (
-            <div className="w-6 h-6 rounded-full bg-[#0A1628]/85 text-[#E6C885] border border-[#E6C885]/60 flex items-center justify-center shadow-xs">
+            <div className="w-6 h-6 rounded-full bg-[#0A1628]/85 dark:bg-[#1677FF] text-amber-200 dark:text-white border border-[#C59B43]/60 dark:border-[#60A5FA]/60 flex items-center justify-center shadow-xs">
               <Award className="w-3.5 h-3.5" />
             </div>
           ) : (
@@ -170,7 +182,7 @@ export const LiquidContainerCard: React.FC<LiquidContainerCardProps> = ({
         overdue
           ? 'border-red-300 dark:border-red-500/50 workplan-overdue-pulse'
           : meta.isGoldSeal
-            ? 'border-[#C59B43]/60 dark:border-[#C59B43]/55 shadow-[0_0_24px_-10px_rgba(197,155,67,0.4)]'
+            ? 'border-[#C59B43]/60 dark:border-[#1677FF]/60 shadow-[0_0_24px_-10px_rgba(197,155,67,0.4)] dark:shadow-[0_0_24px_-10px_rgba(22,119,255,0.35)]'
             : `${meta.ringClass} hover:border-[#0A1628]/40 dark:hover:border-[#1677FF]/60`
       }`}
     >

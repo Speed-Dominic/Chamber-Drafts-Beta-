@@ -75,11 +75,13 @@ export const IdeaJourneyView: React.FC<IdeaJourneyViewProps> = ({
                   <div
                     className={`relative z-10 w-8 h-8 rounded-full border-2 flex items-center justify-center text-xs font-sans tabular-nums font-bold shadow-xs ${
                       stageItems.length > 0
-                        ? 'text-white border-white dark:border-[#080808]'
+                        ? `text-white border-white dark:border-[#080808] ${
+                            meta.isGoldSeal ? 'bg-[#C59B43] dark:bg-[#1677FF]' : ''
+                          }`
                         : 'bg-white dark:bg-[#0B0B0B] text-slate-500 dark:text-[#71717A] border-slate-300 dark:border-[#20232B]'
                     }`}
                     style={
-                      stageItems.length > 0
+                      stageItems.length > 0 && !meta.isGoldSeal
                         ? { backgroundColor: meta.liquidHex }
                         : undefined
                     }
@@ -129,7 +131,7 @@ export const IdeaJourneyView: React.FC<IdeaJourneyViewProps> = ({
                             overdue
                               ? 'border-red-400/80 dark:border-red-500/60'
                               : meta.isGoldSeal
-                                ? 'border-[#C59B43]/60'
+                                ? 'border-[#C59B43]/60 dark:border-[#1677FF]/60'
                                 : 'border-slate-200 dark:border-[#20232B] hover:border-[#0A1628]/40 dark:hover:border-[#1677FF]/60'
                           }`}
                         >

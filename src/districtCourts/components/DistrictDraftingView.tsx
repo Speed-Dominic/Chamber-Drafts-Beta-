@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowDown,
   ArrowUp,
   BookmarkPlus,
@@ -20,6 +19,14 @@ import {
   X,
 } from 'lucide-react';
 import '../styles.css';
+import {
+  ChamberBadge,
+  ChamberButton,
+  ModalShell,
+  SegmentedTabs,
+  StatusNotice,
+  SurfaceCard,
+} from '../../components/ui/ChamberPrimitives';
 import type { ChamberUser, SecuritySettings } from '../../types/legal';
 import type {
   DistrictClauseSnippet,
@@ -543,88 +550,79 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
 
   if (loading) {
     return (
-      <div className="p-8 text-center text-sm text-slate-600 dark:text-slate-300 district-hindi-font">
+      <SurfaceCard padding="lg" className="text-center text-sm text-slate-600 dark:text-slate-300 district-hindi-font chamber-stage-enter">
         जिला न्यायालय अभिलेखन कार्यक्षेत्र लोड हो रहा है...
-      </div>
+      </SurfaceCard>
     );
   }
 
   return (
-    <div className="space-y-4 district-hindi-font">
+    <div className="space-y-4 district-hindi-font chamber-stage-enter">
       {/* Mangal Font Missing Warning */}
       {mangalMissing && (
-        <div className="px-4 py-3 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-          <div>
-            <span className="font-bold">चेतावनी — Mangal फ़ॉन्ट उपलब्ध नहीं है:</span> इस सिस्टम पर
-            &quot;Mangal&quot; फ़ॉन्ट स्थापित नहीं मिला। अस्थायी रूप से ऑफ़लाइन बंडल किया गया{' '}
-            &quot;Noto Sans Devanagari&quot; फ़ॉन्ट दिखाया जा रहा है। Windows / Word में सटीक न्यायालयीन
-            प्रारूपण के लिए कृपया सिस्टम में <strong>Mangal</strong> फ़ॉन्ट सुनिश्चित करें।
-          </div>
-        </div>
+        <StatusNotice
+          tone="warning"
+          message='चेतावनी — Mangal फ़ॉन्ट उपलब्ध नहीं है: इस सिस्टम पर "Mangal" फ़ॉन्ट स्थापित नहीं मिला। अस्थायी रूप से ऑफ़लाइन बंडल किया गया "Noto Sans Devanagari" फ़ॉन्ट दिखाया जा रहा है। Windows / Word में सटीक न्यायालयीन प्रारूपण के लिए कृपया सिस्टम में Mangal फ़ॉन्ट सुनिश्चित करें।'
+        />
       )}
 
-      {loadError && (
-        <div className="px-4 py-3 rounded-xl border border-red-300 dark:border-red-800/60 bg-red-50 dark:bg-red-950/30 text-red-800 dark:text-red-200 text-xs">
-          {loadError}
-        </div>
-      )}
+      {loadError && <StatusNotice tone="error" message={loadError} />}
 
       {/* Top Action Toolbar */}
-      <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+      <SurfaceCard padding="sm" className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <ChamberButton
+            variant="primary"
+            size="sm"
             onClick={() => setShowTemplatesModal(true)}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90 flex items-center gap-1.5"
+            icon={<FilePlus2 className="w-3.5 h-3.5" />}
           >
-            <FilePlus2 className="w-3.5 h-3.5" />
-            <span>नया मसौदा / टेम्पलेट ({allTemplates.length})</span>
-          </button>
+            नया मसौदा / टेम्पलेट ({allTemplates.length})
+          </ChamberButton>
 
-          <button
-            type="button"
+          <ChamberButton
+            variant="secondary"
+            size="sm"
             onClick={() => setShowDraftsModal(true)}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131924] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#232B3A] hover:bg-slate-200/70 flex items-center gap-1.5"
+            icon={<FolderOpen className="w-3.5 h-3.5" />}
           >
-            <FolderOpen className="w-3.5 h-3.5" />
-            <span>सहेजे गए मसौदे ({drafts.length})</span>
-          </button>
+            सहेजे गए मसौदे ({drafts.length})
+          </ChamberButton>
 
           <button
             type="button"
             onClick={() => setShowSnippetsDrawer((v) => !v)}
-            className={`px-3 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors flex items-center gap-1.5 ${
               showSnippetsDrawer
-                ? 'bg-[#C59B43]/15 border-[#C59B43] text-[#0A1628] dark:text-[#E6C885]'
-                : 'bg-slate-100 dark:bg-[#131924] text-slate-800 dark:text-slate-200 border-slate-200 dark:border-[#232B3A]'
+                ? 'bg-[#C59B43]/15 dark:bg-[#1677FF]/15 border-[#C59B43] dark:border-[#1677FF] text-[#0A1628] dark:text-[#60A5FA]'
+                : 'bg-white dark:bg-[#101010] text-slate-800 dark:text-slate-200 border-slate-200 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
             }`}
           >
             <BookMarked className="w-3.5 h-3.5" />
             <span>मानक वाक्यांश बैंक</span>
           </button>
 
-          <button
-            type="button"
+          <ChamberButton
+            variant="secondary"
+            size="sm"
             onClick={() => setShowSaveTemplateDialog(true)}
-            className="px-2.5 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131924] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#232B3A] hover:bg-slate-200/70 flex items-center gap-1.5"
+            icon={<BookmarkPlus className="w-3.5 h-3.5" />}
             title="वर्तमान मसौदे को कस्टम टेम्पलेट के रूप में सहेजें"
           >
-            <BookmarkPlus className="w-3.5 h-3.5" />
             <span className="hidden xl:inline">टेम्पलेट सहेजें</span>
-          </button>
+          </ChamberButton>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Save status & manual save */}
-          <span
-            className={`text-[11px] px-2 py-1 rounded-md ${
+          <ChamberBadge
+            tone={
               saveStatus === 'error'
-                ? 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300'
+                ? 'danger'
                 : saveStatus === 'saving' || saveStatus === 'dirty'
-                  ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                  : 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
-            }`}
+                  ? 'amber'
+                  : 'green'
+            }
           >
             {saveStatus === 'saving'
               ? 'सहेजा जा रहा है...'
@@ -633,21 +631,21 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 : saveStatus === 'error'
                   ? saveMessage || 'त्रुटि'
                   : 'स्वतः सहेजा गया'}
-          </span>
+          </ChamberBadge>
 
-          <button
-            type="button"
+          <ChamberButton
+            variant="secondary"
+            size="sm"
             onClick={() => void persistDraft(activeDraft)}
-            className="px-2.5 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131924] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#232B3A] hover:bg-slate-200/70 flex items-center gap-1.5"
+            icon={<Save className="w-3.5 h-3.5" />}
           >
-            <Save className="w-3.5 h-3.5" />
-            <span>सहेजें</span>
-          </button>
+            सहेजें
+          </ChamberButton>
 
           <button
             type="button"
             onClick={() => setShowFinalCheckModal({ open: true })}
-            className={`px-2.5 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 ${
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border transition-colors flex items-center gap-1.5 ${
               errorCount > 0
                 ? 'bg-red-50 dark:bg-red-950/35 border-red-300 dark:border-red-700/60 text-red-800 dark:text-red-200'
                 : 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-200'
@@ -657,105 +655,52 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
             <span>अंतिम जाँच ({finalCheckIssues.length})</span>
           </button>
 
-          <button
-            type="button"
+          <ChamberButton
+            variant="secondary"
+            size="sm"
             onClick={() => void handleExportAction('docx')}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-[#132644] text-white hover:bg-[#1A345C] flex items-center gap-1.5"
+            icon={<FileDown className="w-3.5 h-3.5" />}
           >
-            <FileDown className="w-3.5 h-3.5" />
-            <span>DOCX (Mangal)</span>
-          </button>
+            DOCX (Mangal)
+          </ChamberButton>
 
-          <button
-            type="button"
+          <ChamberButton
+            variant="primary"
+            size="sm"
             onClick={() => void handleExportAction('pdf')}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90 flex items-center gap-1.5"
+            icon={<Printer className="w-3.5 h-3.5" />}
           >
-            <Printer className="w-3.5 h-3.5" />
-            <span>PDF / प्रिंट</span>
-          </button>
+            PDF / प्रिंट
+          </ChamberButton>
         </div>
-      </div>
+      </SurfaceCard>
 
       {/* View Mode Switcher + Sub-navigation */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1 bg-white dark:bg-[#0B0E14] p-1 rounded-xl border border-slate-200 dark:border-[#1E2533]">
-          <button
-            type="button"
-            onClick={() => setEditorTab('case')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              editorTab === 'case'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#131924]'
-            }`}
-          >
-            १. प्रकरण व पक्षकार
-          </button>
-          <button
-            type="button"
-            onClick={() => setEditorTab('body')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              editorTab === 'body'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#131924]'
-            }`}
-          >
-            २. कंडिकाएँ, आधार व प्रार्थना
-          </button>
-          <button
-            type="button"
-            onClick={() => setEditorTab('layout')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 ${
-              editorTab === 'layout'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#131924]'
-            }`}
-          >
-            <Sliders className="w-3.5 h-3.5" />
-            <span>३. पृष्ठ व फ़ॉन्ट (Legal)</span>
-          </button>
-        </div>
+        <SegmentedTabs
+          value={editorTab}
+          onChange={setEditorTab}
+          items={[
+            { id: 'case', label: '१. प्रकरण व पक्षकार' },
+            { id: 'body', label: '२. कंडिकाएँ, आधार व प्रार्थना' },
+            { id: 'layout', label: '३. पृष्ठ व फ़ॉन्ट (Legal)', icon: <Sliders className="w-3.5 h-3.5" /> },
+          ]}
+        />
 
-        <div className="flex items-center gap-1 bg-white dark:bg-[#0B0E14] p-1 rounded-xl border border-slate-200 dark:border-[#1E2533]">
-          <button
-            type="button"
-            onClick={() => setViewMode('editor')}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium ${
-              viewMode === 'editor'
-                ? 'bg-slate-200 dark:bg-[#1A2233] text-slate-900 dark:text-white'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            केवल संपादन
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('split')}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium ${
-              viewMode === 'split'
-                ? 'bg-slate-200 dark:bg-[#1A2233] text-slate-900 dark:text-white'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            द्वि-स्तंभ
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('preview')}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium ${
-              viewMode === 'preview'
-                ? 'bg-slate-200 dark:bg-[#1A2233] text-slate-900 dark:text-white'
-                : 'text-slate-500 dark:text-slate-400'
-            }`}
-          >
-            केवल पूर्वावलोकन
-          </button>
-        </div>
+        <SegmentedTabs
+          value={viewMode}
+          onChange={setViewMode}
+          items={[
+            { id: 'editor', label: 'केवल संपादन' },
+            { id: 'split', label: 'द्वि-स्तंभ' },
+            { id: 'preview', label: 'केवल पूर्वावलोकन' },
+          ]}
+        />
       </div>
 
       {/* Collapsible Snippet Bank Drawer */}
       {showSnippetsDrawer && (
-        <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+        <SurfaceCard padding="sm" className="space-y-3 chamber-popover-enter">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
@@ -771,10 +716,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                   key={cat}
                   type="button"
                   onClick={() => setSnippetCategoryFilter(cat)}
-                  className={`px-2.5 py-1 rounded-md text-xs ${
+                  className={`px-2.5 py-1 rounded-xl text-xs transition-colors ${
                     snippetCategoryFilter === cat
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black font-medium'
-                      : 'bg-slate-100 dark:bg-[#131924] text-slate-700 dark:text-slate-300'
+                      ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white font-medium'
+                      : 'bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-[#20232B] hover:bg-slate-200/70 dark:hover:bg-[#16181E]'
                   }`}
                 >
                   {cat}
@@ -798,14 +743,14 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
               .map((snip) => (
                 <div
                   key={snip.id}
-                  className="p-2.5 rounded-lg border border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0F141D] flex flex-col justify-between gap-2"
+                  className="p-2.5 rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] flex flex-col justify-between gap-2"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-xs font-bold text-[#0A1628] dark:text-slate-100">
                         {snip.title}
                       </span>
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-[#1A2233] text-slate-700 dark:text-slate-300">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-[#16181E] text-slate-700 dark:text-slate-300">
                         {snip.category}
                       </span>
                     </div>
@@ -813,11 +758,11 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                       {snip.text}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/70 dark:border-[#1E2533]">
+                  <div className="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/70 dark:border-[#20232B]">
                     <button
                       type="button"
                       onClick={() => insertAtCaretOrAppend(snip.text, snip.category)}
-                      className="text-xs font-medium text-[#0A1628] dark:text-[#E6C885] hover:underline"
+                      className="text-xs font-medium text-[#0A1628] dark:text-[#60A5FA] hover:underline"
                     >
                       + मसौदे में जोड़ें
                     </button>
@@ -851,7 +796,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
 
           <form
             onSubmit={handleSaveSnippetForm}
-            className="pt-3 border-t border-slate-200 dark:border-[#1E2533] grid grid-cols-1 md:grid-cols-12 gap-2 items-end"
+            className="pt-3 border-t border-slate-200 dark:border-[#20232B] grid grid-cols-1 md:grid-cols-12 gap-2 items-end"
           >
             <div className="md:col-span-3">
               <label className="block text-[11px] text-slate-600 dark:text-slate-300 mb-1">
@@ -861,7 +806,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 value={newSnippetTitle}
                 onChange={setNewSnippetTitle}
                 placeholder="वाक्यांश का शीर्षक"
-                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
               />
             </div>
             <div className="md:col-span-2">
@@ -873,7 +818,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 onChange={(e) =>
                   setNewSnippetCategory(e.target.value as DistrictClauseSnippet['category'])
                 }
-                className="w-full px-2 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                className="w-full px-2 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
               >
                 {SNIPPET_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
@@ -890,32 +835,30 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 value={newSnippetText}
                 onChange={setNewSnippetText}
                 placeholder="यहाँ नया मानक हिंदी वाक्यांश लिखें..."
-                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
               />
             </div>
             <div className="md:col-span-2 flex gap-1">
-              <button
-                type="submit"
-                className="flex-1 py-1.5 px-3 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg"
-              >
+              <ChamberButton type="submit" variant="primary" size="sm" className="flex-1">
                 {editingSnippetId ? 'अपडेट करें' : 'जोड़ें'}
-              </button>
+              </ChamberButton>
               {editingSnippetId && (
-                <button
+                <ChamberButton
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => {
                     setEditingSnippetId(null);
                     setNewSnippetTitle('');
                     setNewSnippetText('');
                   }}
-                  className="py-1.5 px-2 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A]"
                 >
                   रद्द
-                </button>
+                </ChamberButton>
               )}
             </div>
           </form>
-        </div>
+        </SurfaceCard>
       )}
 
       {/* Main Split / Single Workspace */}
@@ -933,8 +876,8 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
           >
             {/* TAB 1: CASE DETAILS & PARTIES */}
             {editorTab === 'case' && (
-              <div className="space-y-4">
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+              <div className="space-y-4 chamber-stage-enter">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 space-y-3 shadow-[0_1px_2px_rgba(10,22,40,0.03)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
                       न्यायालय एवं प्रकरण विवरण
@@ -962,7 +905,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         const val = e.target.value;
                         updateDraft((prev) => ({ ...prev, courtName: val }));
                       }}
-                      className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg mb-2"
+                      className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl mb-2 focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                     >
                       <option value="">-- मानक जिला न्यायालय पदनाम चुनें --</option>
                       {DISTRICT_COURT_NAME_SUGGESTIONS.map((c) => (
@@ -978,7 +921,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                       value={activeDraft.courtName}
                       onChange={(val) => updateDraft((prev) => ({ ...prev, courtName: val }))}
                       placeholder="न्यायालय श्रीमान् ... व्यवहार न्यायाधीश वर्ग-1 / जिला एवं सत्र न्यायाधीश"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                     />
                   </div>
 
@@ -993,7 +936,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           updateDraft((prev) => ({ ...prev, districtPlace: val }))
                         }
                         placeholder="उदा. जबलपुर (म.प्र.)"
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                     <div>
@@ -1008,7 +951,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         onChange={(e) =>
                           updateDraft((prev) => ({ ...prev, caseType: e.target.value }))
                         }
-                        className="district-hindi-font w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="district-hindi-font w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                       <datalist id="dc-case-types-list">
                         {DISTRICT_CASE_TYPE_SUGGESTIONS.map((ct) => (
@@ -1026,7 +969,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           updateDraft((prev) => ({ ...prev, caseNumber: val }))
                         }
                         placeholder="क्रमांक (यदि पंजीबद्ध हो)"
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                     <div>
@@ -1037,7 +980,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         value={activeDraft.caseYear}
                         onChange={(val) => updateDraft((prev) => ({ ...prev, caseYear: val }))}
                         placeholder="2026"
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                   </div>
@@ -1049,12 +992,12 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     <HindiField
                       value={activeDraft.draftTitle}
                       onChange={(val) => updateDraft((prev) => ({ ...prev, draftTitle: val }))}
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                     />
                   </div>
 
                   {/* Statutory Regime selector (especially for Criminal IPC/CrPC vs BNS/BNSS) */}
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                         विधिक धाराएँ एवं संहिता चयन (संपादनीय)
@@ -1063,10 +1006,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         <button
                           type="button"
                           onClick={() => handleSwitchCriminalRegime('bns_bnss')}
-                          className={`px-2 py-1 rounded text-[11px] font-medium border ${
+                          className={`px-2.5 py-1 rounded-xl text-[11px] font-medium border transition-colors ${
                             activeDraft.criminalRegime === 'bns_bnss'
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white border-transparent'
+                              : 'bg-white dark:bg-[#101010] border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
                           }`}
                         >
                           BNS / BNSS (2023)
@@ -1074,10 +1017,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         <button
                           type="button"
                           onClick={() => handleSwitchCriminalRegime('ipc_crpc')}
-                          className={`px-2 py-1 rounded text-[11px] font-medium border ${
+                          className={`px-2.5 py-1 rounded-xl text-[11px] font-medium border transition-colors ${
                             activeDraft.criminalRegime === 'ipc_crpc'
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white border-transparent'
+                              : 'bg-white dark:bg-[#101010] border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
                           }`}
                         >
                           IPC / CrPC (1973)
@@ -1085,10 +1028,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         <button
                           type="button"
                           onClick={() => handleSwitchCriminalRegime('none')}
-                          className={`px-2 py-1 rounded text-[11px] font-medium border ${
+                          className={`px-2.5 py-1 rounded-xl text-[11px] font-medium border transition-colors ${
                             activeDraft.criminalRegime === 'none'
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white border-transparent'
+                              : 'bg-white dark:bg-[#101010] border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
                           }`}
                         >
                           दीवानी / अन्य
@@ -1101,13 +1044,13 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         updateDraft((prev) => ({ ...prev, statutoryProvisions: val }))
                       }
                       placeholder="अधिनियम एवं धाराएँ स्पष्ट लिखें (यहाँ कुछ स्वतः अनुमान नहीं लगाया जाता)"
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                     />
                   </div>
                 </div>
 
                 {/* Parties Card */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-4">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 space-y-4 shadow-[0_1px_2px_rgba(10,22,40,0.03)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
                       पक्षकार विवरण (बहु-पक्षकार समर्थित)
@@ -1125,7 +1068,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                               partySignatureLabel: preset.sign,
                             }))
                           }
-                          className="px-2 py-1 rounded text-[11px] bg-slate-100 dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A] hover:border-[#C59B43]"
+                          className="px-2.5 py-1 rounded-xl text-[11px] bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] hover:border-[#C59B43] dark:hover:border-[#1677FF] transition-colors"
                         >
                           {preset.label}
                         </button>
@@ -1134,7 +1077,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                   </div>
 
                   {/* First Side Parties */}
-                  <div className="space-y-2.5 p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A]">
+                  <div className="space-y-2.5 p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-[#0A1628] dark:text-slate-100">
@@ -1145,7 +1088,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           onChange={(val) =>
                             updateDraft((prev) => ({ ...prev, firstPartyLabel: val }))
                           }
-                          className="px-2.5 py-1 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md w-44"
+                          className="px-2.5 py-1 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl w-44 focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                         />
                       </div>
                       <button
@@ -1159,7 +1102,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                             ],
                           }))
                         }
-                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-xl text-xs font-medium bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white flex items-center gap-1 transition-colors"
                       >
                         <UserPlus className="w-3.5 h-3.5" />
                         <span>पक्षकार जोड़ें</span>
@@ -1169,7 +1112,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     {activeDraft.firstParties.map((party, idx) => (
                       <div
                         key={party.id}
-                        className="p-2.5 rounded-lg bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] space-y-2"
+                        className="p-2.5 rounded-xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] space-y-2"
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -1199,7 +1142,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('firstParties', party.id, 'name', val)
                               }
                               placeholder="पूरा नाम"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             />
                           </div>
                           <div className="md:col-span-2">
@@ -1213,7 +1156,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                   e.target.value
                                 )
                               }
-                              className="w-full px-2 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             >
                               {PARTY_RELATIONS.map((r) => (
                                 <option key={r || 'none'} value={r}>
@@ -1229,7 +1172,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('firstParties', party.id, 'relationName', val)
                               }
                               placeholder="पिता / पति का नाम"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             />
                           </div>
                           <div className="md:col-span-2">
@@ -1239,7 +1182,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('firstParties', party.id, 'age', val)
                               }
                               placeholder="आयु"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             />
                           </div>
                           <div className="md:col-span-3">
@@ -1249,7 +1192,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('firstParties', party.id, 'occupation', val)
                               }
                               placeholder="व्यवसाय (वैकल्पिक)"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             />
                           </div>
                           <div className="md:col-span-7">
@@ -1259,7 +1202,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('firstParties', party.id, 'address', val)
                               }
                               placeholder="पूर्ण पता (निवासी / थाना / जिला)"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             />
                           </div>
                         </div>
@@ -1268,7 +1211,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                   </div>
 
                   {/* Second Side Parties */}
-                  <div className="space-y-2.5 p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A]">
+                  <div className="space-y-2.5 p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-[#0A1628] dark:text-slate-100">
@@ -1279,7 +1222,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           onChange={(val) =>
                             updateDraft((prev) => ({ ...prev, secondPartyLabel: val }))
                           }
-                          className="px-2.5 py-1 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md w-44"
+                          className="px-2.5 py-1 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl w-44 focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                         />
                       </div>
                       <button
@@ -1293,7 +1236,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                             ],
                           }))
                         }
-                        className="px-2.5 py-1 rounded-md text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-xl text-xs font-medium bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white flex items-center gap-1 transition-colors"
                       >
                         <UserPlus className="w-3.5 h-3.5" />
                         <span>पक्षकार जोड़ें</span>
@@ -1303,7 +1246,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     {activeDraft.secondParties.map((party, idx) => (
                       <div
                         key={party.id}
-                        className="p-2.5 rounded-lg bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] space-y-2"
+                        className="p-2.5 rounded-xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] space-y-2"
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
@@ -1335,7 +1278,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('secondParties', party.id, 'name', val)
                               }
                               placeholder="पूरा नाम / शासन"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             />
                           </div>
                           <div className="md:col-span-2">
@@ -1349,7 +1292,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                   e.target.value
                                 )
                               }
-                              className="w-full px-2 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             >
                               {PARTY_RELATIONS.map((r) => (
                                 <option key={r || 'none'} value={r}>
@@ -1365,7 +1308,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('secondParties', party.id, 'relationName', val)
                               }
                               placeholder="पिता / पति / द्वारा"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             />
                           </div>
                           <div className="md:col-span-2">
@@ -1375,7 +1318,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('secondParties', party.id, 'age', val)
                               }
                               placeholder="आयु"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             />
                           </div>
                           <div className="md:col-span-3">
@@ -1385,7 +1328,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('secondParties', party.id, 'occupation', val)
                               }
                               placeholder="व्यवसाय (वैकल्पिक)"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             />
                           </div>
                           <div className="md:col-span-7">
@@ -1395,7 +1338,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 updatePartyField('secondParties', party.id, 'address', val)
                               }
                               placeholder="पूर्ण पता"
-                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                              className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             />
                           </div>
                         </div>
@@ -1405,7 +1348,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 </div>
 
                 {/* Advocate, Place & Date */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 space-y-3">
                   <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
                     अधिवक्ता, दिनांक एवं प्रस्तुति स्थान
                   </h3>
@@ -1420,7 +1363,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           updateDraft((prev) => ({ ...prev, advocateName: val }))
                         }
                         placeholder="अधिवक्ता का नाम"
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                     <div>
@@ -1433,7 +1376,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           updateDraft((prev) => ({ ...prev, enrollmentNo: val }))
                         }
                         placeholder="MP/..../20.."
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                     <div>
@@ -1445,7 +1388,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         onChange={(val) =>
                           updateDraft((prev) => ({ ...prev, filingPlace: val }))
                         }
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                     <div>
@@ -1457,7 +1400,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         onChange={(val) =>
                           updateDraft((prev) => ({ ...prev, filingDate: val }))
                         }
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                     <div className="md:col-span-2">
@@ -1469,7 +1412,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         onChange={(val) =>
                           updateDraft((prev) => ({ ...prev, partySignatureLabel: val }))
                         }
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                   </div>
@@ -1479,9 +1422,9 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
 
             {/* TAB 2: FACTS, GROUNDS, PRAYER, VERIFICATION */}
             {editorTab === 'body' && (
-              <div className="space-y-4">
+              <div className="space-y-4 chamber-stage-enter">
                 {/* Facts Section */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 space-y-3 shadow-[0_1px_2px_rgba(10,22,40,0.03)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-[#0A1628] dark:text-slate-100">
@@ -1492,7 +1435,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         onChange={(val) =>
                           updateDraft((prev) => ({ ...prev, factsHeading: val }))
                         }
-                        className="px-2.5 py-1 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md w-56"
+                        className="px-2.5 py-1 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl w-56 focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                     <button
@@ -1506,7 +1449,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           ],
                         }))
                       }
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                      className="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white flex items-center gap-1 transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>नई कंडिका जोड़ें</span>
@@ -1522,10 +1465,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     {activeDraft.facts.map((fact, idx) => (
                       <div
                         key={fact.id}
-                        className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-1.5"
+                        className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-1.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-[#0A1628] dark:text-[#E6C885]">
+                          <span className="text-xs font-bold text-[#0A1628] dark:text-[#60A5FA]">
                             कंडिका {formatDistrictNumeral(idx + 1, paraDigitMode)}.
                           </span>
                           <div className="flex flex-wrap items-center gap-1">
@@ -1544,7 +1487,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                   ),
                                 }));
                               }}
-                              className="px-1.5 py-1 text-[11px] bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                              className="px-1.5 py-1 text-[11px] bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                               title="दूसरी कंडिका का सुरक्षित क्रॉस-रेफ़रेंस जोड़ें"
                             >
                               <option value="">+ पैरा संदर्भ</option>
@@ -1568,7 +1511,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 })
                               }
                               title="नीचे नई कंडिका डालें"
-                              className="px-2 py-1 text-[11px] rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A]"
+                              className="px-2 py-1 text-[11px] rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] transition-colors"
                             >
                               + नीचे
                             </button>
@@ -1582,7 +1525,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                   facts: moveItem(prev.facts, idx, -1),
                                 }))
                               }
-                              className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] disabled:opacity-40"
+                              className="p-1.5 rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] disabled:opacity-40 transition-colors"
                               title="ऊपर ले जाएँ"
                             >
                               <ArrowUp className="w-3 h-3" />
@@ -1596,7 +1539,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                   facts: moveItem(prev.facts, idx, 1),
                                 }))
                               }
-                              className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] disabled:opacity-40"
+                              className="p-1.5 rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] disabled:opacity-40 transition-colors"
                               title="नीचे ले जाएँ"
                             >
                               <ArrowDown className="w-3 h-3" />
@@ -1610,7 +1553,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                     facts: prev.facts.filter((f) => f.id !== fact.id),
                                   }))
                                 }
-                                className="p-1 rounded text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                                className="p-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                                 title="कंडिका हटाएँ"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -1634,7 +1577,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                               ),
                             }))
                           }
-                          className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg leading-relaxed"
+                          className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl leading-relaxed focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                         />
                       </div>
                     ))}
@@ -1642,7 +1585,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 </div>
 
                 {/* Optional Grounds Section */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="flex items-center gap-2 text-sm font-bold text-[#0A1628] dark:text-slate-100 cursor-pointer">
                       <input
@@ -1673,7 +1616,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                             ],
                           }))
                         }
-                        className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-xl text-xs font-medium bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white flex items-center gap-1 transition-colors"
                       >
                         <Plus className="w-3.5 h-3.5" /> आधार जोड़ें
                       </button>
@@ -1688,13 +1631,13 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           updateDraft((prev) => ({ ...prev, groundsHeading: val }))
                         }
                         placeholder="आधार"
-                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md w-48"
+                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl w-48 focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
 
                       {activeDraft.grounds.map((g, idx) => (
                         <div
                           key={g.id}
-                          className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-1.5"
+                          className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-1.5"
                         >
                           <div className="flex items-center justify-between">
                             <span className="text-xs font-bold">
@@ -1710,7 +1653,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                     grounds: moveItem(prev.grounds, idx, -1),
                                   }))
                                 }
-                                className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] disabled:opacity-40"
+                                className="p-1.5 rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] disabled:opacity-40 transition-colors"
                               >
                                 <ArrowUp className="w-3 h-3" />
                               </button>
@@ -1723,7 +1666,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                     grounds: moveItem(prev.grounds, idx, 1),
                                   }))
                                 }
-                                className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] disabled:opacity-40"
+                                className="p-1.5 rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] disabled:opacity-40 transition-colors"
                               >
                                 <ArrowDown className="w-3 h-3" />
                               </button>
@@ -1735,7 +1678,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                     grounds: prev.grounds.filter((x) => x.id !== g.id),
                                   }))
                                 }
-                                className="p-1 rounded text-red-600"
+                                className="p-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1756,7 +1699,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 ),
                               }))
                             }
-                            className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                            className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                           />
                         </div>
                       ))}
@@ -1765,7 +1708,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 </div>
 
                 {/* Prayer Section */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
                       प्रार्थना (Prayer)
@@ -1781,7 +1724,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                           ],
                         }))
                       }
-                      className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-xl text-xs font-medium bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white flex items-center gap-1 transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" /> उप-कंडिका जोड़ें
                     </button>
@@ -1794,7 +1737,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     }}
                     onChange={(val) => updateDraft((prev) => ({ ...prev, prayerIntro: val }))}
                     placeholder="अतः माननीय न्यायालय से विनम्र प्रार्थना है कि :-"
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                   />
 
                   <div className="space-y-2">
@@ -1822,7 +1765,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                               ),
                             }))
                           }
-                          className="flex-1 px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                          className="flex-1 px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                         />
                         {activeDraft.prayerClauses.length > 1 && (
                           <button
@@ -1833,7 +1776,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                                 prayerClauses: prev.prayerClauses.filter((p) => p.id !== clause.id),
                               }))
                             }
-                            className="p-2 text-red-600"
+                            className="p-2 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1844,7 +1787,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 </div>
 
                 {/* Verification Section */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-2.5">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 space-y-2.5">
                   <label className="flex items-center gap-2 text-sm font-bold text-[#0A1628] dark:text-slate-100 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1869,7 +1812,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                       onChange={(val) =>
                         updateDraft((prev) => ({ ...prev, verificationText: val }))
                       }
-                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                     />
                   )}
                 </div>
@@ -1878,7 +1821,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
 
             {/* TAB 3: PAGE FORMAT & TYPOGRAPHY */}
             {editorTab === 'layout' && (
-              <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-4">
+              <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 space-y-4 shadow-[0_1px_2px_rgba(10,22,40,0.03)] chamber-stage-enter">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
@@ -1900,14 +1843,14 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                         },
                       }))
                     }
-                    className="px-2.5 py-1.5 rounded-lg text-xs border border-slate-300 dark:border-[#232B3A] flex items-center gap-1"
+                    className="px-2.5 py-1.5 rounded-xl text-xs border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#101010] flex items-center gap-1"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> मानक सेटिंग रीसेट
                   </button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <div className="flex items-center justify-between text-xs font-semibold">
                       <span>मुख्य पाठ आकार (Font Size)</span>
                       <span>{activeDraft.pageSetup.fontSizePt} pt</span>
@@ -1936,7 +1879,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <span className="block text-xs font-semibold">पंक्ति अंतराल (Line Spacing)</span>
                     <div className="grid grid-cols-3 gap-2">
                       {([1.15, 1.5, 2.0] as DistrictLineSpacing[]).map((ls) => (
@@ -1952,10 +1895,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                               },
                             }))
                           }
-                          className={`py-2 rounded-lg text-xs font-medium border ${
+                          className={`py-2 rounded-xl text-xs font-medium border transition-colors ${
                             activeDraft.pageSetup.lineSpacing === ls
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white border-transparent'
+                              : 'bg-white dark:bg-[#101010] border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
                           }`}
                         >
                           {ls === 1.5 ? '1.5 (मानक)' : ls.toFixed(ls === 1.15 ? 2 : 1)}
@@ -1966,7 +1909,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                 </div>
 
                 {/* Margins */}
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                   <span className="block text-xs font-semibold">
                     पृष्ठ हाशिया (Margins — इंच में · डिफ़ॉल्ट बायाँ 1.5&quot;, अन्य 1.0&quot;)
                   </span>
@@ -2002,7 +1945,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                               },
                             }));
                           }}
-                          className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                          className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                         />
                       </div>
                     ))}
@@ -2011,7 +1954,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
 
                 {/* Numeral toggles */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <span className="block text-xs font-semibold">
                       पृष्ठ क्रमांक अंक प्रणाली (Bottom Centre)
                     </span>
@@ -2031,10 +1974,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                               pageSetup: { ...prev.pageSetup, pageNumberDigits: mode },
                             }))
                           }
-                          className={`py-1.5 px-2 rounded-lg text-xs font-medium border ${
+                          className={`py-1.5 px-2 rounded-xl text-xs font-medium border transition-colors ${
                             activeDraft.pageSetup.pageNumberDigits === mode
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white border-transparent'
+                              : 'bg-white dark:bg-[#101010] border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
                           }`}
                         >
                           {lbl}
@@ -2043,7 +1986,7 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <span className="block text-xs font-semibold">कंडिका क्रमांक अंक प्रणाली</span>
                     <div className="grid grid-cols-2 gap-2">
                       {(
@@ -2061,10 +2004,10 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
                               pageSetup: { ...prev.pageSetup, paragraphDigits: mode },
                             }))
                           }
-                          className={`py-1.5 px-2 rounded-lg text-xs font-medium border ${
+                          className={`py-1.5 px-2 rounded-xl text-xs font-medium border transition-colors ${
                             activeDraft.pageSetup.paragraphDigits === mode
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white border-transparent'
+                              : 'bg-white dark:bg-[#101010] border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
                           }`}
                         >
                           {lbl}
@@ -2094,265 +2037,220 @@ export const DistrictDraftingView: React.FC<DistrictDraftingViewProps> = ({ sett
       </div>
 
       {/* TEMPLATES MODAL */}
-      {showTemplatesModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-[#0A1628] dark:text-slate-100">
-                  जिला न्यायालय हिंदी टेम्पलेट पुस्तकालय
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  प्रारंभ करने हेतु कोई भी टेम्पलेट चुनें (चयन के बाद प्रत्येक भाग पूर्णतः संपादनीय है)
-                </p>
-              </div>
+      <ModalShell
+        open={showTemplatesModal}
+        onClose={() => setShowTemplatesModal(false)}
+        title="जिला न्यायालय हिंदी टेम्पलेट पुस्तकालय"
+        subtitle="प्रारंभ करने हेतु कोई भी टेम्पलेट चुनें (चयन के बाद प्रत्येक भाग पूर्णतः संपादनीय है)"
+        maxWidthClass="max-w-4xl"
+      >
+        <div className="space-y-4">
+          <div className="pb-3 border-b border-slate-100 dark:border-[#20232B] flex flex-wrap gap-1.5">
+            {[
+              'सभी',
+              'दीवानी (Civil)',
+              'दाण्डिक (Criminal)',
+              'पारिवारिक / अन्य (Family & Misc)',
+              'कस्टम (Custom)',
+            ].map((cat) => (
               <button
+                key={cat}
                 type="button"
-                onClick={() => setShowTemplatesModal(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131924]"
+                onClick={() => setTemplateCategoryFilter(cat)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+                  templateCategoryFilter === cat
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                    : 'bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-[#20232B]'
+                }`}
               >
-                <X className="w-4 h-4" />
+                {cat}
               </button>
-            </div>
+            ))}
+          </div>
 
-            <div className="px-5 py-2.5 border-b border-slate-100 dark:border-[#1A202C] flex flex-wrap gap-1.5">
-              {[
-                'सभी',
-                'दीवानी (Civil)',
-                'दाण्डिक (Criminal)',
-                'पारिवारिक / अन्य (Family & Misc)',
-                'कस्टम (Custom)',
-              ].map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setTemplateCategoryFilter(cat)}
-                  className={`px-3 py-1 rounded-lg text-xs font-medium ${
-                    templateCategoryFilter === cat
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                      : 'bg-slate-100 dark:bg-[#131924] text-slate-700 dark:text-slate-300'
-                  }`}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {allTemplates
+              .filter(
+                (t) =>
+                  templateCategoryFilter === 'सभी' || t.category === templateCategoryFilter
+              )
+              .map((tpl) => (
+                <div
+                  key={tpl.id}
+                  className="p-3.5 rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B] flex flex-col justify-between gap-3"
                 >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3">
-              {allTemplates
-                .filter(
-                  (t) =>
-                    templateCategoryFilter === 'सभी' || t.category === templateCategoryFilter
-                )
-                .map((tpl) => (
-                  <div
-                    key={tpl.id}
-                    className="p-3.5 rounded-xl border border-slate-200 dark:border-[#232B3A] bg-slate-50/70 dark:bg-[#0F141D] flex flex-col justify-between gap-3"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <h4 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
-                          {tpl.name}
-                        </h4>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-slate-200 dark:bg-[#1A2233] text-slate-700 dark:text-slate-300 shrink-0">
-                          {tpl.category}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        {tpl.englishSubtitle}
-                      </p>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5">
-                        {tpl.defaultDraftTitle}
-                      </p>
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
+                        {tpl.name}
+                      </h4>
+                      <ChamberBadge tone="neutral" className="shrink-0">
+                        {tpl.category}
+                      </ChamberBadge>
                     </div>
-                    <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      {tpl.englishSubtitle}
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5">
+                      {tpl.defaultDraftTitle}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <ChamberButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() => void handleStartFromTemplate(tpl)}
+                    >
+                      इस टेम्पलेट से नया मसौदा खोलें
+                    </ChamberButton>
+                    {tpl.isCustom && (
                       <button
                         type="button"
-                        onClick={() => void handleStartFromTemplate(tpl)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90"
+                        onClick={async () => {
+                          await deleteDistrictTemplate(tpl.id);
+                          setCustomTemplates((prev) => prev.filter((x) => x.id !== tpl.id));
+                        }}
+                        className="text-xs text-red-600 hover:underline"
                       >
-                        इस टेम्पलेट से नया मसौदा खोलें
+                        हटाएँ
                       </button>
-                      {tpl.isCustom && (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await deleteDistrictTemplate(tpl.id);
-                            setCustomTemplates((prev) => prev.filter((x) => x.id !== tpl.id));
-                          }}
-                          className="text-xs text-red-600 hover:underline"
-                        >
-                          हटाएँ
-                        </button>
-                      )}
-                    </div>
+                    )}
                   </div>
-                ))}
-            </div>
+                </div>
+              ))}
           </div>
         </div>
-      )}
+      </ModalShell>
 
       {/* SAVED DRAFTS MODAL */}
-      {showDraftsModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-[#0A1628] dark:text-slate-100">
-                  सहेजे गए जिला न्यायालय मसौदे ({drafts.length})
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  उच्च न्यायालय अभिलेखों से पूर्णतः पृथक स्थानीय संग्रह
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowDraftsModal(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131924]"
+      <ModalShell
+        open={showDraftsModal}
+        onClose={() => setShowDraftsModal(false)}
+        title={`सहेजे गए जिला न्यायालय मसौदे (${drafts.length})`}
+        subtitle="उच्च न्यायालय अभिलेखों से पूर्णतः पृथक स्थानीय संग्रह"
+        maxWidthClass="max-w-3xl"
+      >
+        <div className="space-y-2.5">
+          {drafts.length === 0 ? (
+            <div className="text-center py-8 text-xs text-slate-500">
+              अभी कोई सहेजा गया जिला न्यायालय मसौदा नहीं है। वर्तमान मसौदा स्वतः सहेजा जाएगा अथवा
+              &quot;सहेजें&quot; बटन दबाएँ।
+            </div>
+          ) : (
+            drafts.map((d) => (
+              <div
+                key={d.id}
+                className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 transition-colors ${
+                  d.id === activeDraft.id
+                    ? 'border-[#C59B43] dark:border-[#1677FF] bg-[#C59B43]/10 dark:bg-[#1677FF]/10'
+                    : 'border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B]'
+                }`}
               >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-2.5">
-              {drafts.length === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-500">
-                  अभी कोई सहेजा गया जिला न्यायालय मसौदा नहीं है। वर्तमान मसौदा स्वतः सहेजा जाएगा अथवा
-                  &quot;सहेजें&quot; बटन दबाएँ।
-                </div>
-              ) : (
-                drafts.map((d) => (
-                  <div
-                    key={d.id}
-                    className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
-                      d.id === activeDraft.id
-                        ? 'border-[#C59B43] bg-[#C59B43]/10'
-                        : 'border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0F141D]'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-bold text-[#0A1628] dark:text-slate-100 truncate">
-                        {d.draftTitle || d.templateName}
-                      </div>
-                      <div className="text-xs text-slate-600 dark:text-slate-300 truncate">
-                        {d.firstParties[0]?.name || d.firstPartyLabel} बनाम{' '}
-                        {d.secondParties[0]?.name || d.secondPartyLabel} · {d.districtPlace}
-                      </div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
-                        अंतिम अद्यतन: {new Date(d.updatedAt).toLocaleString('hi-IN')}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          dirtyRef.current = false;
-                          setActiveDraft(d);
-                          setShowDraftsModal(false);
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black"
-                      >
-                        खोलें
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDuplicateDraft(d.id)}
-                        title="प्रतिलिपि बनाएँ"
-                        className="p-1.5 rounded-lg border border-slate-300 dark:border-[#232B3A]"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteDraft(d.id)}
-                        title="हटाएँ"
-                        className="p-1.5 rounded-lg border border-red-300 dark:border-red-800 text-red-600"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-bold text-[#0A1628] dark:text-slate-100 truncate">
+                    {d.draftTitle || d.templateName}
                   </div>
-                ))
-              )}
-            </div>
-          </div>
+                  <div className="text-xs text-slate-600 dark:text-slate-300 truncate">
+                    {d.firstParties[0]?.name || d.firstPartyLabel} बनाम{' '}
+                    {d.secondParties[0]?.name || d.secondPartyLabel} · {d.districtPlace}
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">
+                    अंतिम अद्यतन: {new Date(d.updatedAt).toLocaleString('hi-IN')}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <ChamberButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      dirtyRef.current = false;
+                      setActiveDraft(d);
+                      setShowDraftsModal(false);
+                    }}
+                  >
+                    खोलें
+                  </ChamberButton>
+                  <button
+                    type="button"
+                    onClick={() => void handleDuplicateDraft(d.id)}
+                    title="प्रतिलिपि बनाएँ"
+                    className="p-1.5 rounded-xl border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#101010] hover:bg-slate-50 dark:hover:bg-[#16181E] transition-colors"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteDraft(d.id)}
+                    title="हटाएँ"
+                    className="p-1.5 rounded-xl border border-red-300 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
-      )}
+      </ModalShell>
 
       {/* SAVE AS CUSTOM TEMPLATE DIALOG */}
-      {showSaveTemplateDialog && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSaveCurrentAsTemplate}
-            className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-2xl max-w-md w-full p-5 space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
-                कस्टम टेम्पलेट के रूप में सहेजें
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowSaveTemplateDialog(false)}
-                className="p-1"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div>
-              <label className="block text-xs mb-1">टेम्पलेट का नाम</label>
-              <HindiField
-                value={customTemplateName}
-                onChange={setCustomTemplateName}
-                placeholder="जैसे — मेरा वसूली वाद प्रारूप"
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-xs mb-1">श्रेणी</label>
-              <select
-                value={customTemplateCategory}
-                onChange={(e) =>
-                  setCustomTemplateCategory(e.target.value as DistrictTemplateCategory)
-                }
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
-              >
-                <option value="कस्टम (Custom)">कस्टम (Custom)</option>
-                <option value="दीवानी (Civil)">दीवानी (Civil)</option>
-                <option value="दाण्डिक (Criminal)">दाण्डिक (Criminal)</option>
-                <option value="पारिवारिक / अन्य (Family & Misc)">
-                  पारिवारिक / अन्य (Family & Misc)
-                </option>
-              </select>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowSaveTemplateDialog(false)}
-                className="px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-[#232B3A]"
-              >
-                रद्द करें
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-1.5 text-xs font-medium rounded-lg bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black"
-              >
-                टेम्पलेट सहेजें
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      <ModalShell
+        open={showSaveTemplateDialog}
+        onClose={() => setShowSaveTemplateDialog(false)}
+        title="कस्टम टेम्पलेट के रूप में सहेजें"
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleSaveCurrentAsTemplate} className="space-y-3">
+          <div>
+            <label className="block text-xs mb-1">टेम्पलेट का नाम</label>
+            <HindiField
+              value={customTemplateName}
+              onChange={setCustomTemplateName}
+              placeholder="जैसे — मेरा वसूली वाद प्रारूप"
+              className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
+            />
+          </div>
+          <div>
+            <label className="block text-xs mb-1">श्रेणी</label>
+            <select
+              value={customTemplateCategory}
+              onChange={(e) =>
+                setCustomTemplateCategory(e.target.value as DistrictTemplateCategory)
+              }
+              className="w-full px-3 py-2 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
+            >
+              <option value="कस्टम (Custom)">कस्टम (Custom)</option>
+              <option value="दीवानी (Civil)">दीवानी (Civil)</option>
+              <option value="दाण्डिक (Criminal)">दाण्डिक (Criminal)</option>
+              <option value="पारिवारिक / अन्य (Family & Misc)">
+                पारिवारिक / अन्य (Family & Misc)
+              </option>
+            </select>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <ChamberButton
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowSaveTemplateDialog(false)}
+            >
+              रद्द करें
+            </ChamberButton>
+            <ChamberButton type="submit" variant="primary" size="sm">
+              टेम्पलेट सहेजें
+            </ChamberButton>
+          </div>
+        </form>
+      </ModalShell>
 
       {/* FINAL CHECK MODAL */}
       {showFinalCheckModal.open && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="max-w-2xl w-full relative">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 dark:bg-black/80 backdrop-blur-sm chamber-backdrop-enter flex items-center justify-center p-4">
+          <div className="max-w-2xl w-full relative chamber-modal-enter">
             <button
               type="button"
               onClick={() => setShowFinalCheckModal({ open: false })}
-              className="absolute top-3 right-3 p-1.5 rounded-lg bg-slate-100 dark:bg-[#131924] text-slate-600 dark:text-slate-300 z-10"
+              className="absolute top-3 right-3 p-1.5 rounded-xl bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-600 dark:text-slate-300 z-10"
               aria-label="बंद करें"
             >
               <X className="w-4 h-4" />

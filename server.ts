@@ -15,11 +15,15 @@ async function startServer() {
   const PORT = Number(process.env.PORT) || 3000;
   const BIND_HOST = process.env.CHAMBER_BIND_HOST || '0.0.0.0';
   const app = createApiApp({ defaultPort: process.env.CHAMBER_LAN_PORT ? Number(process.env.CHAMBER_LAN_PORT) : PORT });
+  const httpServer = http.createServer(app);
 
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -31,7 +35,6 @@ async function startServer() {
     });
   }
 
-  const httpServer = http.createServer(app);
   const runtime = app.locals.chamberRuntime as { serverController: ChamberServerController };
   runtime.serverController.attachExpressApp(app, httpServer, PORT);
 

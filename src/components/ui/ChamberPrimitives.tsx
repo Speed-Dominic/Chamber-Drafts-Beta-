@@ -14,6 +14,7 @@ interface ChamberButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   variant?: ChamberButtonVariant;
   size?: ChamberButtonSize;
   pill?: boolean;
+  icon?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -41,6 +42,7 @@ export const ChamberButton: React.FC<ChamberButtonProps> = ({
   variant = 'secondary',
   size = 'md',
   pill = false,
+  icon,
   className = '',
   type = 'button',
   children,
@@ -54,6 +56,7 @@ export const ChamberButton: React.FC<ChamberButtonProps> = ({
       } transition-all duration-150 active:scale-[0.985] whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}
       {...rest}
     >
+      {icon && <span className="shrink-0 flex items-center">{icon}</span>}
       {children}
     </button>
   );
@@ -73,7 +76,7 @@ export type ChamberBadgeTone =
 
 interface ChamberBadgeProps {
   tone?: ChamberBadgeTone;
-  size?: 'sm' | 'md';
+  size?: 'xs' | 'sm' | 'md';
   children: React.ReactNode;
   className?: string;
 }
@@ -107,11 +110,15 @@ export const ChamberBadge: React.FC<ChamberBadgeProps> = ({
   children,
   className = '',
 }) => {
+  const sizeClass =
+    size === 'xs'
+      ? 'px-1.5 py-0.5 text-[10px]'
+      : size === 'sm'
+      ? 'px-2 py-0.5 text-[11px]'
+      : 'px-2.5 py-0.5 text-xs';
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border font-sans font-medium leading-tight whitespace-nowrap ${
-        size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-xs'
-      } ${BADGE_TONES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border font-sans font-medium leading-tight whitespace-nowrap ${sizeClass} ${BADGE_TONES[tone]} ${className}`}
     >
       {children}
     </span>
@@ -240,6 +247,7 @@ interface SurfaceCardProps {
   children: React.ReactNode;
   className?: string;
   padding?: 'none' | 'sm' | 'md' | 'lg';
+  interactive?: boolean;
 }
 
 const PADDING_MAP: Record<NonNullable<SurfaceCardProps['padding']>, string> = {
@@ -253,10 +261,13 @@ export const SurfaceCard: React.FC<SurfaceCardProps> = ({
   children,
   className = '',
   padding = 'md',
+  interactive = false,
 }) => {
   return (
     <section
-      className={`bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl ${PADDING_MAP[padding]} ${className}`}
+      className={`bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl shadow-[0_1px_2px_rgba(10,22,40,0.03)] dark:shadow-none ${
+        interactive ? 'chamber-card-interactive' : ''
+      } ${PADDING_MAP[padding]} ${className}`}
     >
       {children}
     </section>
@@ -267,6 +278,7 @@ interface SectionHeaderProps {
   title: string;
   subtitle?: string;
   action?: React.ReactNode;
+  rightSlot?: React.ReactNode;
   className?: string;
 }
 
@@ -274,8 +286,10 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
   title,
   subtitle,
   action,
+  rightSlot,
   className = '',
 }) => {
+  const resolvedAction = action ?? rightSlot;
   return (
     <div className={`flex flex-wrap items-start justify-between gap-3 ${className}`}>
       <div className="min-w-0">
@@ -286,13 +300,13 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
           <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">{subtitle}</p>
         )}
       </div>
-      {action && <div className="shrink-0 flex items-center gap-2">{action}</div>}
+      {resolvedAction && <div className="shrink-0 flex items-center gap-2">{resolvedAction}</div>}
     </div>
   );
 };
 
 interface EmptyStateProps {
-  icon: React.ComponentType<{ className?: string }>;
+  icon?: React.ComponentType<{ className?: string }> | React.ReactNode;
   title: string;
   description: string;
   action?: React.ReactNode;
@@ -300,21 +314,33 @@ interface EmptyStateProps {
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  icon: Icon,
+  icon,
   title,
   description,
   action,
   compact = false,
 }) => {
+  let renderedIcon: React.ReactNode = null;
+  if (icon) {
+    if (React.isValidElement(icon)) {
+      renderedIcon = icon;
+    } else {
+      const IconComp = icon as React.ComponentType<{ className?: string }>;
+      renderedIcon = <IconComp className="w-5 h-5" />;
+    }
+  }
+
   return (
     <div
       className={`text-center flex flex-col items-center justify-center ${
         compact ? 'py-7 px-4' : 'py-10 px-6'
       }`}
     >
-      <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] flex items-center justify-center text-slate-500 dark:text-[#A1A1AA] mb-3">
-        <Icon className="w-5 h-5" />
-      </div>
+      {renderedIcon && (
+        <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] flex items-center justify-center text-slate-500 dark:text-[#A1A1AA] mb-3">
+          {renderedIcon}
+        </div>
+      )}
       <h4 className="text-sm font-semibold text-slate-800 dark:text-white">{title}</h4>
       <p className="text-xs text-slate-500 dark:text-[#A1A1AA] max-w-sm mt-1 leading-relaxed">
         {description}
@@ -326,7 +352,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 
 interface StatusNoticeProps {
   tone: 'info' | 'success' | 'warning' | 'error';
-  message: string;
+  message?: React.ReactNode;
+  children?: React.ReactNode;
+  icon?: React.ReactNode;
   onDismiss?: () => void;
   action?: React.ReactNode;
   className?: string;
@@ -345,20 +373,27 @@ const NOTICE_STYLES: Record<StatusNoticeProps['tone'], string> = {
 export const StatusNotice: React.FC<StatusNoticeProps> = ({
   tone,
   message,
+  children,
+  icon,
   onDismiss,
   action,
   className = '',
 }) => {
-  const Icon =
+  const DefaultIcon =
     tone === 'success' ? CheckCircle2 : tone === 'info' ? Info : AlertCircle;
+  const body = children ?? message;
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
       className={`px-4 py-3 rounded-xl border text-xs flex items-center justify-between gap-3 ${NOTICE_STYLES[tone]} ${className}`}
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <Icon className="w-4 h-4 shrink-0 opacity-85" />
-        <span className="leading-relaxed">{message}</span>
+        {icon ? (
+          <span className="shrink-0 flex items-center opacity-90">{icon}</span>
+        ) : (
+          <DefaultIcon className="w-4 h-4 shrink-0 opacity-85" />
+        )}
+        <div className="leading-relaxed min-w-0">{body}</div>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         {action}
@@ -382,7 +417,9 @@ interface ModalShellProps {
   onClose: () => void;
   title: string;
   subtitle?: string;
+  icon?: React.ReactNode;
   maxWidthClass?: string;
+  maxWidthClassName?: string;
   maxWidth?: string;
   zIndexClass?: string;
   children: React.ReactNode;
@@ -394,13 +431,15 @@ export const ModalShell: React.FC<ModalShellProps> = ({
   onClose,
   title,
   subtitle,
+  icon,
   maxWidthClass = 'max-w-lg',
+  maxWidthClassName,
   maxWidth,
   zIndexClass = 'z-50',
   children,
   footer,
 }) => {
-  const resolvedWidth = maxWidth || maxWidthClass;
+  const resolvedWidth = maxWidth || maxWidthClassName || maxWidthClass;
 
   useEffect(() => {
     if (!open) return;
@@ -415,7 +454,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 ${zIndexClass} bg-slate-950/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4`}
+      className={`chamber-backdrop-enter fixed inset-0 ${zIndexClass} bg-slate-950/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4`}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -424,16 +463,23 @@ export const ModalShell: React.FC<ModalShellProps> = ({
       }}
     >
       <div
-        className={`chamber-stage-enter w-full ${resolvedWidth} bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]`}
+        className={`chamber-modal-enter w-full ${resolvedWidth} bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]`}
       >
         <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white truncate">
-              {title}
-            </h3>
-            {subtitle && (
-              <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">{subtitle}</p>
+          <div className="flex items-start gap-2.5 min-w-0">
+            {icon && (
+              <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] flex items-center justify-center shrink-0 mt-0.5">
+                {icon}
+              </div>
             )}
+            <div className="min-w-0">
+              <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white truncate">
+                {title}
+              </h3>
+              {subtitle && (
+                <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">{subtitle}</p>
+              )}
+            </div>
           </div>
           <button
             type="button"
@@ -593,7 +639,8 @@ const QUICK_ACTION_STYLES: Record<
 interface ChamberHeroBannerProps {
   title: string;
   subtitle?: string;
-  icon?: React.ComponentType<{ className?: string }>;
+  eyebrow?: string;
+  icon?: React.ComponentType<{ className?: string }> | React.ReactNode;
   contextChips?: React.ReactNode;
   actions?: React.ReactNode;
   compact?: boolean;
@@ -607,7 +654,8 @@ interface ChamberHeroBannerProps {
 export const ChamberHeroBanner: React.FC<ChamberHeroBannerProps> = ({
   title,
   subtitle,
-  icon: Icon,
+  eyebrow,
+  icon,
   contextChips,
   actions,
   compact = false,
@@ -617,6 +665,16 @@ export const ChamberHeroBanner: React.FC<ChamberHeroBannerProps> = ({
   heroFallbackSvg,
   className = '',
 }) => {
+  let renderedIcon: React.ReactNode = null;
+  if (icon) {
+    if (React.isValidElement(icon)) {
+      renderedIcon = icon;
+    } else {
+      const IconComp = icon as React.ComponentType<{ className?: string }>;
+      renderedIcon = <IconComp className="w-5 h-5" />;
+    }
+  }
+
   return (
     <section
       className={`relative overflow-hidden rounded-2xl border border-blue-900/20 dark:border-[#20232B] bg-gradient-to-r from-[#21469C] via-[#2C58BA] to-[#17306F] dark:from-[#061332] dark:via-[#07132D] dark:to-[#000000] ${
@@ -659,12 +717,17 @@ export const ChamberHeroBanner: React.FC<ChamberHeroBannerProps> = ({
       >
         <div className={`min-w-0 ${backgroundImage ? 'md:max-w-[56%]' : 'flex-1'}`}>
           <div className="flex items-start sm:items-center gap-3 min-w-0">
-            {Icon && (
+            {renderedIcon && (
               <div className="w-10 h-10 rounded-xl bg-white/15 dark:bg-[#1677FF]/20 border border-white/25 dark:border-[#1677FF]/40 flex items-center justify-center text-white dark:text-[#60A5FA] shrink-0 shadow-xs">
-                <Icon className="w-5 h-5" />
+                {renderedIcon}
               </div>
             )}
             <div className="min-w-0">
+              {eyebrow && (
+                <div className="text-[11px] font-medium uppercase tracking-wider text-blue-200/90 dark:text-[#60A5FA] mb-0.5">
+                  {eyebrow}
+                </div>
+              )}
               <h2 className="text-lg sm:text-2xl font-semibold text-white tracking-[-0.015em] leading-snug line-clamp-2">
                 {title}
               </h2>
@@ -691,13 +754,20 @@ export const ChamberHeroBanner: React.FC<ChamberHeroBannerProps> = ({
   );
 };
 
+interface AccentStatCardBadgeConfig {
+  label: React.ReactNode;
+  tone?: ChamberBadgeTone;
+}
+
 interface AccentStatCardProps {
-  tone: ChamberAccentTone;
-  icon: React.ComponentType<{ className?: string }>;
+  tone?: ChamberAccentTone;
+  accent?: ChamberAccentTone;
+  icon?: React.ComponentType<{ className?: string }> | React.ReactNode;
   label: string;
   value: React.ReactNode;
   delta?: React.ReactNode;
   deltaTone?: ChamberBadgeTone;
+  badge?: AccentStatCardBadgeConfig | React.ReactNode;
   onClick?: () => void;
   active?: boolean;
   className?: string;
@@ -705,30 +775,53 @@ interface AccentStatCardProps {
 
 export const AccentStatCard: React.FC<AccentStatCardProps> = ({
   tone,
-  icon: Icon,
+  accent,
+  icon,
   label,
   value,
   delta,
   deltaTone,
+  badge,
   onClick,
   active = false,
   className = '',
 }) => {
-  const styles = ACCENT_STAT_STYLES[tone];
+  const styles = ACCENT_STAT_STYLES[tone || accent || 'blue'];
   const baseClass = `relative overflow-hidden rounded-2xl border ${styles.card} ${
     active ? styles.activeRing : ''
   } ${onClick ? 'chamber-card-interactive text-left cursor-pointer' : ''} p-4 min-h-[124px] h-full flex flex-col justify-between transition-all ${className}`;
+
+  let renderedIcon: React.ReactNode = null;
+  if (icon) {
+    if (React.isValidElement(icon)) {
+      renderedIcon = icon;
+    } else {
+      const IconComp = icon as React.ComponentType<{ className?: string }>;
+      renderedIcon = <IconComp className="w-3.5 h-3.5" />;
+    }
+  }
+
+  let badgeLabel: React.ReactNode = delta;
+  let resolvedBadgeTone: ChamberBadgeTone = deltaTone || styles.badgeTone;
+  if (badge !== undefined && badge !== null) {
+    if (typeof badge === 'object' && !React.isValidElement(badge) && 'label' in badge) {
+      badgeLabel = badge.label;
+      resolvedBadgeTone = badge.tone || resolvedBadgeTone;
+    } else {
+      badgeLabel = badge;
+    }
+  }
 
   const content = (
     <>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[36%] [mask-image:linear-gradient(to_top,black_35%,transparent)] [-webkit-mask-image:linear-gradient(to_top,black_35%,transparent)]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[36%] overflow-hidden [mask-image:linear-gradient(to_top,black_35%,transparent)] [-webkit-mask-image:linear-gradient(to_top,black_35%,transparent)]"
       >
         <svg
           viewBox="0 0 320 64"
           preserveAspectRatio="none"
-          className={`w-full h-full ${styles.wave}`}
+          className={`chamber-stat-wave w-[108%] h-full ${styles.wave}`}
           fill="currentColor"
         >
           <path d="M0 36 Q 80 10, 160 32 T 320 20 L 320 64 L 0 64 Z" opacity="0.55" />
@@ -736,18 +829,24 @@ export const AccentStatCard: React.FC<AccentStatCardProps> = ({
         </svg>
       </div>
 
-      <div className="relative z-10 flex items-center justify-between gap-2">
-        <div
-          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${styles.iconBadge}`}
-        >
-          <Icon className="w-3.5 h-3.5" />
+      {(renderedIcon || (badgeLabel !== undefined && badgeLabel !== null)) && (
+        <div className="relative z-10 flex items-center justify-between gap-2">
+          {renderedIcon ? (
+            <div
+              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${styles.iconBadge}`}
+            >
+              {renderedIcon}
+            </div>
+          ) : (
+            <span />
+          )}
+          {badgeLabel !== undefined && badgeLabel !== null && (
+            <ChamberBadge tone={resolvedBadgeTone} size="sm">
+              {badgeLabel}
+            </ChamberBadge>
+          )}
         </div>
-        {delta !== undefined && delta !== null && (
-          <ChamberBadge tone={deltaTone || styles.badgeTone} size="sm">
-            {delta}
-          </ChamberBadge>
-        )}
-      </div>
+      )}
 
       <div className="relative z-10 mt-3 min-w-0">
         <div className="text-2xl sm:text-3xl font-bold text-[#0A1628] dark:text-white font-sans tabular-nums leading-none">
@@ -833,3 +932,79 @@ export const QuickActionTile: React.FC<QuickActionTileProps> = ({
     </button>
   );
 };
+
+export interface SegmentedTabItem<T extends string> {
+  id?: T;
+  value?: T;
+  label: string;
+  count?: number | string;
+  badge?: number | string;
+  icon?: React.ComponentType<{ className?: string }> | React.ReactNode;
+}
+
+interface SegmentedTabsProps<T extends string> {
+  items?: Array<SegmentedTabItem<NoInfer<T>>>;
+  options?: Array<SegmentedTabItem<NoInfer<T>>>;
+  value: T;
+  onChange: (next: NoInfer<T>) => void;
+  size?: 'sm' | 'md';
+  className?: string;
+}
+
+export function SegmentedTabs<T extends string>({
+  items,
+  options,
+  value,
+  onChange,
+  size = 'md',
+  className = '',
+}: SegmentedTabsProps<T>) {
+  const tabList = items ?? options ?? [];
+  const btnPadding = size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3.5 py-1.5 text-xs';
+  return (
+    <div
+      className={`inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] ${className}`}
+    >
+      {tabList.map((tab, idx) => {
+        const tabKey = (tab.id ?? tab.value ?? String(idx)) as NoInfer<T>;
+        const active = value === tabKey;
+        const badgeVal = tab.count ?? tab.badge;
+        let renderedIcon: React.ReactNode = null;
+        if (tab.icon) {
+          if (React.isValidElement(tab.icon)) {
+            renderedIcon = <span className="shrink-0 flex items-center">{tab.icon}</span>;
+          } else {
+            const IconComp = tab.icon as React.ComponentType<{ className?: string }>;
+            renderedIcon = <IconComp className="w-3.5 h-3.5 shrink-0" />;
+          }
+        }
+        return (
+          <button
+            key={String(tabKey)}
+            type="button"
+            onClick={() => onChange(tabKey)}
+            className={`${btnPadding} rounded-xl font-medium transition-all duration-150 inline-flex items-center gap-1.5 ${
+              active
+                ? 'bg-[#0A1628] text-white dark:bg-[#1677FF] dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#101010]'
+            }`}
+          >
+            {renderedIcon}
+            <span>{tab.label}</span>
+            {badgeVal !== undefined && (
+              <span
+                className={`font-sans tabular-nums text-[10px] px-1.5 py-0.5 rounded-full ${
+                  active
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-100 dark:bg-[#14161D] text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {badgeVal}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

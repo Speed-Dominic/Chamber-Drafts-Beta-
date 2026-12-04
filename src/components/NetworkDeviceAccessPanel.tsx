@@ -56,6 +56,14 @@ import {
   toggleAdminUserActive,
 } from '../services/centralVaultClient';
 import { loadOrSeedVault } from '../services/localVault';
+import {
+  ChamberBadge,
+  ChamberButton,
+  ChamberInput,
+  ChamberSelect,
+  SegmentedTabs,
+  StatusNotice,
+} from './ui/ChamberPrimitives';
 
 interface NetworkDeviceAccessPanelProps {
   sessionState: AuthSessionState;
@@ -364,65 +372,59 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
   return (
     <section
       id="network-device-access"
-      className="bg-white dark:bg-[#07090D] border border-[#C59B43]/50 dark:border-[#C59B43]/40 rounded-xl overflow-hidden shadow-sm"
+      className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl overflow-hidden shadow-[0_1px_2px_rgba(10,22,40,0.03)] dark:shadow-none"
     >
       {/* Subsection Header */}
-      <div className="px-5 py-4 bg-[#0A1628] dark:bg-[#0B0E14] text-white border-b border-[#182B49] dark:border-[#1E2533] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="px-5 py-4 bg-[#0A1628] dark:bg-[#050505] text-white border-b border-[#182B49] dark:border-[#20232B] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2.5 flex-wrap">
-            <Server className="w-4 h-4 text-[#D4AE5D]" />
+            <Server className="w-4 h-4 text-[#C59B43] dark:text-[#60A5FA]" />
             <h2 className="text-base font-bold tracking-wide uppercase">
               NETWORK &amp; DEVICE ACCESS
             </h2>
             {serverStatus && (
-              <span
-                className={`px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wide ${
-                  serverStatus.running
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-                    : 'bg-slate-700/60 text-slate-300 border border-slate-600'
-                }`}
-              >
+              <ChamberBadge tone={serverStatus.running ? 'success' : 'neutral'}>
                 {serverStatus.running
                   ? `Hosting Active · 0.0.0.0:${serverStatus.port}`
                   : 'Standalone Local Mode'}
-              </span>
+              </ChamberBadge>
             )}
             {pendingDevices.length > 0 && (
-              <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/40">
+              <ChamberBadge tone="warning">
                 {pendingDevices.length} Pending Approval
-              </span>
+              </ChamberBadge>
             )}
           </div>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-slate-300 dark:text-[#A1A1AA]">
             Host Chamber Draft from this Windows PC for authorized iPads and laptops on your Chamber LAN or private Tailscale tailnet.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <ChamberButton
+            variant="translucent"
+            size="sm"
             disabled={busy}
             onClick={() => void loadAllAdminData()}
-            className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#132644] hover:bg-[#1B3359] border border-[#243E67] text-slate-200 flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${busy ? 'animate-spin' : ''}`} />
             Refresh Status
-          </button>
-          <button
-            type="button"
+          </ChamberButton>
+          <ChamberButton
+            variant="gold"
+            size="sm"
             disabled={busy}
             onClick={handleImportBrowserVault}
-            className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#C59B43] hover:bg-[#D4AE5D] text-black font-semibold flex items-center gap-1.5"
           >
             <Database className="w-3.5 h-3.5" />
             Sync Local Records to Server
-          </button>
+          </ChamberButton>
         </div>
       </div>
 
       {/* Initial Administrator Setup Warning when running in standaloneLocalMode */}
       {sessionState.needsInitialAdminSetup && (
-        <div className="p-5 bg-amber-50 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-900/50 space-y-3">
+        <div className="p-5 bg-amber-50 dark:bg-[#F59E0B]/10 border-b border-amber-200 dark:border-[#F59E0B]/30 space-y-3">
           <div className="flex items-start gap-2.5 text-amber-900 dark:text-amber-200">
             <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
             <div className="text-xs space-y-1">
@@ -443,101 +445,69 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
               <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Admin Username
               </label>
-              <input
+              <ChamberInput
                 type="text"
+                inputSize="sm"
                 required
                 value={setupUsername}
                 onChange={(e) => setSetupUsername(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
             <div>
               <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Display Name
               </label>
-              <input
+              <ChamberInput
                 type="text"
+                inputSize="sm"
                 required
                 value={setupDisplayName}
                 onChange={(e) => setSetupDisplayName(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
             <div>
               <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Admin Password (8+ chars)
               </label>
-              <input
+              <ChamberInput
                 type="password"
+                inputSize="sm"
                 required
                 minLength={8}
                 value={setupPassword}
                 onChange={(e) => setSetupPassword(e.target.value)}
                 placeholder="Strong password"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
-            <button
-              type="submit"
-              disabled={busy}
-              className="px-4 py-2 text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#132644] dark:hover:bg-[#D4AE5D]"
-            >
+            <ChamberButton type="submit" variant="primary" size="sm" disabled={busy}>
               Create Admin Account
-            </button>
+            </ChamberButton>
           </form>
         </div>
       )}
 
       {/* Sub-Navigation Tabs inside NETWORK & DEVICE ACCESS */}
-      <div className="px-5 pt-3 pb-2 border-b border-slate-200 dark:border-[#1E2533] bg-slate-50/70 dark:bg-[#0B0E14] flex flex-wrap gap-1.5">
-        {[
-          { id: 'server' as const, label: 'Server, LAN URL & Storage', icon: Wifi },
-          {
-            id: 'devices' as const,
-            label: `Devices, Approvals & Sessions (${devices.length})`,
-            icon: Laptop,
-          },
-          { id: 'users' as const, label: `Users & Security (${users.length})`, icon: Users },
-          { id: 'remote' as const, label: 'Remote Access (Tailscale)', icon: Globe },
-          { id: 'logs' as const, label: `Server Activity Logs (${serverLogs.length})`, icon: Activity },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const active = activeSubTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveSubTab(tab.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                active
-                  ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                  : 'bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#232B3A] hover:bg-slate-100 dark:hover:bg-[#141A26]'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+      <div className="px-5 py-3 border-b border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#050505]">
+        <SegmentedTabs
+          value={activeSubTab}
+          onChange={setActiveSubTab}
+          items={[
+            { id: 'server', label: 'Server, LAN URL & Storage', icon: Wifi },
+            { id: 'devices', label: 'Devices & Sessions', count: devices.length, icon: Laptop },
+            { id: 'users', label: 'Users & Security', count: users.length, icon: Users },
+            { id: 'remote', label: 'Remote Access (Tailscale)', icon: Globe },
+            { id: 'logs', label: 'Activity Logs', count: serverLogs.length, icon: Activity },
+          ]}
+        />
       </div>
 
       {panelNotice && (
-        <div
-          className={`mx-5 mt-4 px-4 py-2.5 rounded-lg border text-xs flex items-center justify-between gap-2 ${
-            panelNotice.type === 'success'
-              ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-900/60 text-emerald-900 dark:text-emerald-200'
-              : 'bg-red-50 dark:bg-red-950/35 border-red-200 dark:border-red-900/60 text-red-900 dark:text-red-200'
-          }`}
-        >
-          <span>{panelNotice.msg}</span>
-          <button
-            type="button"
-            onClick={() => setPanelNotice(null)}
-            className="text-[11px] underline shrink-0"
-          >
-            Dismiss
-          </button>
-        </div>
+        <StatusNotice
+          tone={panelNotice.type}
+          message={panelNotice.msg}
+          onDismiss={() => setPanelNotice(null)}
+          className="mx-5 mt-4"
+        />
       )}
 
       <div className="p-5 space-y-6">
@@ -547,13 +517,13 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
             {/* Live Server Controls & Stats Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               {/* Controls & Port */}
-              <div className="lg:col-span-6 p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] bg-slate-50/50 dark:bg-[#0B0E14] space-y-4">
+              <div className="lg:col-span-6 p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-slate-50/50 dark:bg-[#0B0B0B] space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
+                    <div className="text-sm font-semibold text-[#0A1628] dark:text-white">
                       Windows HTTP Server Control
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="text-xs text-slate-500 dark:text-[#A1A1AA]">
                       Bind: <span className="font-mono-tabular">{serverStatus.boundHost}:{serverStatus.port}</span> · PID{' '}
                       <span className="font-mono-tabular">{serverStatus.pid}</span> · Uptime{' '}
                       <span className="font-mono-tabular">{serverStatus.uptimeSeconds}s</span>
@@ -569,111 +539,113 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                           serverStatus.hostingEnabled ? 'disable_hosting' : 'enable_hosting'
                         )
                       }
-                      className="rounded border-slate-300"
+                      className="rounded border-slate-300 dark:border-[#20232B] accent-[#0A1628] dark:accent-[#1677FF]"
                     />
                     <span>Network Hosting</span>
                   </label>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
+                  <ChamberButton
+                    variant="primary"
+                    size="sm"
                     disabled={busy || sessionState.needsInitialAdminSetup}
                     onClick={() => void handleServerAction('start')}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white disabled:opacity-40 flex items-center gap-1.5"
+                    className="bg-emerald-700 hover:bg-emerald-800 dark:bg-[#16A34A] dark:hover:bg-emerald-500"
                   >
                     <Play className="w-3.5 h-3.5" />
                     Start Server
-                  </button>
-                  <button
-                    type="button"
+                  </ChamberButton>
+                  <ChamberButton
+                    variant="secondary"
+                    size="sm"
                     disabled={busy || !serverStatus.running}
                     onClick={() => void handleServerAction('stop')}
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 disabled:opacity-40 flex items-center gap-1.5"
                   >
                     <Square className="w-3.5 h-3.5" />
                     Stop Server
-                  </button>
-                  <button
-                    type="button"
+                  </ChamberButton>
+                  <ChamberButton
+                    variant="secondary"
+                    size="sm"
                     disabled={busy || sessionState.needsInitialAdminSetup}
                     onClick={() => void handleServerAction('restart')}
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 disabled:opacity-40 flex items-center gap-1.5"
                   >
                     <RotateCw className="w-3.5 h-3.5" />
                     Restart Server
-                  </button>
+                  </ChamberButton>
                 </div>
 
-                <div className="pt-3 border-t border-slate-200 dark:border-[#1E2533] flex flex-wrap items-end gap-2">
+                <div className="pt-3 border-t border-slate-200 dark:border-[#20232B] flex flex-wrap items-end gap-2">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                    <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                       HTTP Port (Default 3000)
                     </label>
-                    <input
+                    <ChamberInput
                       type="number"
+                      inputSize="sm"
                       min={1024}
                       max={65535}
                       value={portInput}
                       onChange={(e) => setPortInput(e.target.value)}
-                      className="w-32 px-3 py-1.5 text-xs font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="w-32 font-mono-tabular"
                     />
                   </div>
-                  <button
-                    type="button"
+                  <ChamberButton
+                    variant="primary"
+                    size="sm"
                     disabled={busy}
                     onClick={() => void handleServerAction('set_port', { port: Number(portInput) })}
-                    className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg"
                   >
                     Apply Port
-                  </button>
+                  </ChamberButton>
                 </div>
 
                 {/* Live Counts */}
                 <div className="grid grid-cols-4 gap-2 pt-2 text-center">
-                  <div className="p-2 rounded-lg bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533]">
-                    <div className="text-base font-bold font-mono-tabular text-[#0A1628] dark:text-slate-100">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B]">
+                    <div className="text-base font-bold font-sans tabular-nums text-[#0A1628] dark:text-white">
                       {serverStatus.activeSocketCount}
                     </div>
-                    <div className="text-[10px] text-slate-500">Connected</div>
+                    <div className="text-[10px] text-slate-500 dark:text-[#A1A1AA]">Connected</div>
                   </div>
-                  <div className="p-2 rounded-lg bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533]">
-                    <div className="text-base font-bold font-mono-tabular text-[#0A1628] dark:text-slate-100">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B]">
+                    <div className="text-base font-bold font-sans tabular-nums text-[#0A1628] dark:text-white">
                       {serverStatus.registeredDeviceCount}
                     </div>
-                    <div className="text-[10px] text-slate-500">Registered</div>
+                    <div className="text-[10px] text-slate-500 dark:text-[#A1A1AA]">Registered</div>
                   </div>
-                  <div className="p-2 rounded-lg bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533]">
-                    <div className="text-base font-bold font-mono-tabular text-amber-600 dark:text-amber-400">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B]">
+                    <div className="text-base font-bold font-sans tabular-nums text-amber-600 dark:text-amber-400">
                       {serverStatus.pendingApprovalCount}
                     </div>
-                    <div className="text-[10px] text-slate-500">Pending</div>
+                    <div className="text-[10px] text-slate-500 dark:text-[#A1A1AA]">Pending</div>
                   </div>
-                  <div className="p-2 rounded-lg bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533]">
-                    <div className="text-base font-bold font-mono-tabular text-emerald-700 dark:text-emerald-400">
+                  <div className="p-2.5 rounded-xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B]">
+                    <div className="text-base font-bold font-sans tabular-nums text-emerald-700 dark:text-emerald-400">
                       {serverStatus.activeSessionCount}
                     </div>
-                    <div className="text-[10px] text-slate-500">Active Logins</div>
+                    <div className="text-[10px] text-slate-500 dark:text-[#A1A1AA]">Active Logins</div>
                   </div>
                 </div>
               </div>
 
               {/* Dynamic LAN Access URLs & Windows Firewall */}
-              <div className="lg:col-span-6 p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] bg-slate-50/50 dark:bg-[#0B0E14] space-y-3.5">
-                <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 flex items-center gap-2">
-                  <Wifi className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+              <div className="lg:col-span-6 p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-slate-50/50 dark:bg-[#0B0B0B] space-y-3.5">
+                <div className="text-sm font-semibold text-[#0A1628] dark:text-white flex items-center gap-2">
+                  <Wifi className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
                   <span>Detected Host IPv4 &amp; LAN Access URLs</span>
                 </div>
 
-                <div className="p-3 rounded-lg bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] space-y-2 text-xs">
+                <div className="p-3 rounded-xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500">Local Windows URL:</span>
-                    <span className="font-mono-tabular font-semibold text-[#0A1628] dark:text-slate-100">
+                    <span className="text-slate-500 dark:text-[#A1A1AA]">Local Windows URL:</span>
+                    <span className="font-mono-tabular font-semibold text-[#0A1628] dark:text-white">
                       {serverStatus.localUrl}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-500">Primary LAN Access URL:</span>
+                    <span className="text-slate-500 dark:text-[#A1A1AA]">Primary LAN Access URL:</span>
                     {serverStatus.primaryLanUrl ? (
                       <div className="flex items-center gap-2">
                         <span className="font-mono-tabular font-bold text-emerald-700 dark:text-emerald-400">
@@ -682,7 +654,7 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                         <button
                           type="button"
                           onClick={() => void handleCopy(serverStatus.primaryLanUrl!, 'lan_url')}
-                          className="p-1 rounded border border-slate-200 dark:border-[#232B3A] hover:bg-slate-100 dark:hover:bg-[#141A26]"
+                          className="p-1 rounded-lg border border-slate-200 dark:border-[#20232B] hover:bg-slate-100 dark:hover:bg-[#101010]"
                           title="Copy LAN URL"
                         >
                           {copiedText === 'lan_url' ? (
@@ -700,14 +672,14 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
 
                 {serverStatus.interfaces.length > 0 && (
                   <div className="space-y-1">
-                    <div className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                    <div className="text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA]">
                       Network Adapters Detected on Host:
                     </div>
                     <div className="max-h-24 overflow-y-auto space-y-1">
                       {serverStatus.interfaces.map((iface) => (
                         <div
                           key={`${iface.name}-${iface.address}`}
-                          className="flex items-center justify-between px-2.5 py-1.5 rounded bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] text-[11px]"
+                          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] text-[11px]"
                         >
                           <span className="truncate font-medium">
                             {iface.name} ({iface.kind.toUpperCase()})
@@ -722,7 +694,7 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                 )}
 
                 {/* Windows Background Service & Firewall */}
-                <div className="pt-2 border-t border-slate-200 dark:border-[#1E2533] space-y-2 text-xs">
+                <div className="pt-2 border-t border-slate-200 dark:border-[#20232B] space-y-2 text-xs">
                   <div className="flex flex-wrap gap-4">
                     <label className="inline-flex items-center gap-1.5 cursor-pointer">
                       <input
@@ -735,6 +707,7 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                             },
                           })
                         }
+                        className="accent-[#0A1628] dark:accent-[#1677FF]"
                       />
                       <span>Keep Server Running in System Tray</span>
                     </label>
@@ -749,12 +722,13 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                             },
                           })
                         }
+                        className="accent-[#0A1628] dark:accent-[#1677FF]"
                       />
                       <span>Start Server on Windows Sign-In</span>
                     </label>
                   </div>
 
-                  <div className="p-2.5 rounded-lg bg-slate-900 text-slate-200 font-mono-tabular text-[11px] space-y-1">
+                  <div className="p-2.5 rounded-xl bg-slate-900 dark:bg-[#050505] border border-transparent dark:border-[#20232B] text-slate-200 font-mono-tabular text-[11px] space-y-1">
                     <div className="flex items-center justify-between text-slate-400">
                       <span className="flex items-center gap-1">
                         <Terminal className="w-3 h-3" />
@@ -763,7 +737,7 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                       <button
                         type="button"
                         onClick={() => void handleCopy(firewallCommand, 'fw_cmd')}
-                        className="text-[#D4AE5D] hover:underline flex items-center gap-1"
+                        className="text-[#C59B43] dark:text-[#60A5FA] hover:underline flex items-center gap-1"
                       >
                         {copiedText === 'fw_cmd' ? 'Copied' : 'Copy Command'}
                       </button>
@@ -775,43 +749,43 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
             </div>
 
             {/* Centralized Chamber Draft/ Folder & SQLite Storage Information */}
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] bg-slate-50/50 dark:bg-[#0B0E14] space-y-3">
+            <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-slate-50/50 dark:bg-[#0B0B0B] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 flex items-center gap-2">
-                    <FolderOpen className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+                  <div className="text-sm font-semibold text-[#0A1628] dark:text-white flex items-center gap-2">
+                    <FolderOpen className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
                     <span>Centralized Windows Chamber Storage Directory</span>
                   </div>
-                  <div className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400 mt-0.5 break-all">
+                  <div className="text-xs font-mono-tabular text-slate-500 dark:text-[#A1A1AA] mt-0.5 break-all">
                     Root: {serverStatus.storageRoot}
                   </div>
                 </div>
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="primary"
+                  size="sm"
                   disabled={busy}
                   onClick={() => void handleServerAction('backup_now')}
-                  className="px-3 py-1.5 text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg flex items-center gap-1.5"
                 >
                   <HardDrive className="w-3.5 h-3.5" />
                   Create SQLite Backup Now
-                </button>
+                </ChamberButton>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-2.5">
                 {serverStatus.storageStats.map((stat) => (
                   <div
                     key={stat.folder}
-                    className="p-2.5 rounded-lg bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] flex items-center justify-between gap-2 text-xs"
+                    className="p-2.5 rounded-xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                      <div className="font-semibold text-[#0A1628] dark:text-white truncate">
                         {stat.folder}/
                       </div>
-                      <div className="text-[11px] text-slate-500 font-mono-tabular">
+                      <div className="text-[11px] text-slate-500 font-sans tabular-nums">
                         {stat.fileCount} file(s)
                       </div>
                     </div>
-                    <span className="text-[11px] font-mono-tabular text-slate-600 dark:text-slate-400 shrink-0">
+                    <span className="text-[11px] font-mono-tabular text-slate-600 dark:text-[#A1A1AA] shrink-0">
                       {(stat.totalBytes / 1024).toFixed(1)} KB
                     </span>
                   </div>
@@ -825,33 +799,33 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
         {activeSubTab === 'devices' && (
           <div className="space-y-6">
             {/* Issue Device Invitation Credential */}
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] bg-slate-50/50 dark:bg-[#0B0E14] space-y-3">
-              <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+            <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-slate-50/50 dark:bg-[#0B0B0B] space-y-3">
+              <div className="text-sm font-semibold text-[#0A1628] dark:text-white flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
                 <span>Issue Administrator Invitation Credential for New Device</span>
               </div>
               <form onSubmit={handleCreateInvitation} className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                     Device / Purpose Label
                   </label>
-                  <input
+                  <ChamberInput
                     type="text"
+                    inputSize="sm"
                     required
                     value={invLabel}
                     onChange={(e) => setInvLabel(e.target.value)}
                     placeholder="e.g., Senior Associate iPad"
-                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                     Pre-Assign User
                   </label>
-                  <select
+                  <ChamberSelect
+                    selectSize="sm"
                     value={invUserId}
                     onChange={(e) => setInvUserId(e.target.value)}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
                   >
                     <option value="">Assign on approval</option>
                     {users.map((u) => (
@@ -859,44 +833,42 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                         {u.username} ({u.role})
                       </option>
                     ))}
-                  </select>
+                  </ChamberSelect>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                     Valid Hours / Uses
                   </label>
                   <div className="flex gap-1.5">
-                    <input
+                    <ChamberInput
                       type="number"
+                      inputSize="sm"
                       min={1}
                       max={720}
                       value={invHours}
                       onChange={(e) => setInvHours(Number(e.target.value) || 24)}
                       title="Hours valid"
-                      className="w-1/2 px-2 py-1.5 text-xs font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="w-1/2 font-mono-tabular"
                     />
-                    <input
+                    <ChamberInput
                       type="number"
+                      inputSize="sm"
                       min={1}
                       max={20}
                       value={invMaxUses}
                       onChange={(e) => setInvMaxUses(Number(e.target.value) || 1)}
                       title="Max registrations"
-                      className="w-1/2 px-2 py-1.5 text-xs font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="w-1/2 font-mono-tabular"
                     />
                   </div>
                 </div>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="px-3.5 py-1.5 text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#132644] dark:hover:bg-[#D4AE5D]"
-                >
+                <ChamberButton type="submit" variant="primary" size="sm" disabled={busy}>
                   Generate Invitation
-                </button>
+                </ChamberButton>
               </form>
 
               {latestRawInviteCode && (
-                <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-300 dark:border-emerald-800 flex items-center justify-between gap-3">
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-[#16A34A]/10 border border-emerald-300 dark:border-[#16A34A]/35 flex items-center justify-between gap-3">
                   <div className="text-xs">
                     <span className="font-semibold text-emerald-900 dark:text-emerald-200">
                       One-Time Device Invitation Code:{' '}
@@ -905,21 +877,22 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                       {latestRawInviteCode}
                     </span>
                   </div>
-                  <button
-                    type="button"
+                  <ChamberButton
+                    variant="primary"
+                    size="sm"
                     onClick={() => void handleCopy(latestRawInviteCode, 'invite_code')}
-                    className="px-2.5 py-1 text-xs font-medium bg-emerald-700 text-white rounded flex items-center gap-1"
+                    className="bg-emerald-700 hover:bg-emerald-800 dark:bg-[#16A34A] dark:hover:bg-emerald-500"
                   >
                     {copiedText === 'invite_code' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     Copy Code
-                  </button>
+                  </ChamberButton>
                 </div>
               )}
 
               {invitations.length > 0 && (
                 <div className="space-y-1.5 pt-2">
-                  <div className="text-[11px] font-medium text-slate-500">Issued Invitations:</div>
-                  <div className="divide-y divide-slate-200 dark:divide-[#1E2533] rounded-lg border border-slate-200 dark:border-[#1E2533] bg-white dark:bg-[#07090D]">
+                  <div className="text-[11px] font-medium text-slate-500 dark:text-[#A1A1AA]">Issued Invitations:</div>
+                  <div className="divide-y divide-slate-200 dark:divide-[#20232B] rounded-xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808]">
                     {invitations.map((inv) => (
                       <div key={inv.id} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
                         <div className="min-w-0">
@@ -928,13 +901,13 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                           <span className="font-mono-tabular">
                             {inv.usesCount}/{inv.maxUses}
                           </span>
-                          {inv.isRevoked && <span className="ml-2 text-red-600 font-semibold">[REVOKED]</span>}
+                          {inv.isRevoked && <span className="ml-2 text-red-600 dark:text-red-400 font-semibold">[REVOKED]</span>}
                         </div>
                         {!inv.isRevoked && (
                           <button
                             type="button"
                             onClick={() => void revokeAdminInvitation(inv.id).then(loadAllAdminData)}
-                            className="text-[11px] text-red-600 hover:underline shrink-0"
+                            className="text-[11px] text-red-600 dark:text-red-400 hover:underline shrink-0"
                           >
                             Revoke
                           </button>
@@ -948,36 +921,37 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
 
             {/* Pending Device Approvals */}
             {pendingDevices.length > 0 && (
-              <div className="rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/20 overflow-hidden">
-                <div className="px-4 py-3 border-b border-amber-200 dark:border-amber-800/50 text-xs font-bold uppercase tracking-wide text-amber-900 dark:text-amber-300">
+              <div className="rounded-2xl border border-amber-300 dark:border-[#F59E0B]/35 bg-amber-50/60 dark:bg-[#F59E0B]/10 overflow-hidden">
+                <div className="px-4 py-3 border-b border-amber-200 dark:border-[#F59E0B]/25 text-xs font-bold uppercase tracking-wide text-amber-900 dark:text-amber-300">
                   Pending Device Approval Requests ({pendingDevices.length})
                 </div>
-                <div className="divide-y divide-amber-200/70 dark:divide-amber-900/40">
+                <div className="divide-y divide-amber-200/70 dark:divide-[#F59E0B]/20">
                   {pendingDevices.map((dev) => (
                     <div
                       key={dev.id}
                       className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs"
                     >
                       <div className="space-y-0.5">
-                        <div className="font-semibold text-sm text-[#0A1628] dark:text-slate-100">
+                        <div className="font-semibold text-sm text-[#0A1628] dark:text-white">
                           {dev.deviceName} ({dev.deviceType})
                         </div>
                         <div className="text-slate-600 dark:text-slate-300">
                           ID: <span className="font-mono-tabular">{dev.id}</span> · Browser: {dev.browserInfo} · IP:{' '}
                           <span className="font-mono-tabular">{dev.ipAddress}</span>
                         </div>
-                        <div className="text-slate-500">
+                        <div className="text-slate-500 dark:text-[#A1A1AA]">
                           Requested Username: {dev.requestedUsername || 'Not specified'} · Requested:{' '}
                           {new Date(dev.registeredAt).toLocaleString('en-IN')}
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <select
+                        <ChamberSelect
+                          selectSize="sm"
                           value={pendingAssignMap[dev.id] || dev.assignedUserId || ''}
                           onChange={(e) =>
                             setPendingAssignMap((prev) => ({ ...prev, [dev.id]: e.target.value }))
                           }
-                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                          className="w-auto"
                         >
                           <option value="">Assign Authorized User...</option>
                           {users.map((u) => (
@@ -985,23 +959,24 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                               {u.username} ({u.role})
                             </option>
                           ))}
-                        </select>
-                        <button
-                          type="button"
+                        </ChamberSelect>
+                        <ChamberButton
+                          variant="primary"
+                          size="sm"
                           disabled={busy}
                           onClick={() => void handleDeviceDecision(dev.id, 'approve')}
-                          className="px-3 py-1.5 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg"
+                          className="bg-emerald-700 hover:bg-emerald-800 dark:bg-[#16A34A] dark:hover:bg-emerald-500"
                         >
                           Approve
-                        </button>
-                        <button
-                          type="button"
+                        </ChamberButton>
+                        <ChamberButton
+                          variant="danger"
+                          size="sm"
                           disabled={busy}
                           onClick={() => void handleDeviceDecision(dev.id, 'reject')}
-                          className="px-3 py-1.5 text-xs font-semibold bg-red-700 hover:bg-red-800 text-white rounded-lg"
                         >
                           Reject
-                        </button>
+                        </ChamberButton>
                       </div>
                     </div>
                   ))}
@@ -1010,14 +985,14 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
             )}
 
             {/* Registered Devices Table */}
-            <div className="rounded-xl border border-slate-200 dark:border-[#1E2533] overflow-hidden">
-              <div className="px-4 py-3 bg-slate-50 dark:bg-[#0B0E14] border-b border-slate-200 dark:border-[#1E2533] text-xs font-semibold">
+            <div className="rounded-2xl border border-slate-200 dark:border-[#20232B] overflow-hidden bg-white dark:bg-[#080808]">
+              <div className="px-4 py-3 bg-slate-50 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B] text-xs font-semibold">
                 All Registered Devices ({devices.length})
               </div>
               {devices.length === 0 ? (
-                <div className="p-4 text-xs text-slate-500">No devices registered yet.</div>
+                <div className="p-4 text-xs text-slate-500 dark:text-[#A1A1AA]">No devices registered yet.</div>
               ) : (
-                <div className="divide-y divide-slate-100 dark:divide-[#161B26]">
+                <div className="divide-y divide-slate-100 dark:divide-[#20232B]">
                   {devices.map((dev) => (
                     <div
                       key={dev.id}
@@ -1025,24 +1000,22 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                     >
                       <div className="space-y-0.5 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-sm text-[#0A1628] dark:text-slate-100">
+                          <span className="font-semibold text-sm text-[#0A1628] dark:text-white">
                             {dev.deviceName}
                           </span>
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          <ChamberBadge
+                            tone={
                               dev.approvalStatus === 'approved'
-                                ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300'
+                                ? 'success'
                                 : dev.approvalStatus === 'pending'
-                                  ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'
-                                  : 'bg-red-100 dark:bg-red-950/50 text-red-800 dark:text-red-300'
-                            }`}
+                                  ? 'warning'
+                                  : 'danger'
+                            }
                           >
-                            {dev.approvalStatus}
-                          </span>
+                            {dev.approvalStatus.toUpperCase()}
+                          </ChamberBadge>
                           {dev.isLocalHost && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                              Windows Host
-                            </span>
+                            <ChamberBadge tone="neutral">Windows Host</ChamberBadge>
                           )}
                         </div>
                         <div className="text-slate-600 dark:text-slate-300">
@@ -1050,7 +1023,7 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                           <span className="font-mono-tabular">{dev.ipAddress}</span> · Assigned:{' '}
                           <strong>{dev.assignedUsername || 'Any Admin'}</strong>
                         </div>
-                        <div className="text-[11px] font-mono-tabular text-slate-400">
+                        <div className="text-[11px] font-mono-tabular text-slate-400 dark:text-[#71717A]">
                           ID: {dev.id} · Registered: {new Date(dev.registeredAt).toLocaleString('en-IN')}
                           {dev.lastLoginAt
                             ? ` · Last login: ${new Date(dev.lastLoginAt).toLocaleString('en-IN')}`
@@ -1060,34 +1033,36 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
 
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
                         {dev.approvalStatus === 'approved' && !dev.isLocalHost && (
-                          <button
-                            type="button"
+                          <ChamberButton
+                            variant="secondary"
+                            size="sm"
                             disabled={busy}
                             onClick={() => void handleDeviceDecision(dev.id, 'suspend')}
-                            className="px-2.5 py-1 text-xs border border-amber-300 text-amber-800 dark:text-amber-300 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/30"
+                            className="border-amber-300 dark:border-[#F59E0B]/35 text-amber-800 dark:text-amber-300"
                           >
                             Suspend
-                          </button>
+                          </ChamberButton>
                         )}
                         {(dev.approvalStatus === 'suspended' || dev.approvalStatus === 'rejected') && (
-                          <button
-                            type="button"
+                          <ChamberButton
+                            variant="secondary"
+                            size="sm"
                             disabled={busy}
                             onClick={() => void handleDeviceDecision(dev.id, 'activate')}
-                            className="px-2.5 py-1 text-xs border border-emerald-300 text-emerald-800 dark:text-emerald-300 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                            className="border-emerald-300 dark:border-[#16A34A]/35 text-emerald-800 dark:text-emerald-300"
                           >
                             Reactivate
-                          </button>
+                          </ChamberButton>
                         )}
                         {dev.approvalStatus !== 'revoked' && !dev.isLocalHost && (
-                          <button
-                            type="button"
+                          <ChamberButton
+                            variant="danger"
+                            size="sm"
                             disabled={busy}
                             onClick={() => void handleDeviceDecision(dev.id, 'revoke')}
-                            className="px-2.5 py-1 text-xs bg-red-700 hover:bg-red-800 text-white rounded-lg"
                           >
                             Revoke Access
-                          </button>
+                          </ChamberButton>
                         )}
                       </div>
                     </div>
@@ -1097,41 +1072,40 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
             </div>
 
             {/* Active Login Sessions */}
-            <div className="rounded-xl border border-slate-200 dark:border-[#1E2533] overflow-hidden">
-              <div className="px-4 py-3 bg-slate-50 dark:bg-[#0B0E14] border-b border-slate-200 dark:border-[#1E2533] text-xs font-semibold">
+            <div className="rounded-2xl border border-slate-200 dark:border-[#20232B] overflow-hidden bg-white dark:bg-[#080808]">
+              <div className="px-4 py-3 bg-slate-50 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B] text-xs font-semibold">
                 Active Login Sessions ({sessions.length})
               </div>
               {sessions.length === 0 ? (
-                <div className="p-4 text-xs text-slate-500">No active authenticated sessions.</div>
+                <div className="p-4 text-xs text-slate-500 dark:text-[#A1A1AA]">No active authenticated sessions.</div>
               ) : (
-                <div className="divide-y divide-slate-100 dark:divide-[#161B26]">
+                <div className="divide-y divide-slate-100 dark:divide-[#20232B]">
                   {sessions.map((s) => (
                     <div
                       key={s.id}
                       className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                     >
                       <div>
-                        <div className="font-semibold text-[#0A1628] dark:text-slate-100">
-                          {s.displayName} (@{s.username} · {s.role}) on {s.deviceName}
+                        <div className="font-semibold text-[#0A1628] dark:text-white flex items-center gap-2 flex-wrap">
+                          <span>{s.displayName} (@{s.username} · {s.role}) on {s.deviceName}</span>
                           {s.isCurrent && (
-                            <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
-                              Current Session
-                            </span>
+                            <ChamberBadge tone="success">Current Session</ChamberBadge>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-500 font-mono-tabular">
+                        <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] font-mono-tabular">
                           IP: {s.ipAddress} · Last active: {new Date(s.lastActivityAt).toLocaleString('en-IN')} · Expires:{' '}
                           {new Date(s.expiresAt).toLocaleString('en-IN')}
                         </div>
                       </div>
                       {!s.isCurrent && (
-                        <button
-                          type="button"
+                        <ChamberButton
+                          variant="secondary"
+                          size="sm"
                           onClick={() => void terminateAdminSession(s.id).then(loadAllAdminData)}
-                          className="px-2.5 py-1 text-xs border border-red-300 text-red-700 dark:text-red-300 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 shrink-0"
+                          className="border-red-300 dark:border-red-500/35 text-red-700 dark:text-red-300 shrink-0"
                         >
                           Terminate Session
-                        </button>
+                        </ChamberButton>
                       )}
                     </div>
                   ))}
@@ -1145,108 +1119,98 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
         {activeSubTab === 'users' && serverStatus && (
           <div className="space-y-6">
             {/* Create User Form */}
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] bg-slate-50/50 dark:bg-[#0B0E14] space-y-3">
-              <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+            <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-slate-50/50 dark:bg-[#0B0B0B] space-y-3">
+              <div className="text-sm font-semibold text-[#0A1628] dark:text-white flex items-center gap-2">
+                <UserPlus className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
                 <span>Create Individual User Account (Argon2id Hashed)</span>
               </div>
               <form onSubmit={handleCreateUser} className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                     Username
                   </label>
-                  <input
+                  <ChamberInput
                     type="text"
+                    inputSize="sm"
                     required
                     value={newUsername}
                     onChange={(e) => setNewUsername(e.target.value)}
                     placeholder="e.g., associate1"
-                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                     Full Name
                   </label>
-                  <input
+                  <ChamberInput
                     type="text"
+                    inputSize="sm"
                     required
                     value={newDisplayName}
                     onChange={(e) => setNewDisplayName(e.target.value)}
                     placeholder="Adv. Priya Sharma"
-                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                     Role
                   </label>
-                  <select
+                  <ChamberSelect
+                    selectSize="sm"
                     value={newUserRole}
                     onChange={(e) => setNewUserRole(e.target.value as UserRole)}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
                   >
                     <option value="advocate">Advocate (Remote User)</option>
                     <option value="clerk">Chamber Clerk (Remote User)</option>
                     <option value="admin">Administrator</option>
-                  </select>
+                  </ChamberSelect>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                     Password (8+ chars)
                   </label>
-                  <input
+                  <ChamberInput
                     type="password"
+                    inputSize="sm"
                     required
                     minLength={8}
                     value={newUserPassword}
                     onChange={(e) => setNewUserPassword(e.target.value)}
-                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
                   />
                 </div>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="px-3.5 py-1.5 text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg"
-                >
+                <ChamberButton type="submit" variant="primary" size="sm" disabled={busy}>
                   Create User
-                </button>
+                </ChamberButton>
               </form>
             </div>
 
             {/* Users Table */}
-            <div className="rounded-xl border border-slate-200 dark:border-[#1E2533] overflow-hidden">
-              <div className="px-4 py-3 bg-slate-50 dark:bg-[#0B0E14] border-b border-slate-200 dark:border-[#1E2533] text-xs font-semibold">
+            <div className="rounded-2xl border border-slate-200 dark:border-[#20232B] overflow-hidden bg-white dark:bg-[#080808]">
+              <div className="px-4 py-3 bg-slate-50 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B] text-xs font-semibold">
                 Chamber User Accounts ({users.length})
               </div>
-              <div className="divide-y divide-slate-100 dark:divide-[#161B26]">
+              <div className="divide-y divide-slate-100 dark:divide-[#20232B]">
                 {users.map((u) => (
                   <div
                     key={u.id}
                     className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs"
                   >
                     <div>
-                      <div className="flex items-center gap-2">
-                        <UserCheck className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#D4AE5D]" />
-                        <span className="font-semibold text-sm text-[#0A1628] dark:text-slate-100">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <UserCheck className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#60A5FA]" />
+                        <span className="font-semibold text-sm text-[#0A1628] dark:text-white">
                           {u.displayName}
                         </span>
-                        <span className="font-mono-tabular text-slate-500">@{u.username}</span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 dark:bg-[#131926] text-slate-700 dark:text-slate-200">
-                          {u.role}
-                        </span>
+                        <span className="font-mono-tabular text-slate-500 dark:text-[#A1A1AA]">@{u.username}</span>
+                        <ChamberBadge tone="neutral">{u.role.toUpperCase()}</ChamberBadge>
                         {!u.isActive && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700">
-                            DEACTIVATED
-                          </span>
+                          <ChamberBadge tone="danger">DEACTIVATED</ChamberBadge>
                         )}
                         {u.totpEnabled && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
-                            2FA Enabled
-                          </span>
+                          <ChamberBadge tone="success">2FA Enabled</ChamberBadge>
                         )}
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5">
+                      <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] mt-0.5">
                         {u.role === 'admin'
                           ? 'Full Chamber & Server Administration'
                           : 'Remote Access: Create new drafts & copy existing documents; Existing chamber files strictly read-only'}
@@ -1254,30 +1218,31 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
+                      <ChamberButton
+                        variant="secondary"
+                        size="sm"
                         onClick={() => setResetPwdTargetId(resetPwdTargetId === u.id ? null : u.id)}
-                        className="px-2.5 py-1 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg"
                       >
                         Reset Password
-                      </button>
+                      </ChamberButton>
                       {u.totpEnabled && (
-                        <button
-                          type="button"
+                        <ChamberButton
+                          variant="secondary"
+                          size="sm"
                           onClick={() => void disableAdminUserTotp(u.id).then(loadAllAdminData)}
-                          className="px-2.5 py-1 text-xs border border-amber-300 text-amber-800 rounded-lg"
+                          className="border-amber-300 dark:border-[#F59E0B]/35 text-amber-800 dark:text-amber-300"
                         >
                           Reset 2FA
-                        </button>
+                        </ChamberButton>
                       )}
                       {u.id !== sessionState.currentUser?.id && (
-                        <button
-                          type="button"
+                        <ChamberButton
+                          variant="secondary"
+                          size="sm"
                           onClick={() => void toggleAdminUserActive(u.id).then(loadAllAdminData)}
-                          className="px-2.5 py-1 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg"
                         >
                           {u.isActive ? 'Deactivate' : 'Activate'}
-                        </button>
+                        </ChamberButton>
                       )}
                     </div>
                   </div>
@@ -1286,47 +1251,42 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
               {resetPwdTargetId && (
                 <form
                   onSubmit={handleResetUserPassword}
-                  className="p-4 bg-slate-50 dark:bg-[#0B0E14] border-t border-slate-200 dark:border-[#1E2533] flex flex-wrap items-center gap-2"
+                  className="p-4 bg-slate-50 dark:bg-[#0B0B0B] border-t border-slate-200 dark:border-[#20232B] flex flex-wrap items-center gap-2"
                 >
-                  <input
+                  <ChamberInput
                     type="password"
+                    inputSize="sm"
                     required
                     minLength={8}
                     value={resetPwdValue}
                     onChange={(e) => setResetPwdValue(e.target.value)}
                     placeholder="Enter new password (min 8 chars)"
-                    className="px-3 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg flex-1 min-w-[220px]"
+                    className="flex-1 min-w-[220px]"
                   />
-                  <button
-                    type="submit"
-                    className="px-3 py-1.5 text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg"
-                  >
+                  <ChamberButton type="submit" variant="primary" size="sm">
                     Save New Password
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setResetPwdTargetId(null)}
-                    className="px-3 py-1.5 text-xs border border-slate-300 rounded-lg"
-                  >
+                  </ChamberButton>
+                  <ChamberButton variant="secondary" size="sm" onClick={() => setResetPwdTargetId(null)}>
                     Cancel
-                  </button>
+                  </ChamberButton>
                 </form>
               )}
             </div>
 
             {/* Security Configuration */}
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] bg-slate-50/50 dark:bg-[#0B0E14] space-y-3 text-xs">
-              <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 flex items-center gap-2">
-                <Shield className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+            <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-slate-50/50 dark:bg-[#0B0B0B] space-y-3 text-xs">
+              <div className="text-sm font-semibold text-[#0A1628] dark:text-white flex items-center gap-2">
+                <Shield className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
                 <span>Authentication, Lockout &amp; Session Expiration Policy</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] text-slate-600 dark:text-[#A1A1AA] mb-1">
                     Session Timeout (Minutes)
                   </label>
-                  <input
+                  <ChamberInput
                     type="number"
+                    inputSize="sm"
                     min={15}
                     max={10080}
                     defaultValue={serverStatus.config.sessionTtlMinutes}
@@ -1335,15 +1295,16 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                         configPatch: { sessionTtlMinutes: Number(e.target.value) || 480 },
                       })
                     }
-                    className="w-full px-3 py-1.5 font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="font-mono-tabular"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] text-slate-600 dark:text-[#A1A1AA] mb-1">
                     Max Failed Attempts Before Lockout
                   </label>
-                  <input
+                  <ChamberInput
                     type="number"
+                    inputSize="sm"
                     min={3}
                     max={20}
                     defaultValue={serverStatus.config.maxFailedLoginAttempts}
@@ -1352,15 +1313,16 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                         configPatch: { maxFailedLoginAttempts: Number(e.target.value) || 5 },
                       })
                     }
-                    className="w-full px-3 py-1.5 font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="font-mono-tabular"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] text-slate-600 dark:text-[#A1A1AA] mb-1">
                     Account Lockout Duration (Minutes)
                   </label>
-                  <input
+                  <ChamberInput
                     type="number"
+                    inputSize="sm"
                     min={1}
                     max={1440}
                     defaultValue={serverStatus.config.lockoutMinutes}
@@ -1369,7 +1331,7 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                         configPatch: { lockoutMinutes: Number(e.target.value) || 15 },
                       })
                     }
-                    className="w-full px-3 py-1.5 font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="font-mono-tabular"
                   />
                 </div>
               </div>
@@ -1384,6 +1346,7 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                       },
                     })
                   }
+                  className="accent-[#0A1628] dark:accent-[#1677FF]"
                 />
                 <span>Require login even on Windows localhost</span>
               </label>
@@ -1394,14 +1357,14 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
         {/* ==================== SUBTAB 4: REMOTE ACCESS (TAILSCALE) ==================== */}
         {activeSubTab === 'remote' && serverStatus && (
           <div className="space-y-4">
-            <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] bg-slate-50/50 dark:bg-[#0B0E14] space-y-4 text-xs">
+            <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-slate-50/50 dark:bg-[#0B0B0B] space-y-4 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100 flex items-center gap-2">
-                    <Globe className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
+                  <div className="text-sm font-semibold text-[#0A1628] dark:text-white flex items-center gap-2">
+                    <Globe className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />
                     <span>Optional Private Remote Access via Tailscale (Disabled by Default)</span>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-slate-500 dark:text-[#A1A1AA] mt-0.5">
                     Never exposes raw ports or SQLite directly to the public internet. Uses your encrypted Tailscale tailnet only when explicitly enabled.
                   </p>
                 </div>
@@ -1418,14 +1381,15 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                         },
                       })
                     }
+                    className="accent-[#0A1628] dark:accent-[#1677FF]"
                   />
                   <span>Enable Tailscale Remote Access</span>
                 </label>
               </div>
 
-              <div className="p-3 rounded-lg bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] space-y-1.5">
+              <div className="p-3 rounded-xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Tailscale Status on Host:</span>
+                  <span className="text-slate-500 dark:text-[#A1A1AA]">Tailscale Status on Host:</span>
                   <span
                     className={`font-semibold ${
                       serverStatus.tailscale.running
@@ -1442,7 +1406,7 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                 </div>
                 {serverStatus.tailscale.ipv4 && (
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Tailscale IPv4:</span>
+                    <span className="text-slate-500 dark:text-[#A1A1AA]">Tailscale IPv4:</span>
                     <span className="font-mono-tabular font-semibold">
                       {serverStatus.tailscale.ipv4}
                     </span>
@@ -1450,16 +1414,16 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                 )}
                 {serverStatus.tailscale.magicDnsName && (
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500">MagicDNS Hostname:</span>
+                    <span className="text-slate-500 dark:text-[#A1A1AA]">MagicDNS Hostname:</span>
                     <span className="font-mono-tabular font-semibold">
                       {serverStatus.tailscale.magicDnsName}
                     </span>
                   </div>
                 )}
-                <div className="text-slate-500 pt-1">{serverStatus.tailscale.note}</div>
+                <div className="text-slate-500 dark:text-[#A1A1AA] pt-1">{serverStatus.tailscale.note}</div>
               </div>
 
-              <div className="p-3 rounded-lg bg-slate-900 text-slate-200 font-mono-tabular text-[11px] space-y-1">
+              <div className="p-3 rounded-xl bg-slate-900 dark:bg-[#050505] border border-transparent dark:border-[#20232B] text-slate-200 font-mono-tabular text-[11px] space-y-1">
                 <div className="text-slate-400">
                   Recommended Encrypted Tailscale HTTPS Proxy Command (on Windows Host):
                 </div>
@@ -1468,28 +1432,29 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
 
               <div className="flex flex-wrap items-end gap-2">
                 <div className="flex-1 min-w-[240px]">
-                  <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] text-slate-600 dark:text-[#A1A1AA] mb-1">
                     Saved Tailscale HTTPS / MagicDNS URL (Optional Reference)
                   </label>
-                  <input
+                  <ChamberInput
                     type="text"
+                    inputSize="sm"
                     value={tailscaleUrlInput}
                     onChange={(e) => setTailscaleUrlInput(e.target.value)}
                     placeholder="https://chamber-pc.tailnet-name.ts.net"
-                    className="w-full px-3 py-1.5 font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                    className="font-mono-tabular"
                   />
                 </div>
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="primary"
+                  size="sm"
                   onClick={() =>
                     void handleServerAction('update_config', {
                       configPatch: { tailscaleHttpsUrl: tailscaleUrlInput },
                     })
                   }
-                  className="px-3 py-1.5 font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg"
                 >
                   Save URL
-                </button>
+                </ChamberButton>
               </div>
             </div>
           </div>
@@ -1499,13 +1464,14 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
         {activeSubTab === 'logs' && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs text-slate-500 dark:text-slate-400">
+              <div className="text-xs text-slate-500 dark:text-[#A1A1AA]">
                 Append-only administrator audit log (persisted in SQLite + JSONL under Chamber Draft/Audit Logs/). Non-admin users cannot read or delete these logs.
               </div>
-              <select
+              <ChamberSelect
+                selectSize="sm"
                 value={logCategoryFilter}
                 onChange={(e) => setLogCategoryFilter(e.target.value)}
-                className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                className="w-auto"
               >
                 <option value="ALL">All Categories</option>
                 <option value="Auth">Auth</option>
@@ -1515,32 +1481,26 @@ export const NetworkDeviceAccessPanel: React.FC<NetworkDeviceAccessPanelProps> =
                 <option value="Document">Documents</option>
                 <option value="Server">Server &amp; Backups</option>
                 <option value="Security">Security</option>
-              </select>
+              </ChamberSelect>
             </div>
 
-            <div className="max-h-96 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#1E2533] divide-y divide-slate-100 dark:divide-[#161B26]">
+            <div className="max-h-96 overflow-y-auto rounded-2xl border border-slate-200 dark:border-[#20232B] divide-y divide-slate-100 dark:divide-[#20232B] bg-white dark:bg-[#080808]">
               {serverLogs.map((entry) => (
-                <div key={entry.id} className="px-4 py-2.5 text-xs">
+                <div key={entry.id} className="px-4 py-2.5 text-xs hover:bg-slate-50/70 dark:hover:bg-[#0B0B0B] transition-colors">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
-                          entry.outcome === 'denied'
-                            ? 'bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300'
-                            : 'bg-slate-100 dark:bg-[#131926] text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        {entry.category}
-                      </span>
-                      <span className="font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                      <ChamberBadge tone={entry.outcome === 'denied' ? 'danger' : 'neutral'}>
+                        {entry.category.toUpperCase()}
+                      </ChamberBadge>
+                      <span className="font-semibold text-[#0A1628] dark:text-white truncate">
                         {entry.action}
                       </span>
                     </div>
-                    <span className="font-mono-tabular text-[11px] text-slate-400 shrink-0">
+                    <span className="font-mono-tabular text-[11px] text-slate-400 dark:text-[#71717A] shrink-0">
                       {new Date(entry.timestamp).toLocaleString('en-IN')}
                     </span>
                   </div>
-                  <div className="text-slate-600 dark:text-slate-400 mt-0.5">
+                  <div className="text-slate-600 dark:text-[#A1A1AA] mt-0.5">
                     {entry.details}
                     {entry.actorUsername ? ` · User: @${entry.actorUsername}` : ''}
                     {entry.ipAddress ? ` · IP: ${entry.ipAddress}` : ''}

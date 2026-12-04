@@ -589,7 +589,7 @@ export const WorkplanView: React.FC<WorkplanViewProps> = ({
             size="sm"
             onClick={() => void handleLoadDemoData()}
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#C59B43]" />
+            <Sparkles className="w-3.5 h-3.5 text-[#C59B43] dark:text-[#60A5FA]" />
             <span>Load sample data</span>
           </ChamberButton>
         </div>
@@ -627,7 +627,7 @@ export const WorkplanView: React.FC<WorkplanViewProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => openExistingItem(item)}
-                  className="chamber-card-interactive text-left rounded-2xl border border-[#C59B43]/55 bg-white dark:bg-[#080808] p-4 flex items-start gap-3.5"
+                  className="chamber-card-interactive text-left rounded-2xl border border-[#C59B43]/55 dark:border-[#1677FF]/55 bg-white dark:bg-[#080808] p-4 flex items-start gap-3.5"
                 >
                   <MiniLiquidVessel progress={100} status={item.status} size="sm" />
                   <div className="min-w-0 flex-1 space-y-1.5">
@@ -1026,7 +1026,7 @@ export const WorkplanView: React.FC<WorkplanViewProps> = ({
                       size="sm"
                       onClick={() => void handleLoadDemoData()}
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-[#C59B43]" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#C59B43] dark:text-[#60A5FA]" />
                       <span>Load sample data</span>
                     </ChamberButton>
                   </div>
@@ -1223,7 +1223,7 @@ export const WorkplanView: React.FC<WorkplanViewProps> = ({
                               type="button"
                               onClick={() => setDeleteTarget(item)}
                               aria-label={`Delete ${item.title}`}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-red-500"
+                              className="p-1.5 rounded-xl text-slate-400 hover:text-red-500"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1297,7 +1297,7 @@ export const WorkplanView: React.FC<WorkplanViewProps> = ({
                     return (
                       <div
                         key={`blank-${idx}`}
-                        className="min-h-[86px] rounded-xl bg-slate-50/40 dark:bg-[#050505]/40 border border-slate-100 dark:border-[#16181F]"
+                        className="min-h-[86px] rounded-xl bg-slate-50/40 dark:bg-[#050505]/40 border border-slate-100 dark:border-[#20232B]/70"
                       />
                     );
                   }

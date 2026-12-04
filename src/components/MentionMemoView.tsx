@@ -1,11 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertCircle,
   Calendar,
-  CheckCircle2,
+  ClipboardList,
   Download,
   FileCheck2,
-  FileCode2,
   FileText,
   Printer,
   RefreshCw,
@@ -15,6 +13,18 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import {
+  ChamberBadge,
+  ChamberButton,
+  ChamberHeroBanner,
+  ChamberInput,
+  ChamberSelect,
+  ChamberTextarea,
+  EmptyState,
+  SectionHeader,
+  StatusNotice,
+  SurfaceCard,
+} from './ui/ChamberPrimitives';
 import {
   CaseMatter,
   ChamberUser,
@@ -677,7 +687,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
     : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 chamber-stage-enter">
       <input
         ref={fileInputRef}
         type="file"
@@ -686,313 +696,291 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
         className="hidden"
       />
 
-      {notice && (
-        <div
-          className={`flex items-start gap-2.5 px-4 py-3 rounded-xl border text-xs ${
-            notice.type === 'success'
-              ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/50 text-emerald-900 dark:text-emerald-200'
-              : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800/50 text-red-900 dark:text-red-200'
-          }`}
-        >
-          {notice.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
-          )}
-          <span>{notice.msg}</span>
-        </div>
-      )}
-
-      {/* Constant Format Header Card */}
-      <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <FileCode2 className="w-4 h-4 text-[#C59B43]" />
-              <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
-                Constant Mention Memo Format (Single-Page Across All Case Types)
-              </h3>
-              <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-100 dark:bg-[#101622] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#232B3A]">
-                1 Page A4 Document
+      <ChamberHeroBanner
+        compact
+        icon={ClipboardList}
+        title="Mention Memo Desk"
+        subtitle={
+          mentionMemoFormat
+            ? `Active format: ${mentionMemoFormat.fileName} (${mentionMemoFormat.archiveFormat.toUpperCase()} · ${(mentionMemoFormat.fileSizeBytes / 1024).toFixed(1)} KB · ${mappedSlotCount} mapped fields)`
+            : 'Upload your chamber’s constant .docx or .odt Mention Memo format once, or use the standard single-page A4 High Court layout across all case types.'
+        }
+        contextChips={
+          <>
+            <span className="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-white">
+              1 Page A4 Document
+            </span>
+            <span className="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-white font-sans tabular-nums">
+              {mentionMemos.length} Saved Memo{mentionMemos.length === 1 ? '' : 's'}
+            </span>
+            {mentionMemoFormat && (
+              <span className="px-2.5 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/35 text-emerald-100">
+                Exact {mentionMemoFormat.archiveFormat.toUpperCase()} Clone Ready
               </span>
-            </div>
-            {mentionMemoFormat ? (
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Active Format:{' '}
-                <span className="font-medium text-[#0A1628] dark:text-[#E6C885]">
-                  {mentionMemoFormat.fileName}
-                </span>{' '}
-                ({mentionMemoFormat.archiveFormat.toUpperCase()} ·{' '}
-                {(mentionMemoFormat.fileSizeBytes / 1024).toFixed(1)} KB · {mappedSlotCount}{' '}
-                fillable fields mapped, remaining format preserved verbatim)
-              </p>
-            ) : (
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Upload your chamber’s constant <span className="font-medium">.docx</span> or{' '}
-                <span className="font-medium">.odt</span> Mention Memo format once. It will be
-                reused across all case types to generate a clean single-page output.
-              </p>
             )}
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
+          </>
+        }
+        actions={
+          <>
             {!isNonAdminRemote && (
-              <button
-                type="button"
+              <ChamberButton
+                variant="gold"
+                size="sm"
                 disabled={isUploadingFormat}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black transition-colors disabled:opacity-60"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>
                   {isUploadingFormat
                     ? 'Inspecting Format...'
                     : mentionMemoFormat
-                      ? 'Replace Format (.docx / .odt)'
-                      : 'Upload Constant Format (.docx / .odt)'}
+                      ? 'Replace Format'
+                      : 'Upload Format (.docx / .odt)'}
                 </span>
-              </button>
+              </ChamberButton>
             )}
-
             {!isNonAdminRemote && mentionMemoFormat && (
-              <button
-                type="button"
+              <ChamberButton
+                variant="translucent"
+                size="sm"
                 onClick={() => setShowSlotMapper((s) => !s)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#141A26] transition-colors"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#C59B43]" />
-                <span>{showSlotMapper ? 'Hide Field Mapping' : `Field Mapping (${mappedSlotCount})`}</span>
-              </button>
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>
+                  {showSlotMapper ? 'Hide Field Mapping' : `Field Mapping (${mappedSlotCount})`}
+                </span>
+              </ChamberButton>
             )}
-
-            <button
-              type="button"
+            <ChamberButton
+              variant="translucent"
+              size="sm"
               onClick={handleDownloadStarterDocx}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#141A26] transition-colors"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Starter .DOCX</span>
-            </button>
-
+            </ChamberButton>
             {!isNonAdminRemote && mentionMemoFormat && (
-              <button
-                type="button"
+              <ChamberButton
+                variant="danger"
+                size="sm"
                 onClick={handleRemoveConstantFormat}
                 title="Clear uploaded format"
-                className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-lg border border-red-200 dark:border-red-900/50 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                aria-label="Clear uploaded format"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              </ChamberButton>
             )}
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        {/* Inline Field Slot Mapper for Uploaded Constant Format */}
-        {mentionMemoFormat && showSlotMapper && (
-          <div className="pt-4 border-t border-slate-200 dark:border-[#1E2533] space-y-3">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h4 className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
-                  Uploaded Format Slot Mapping
-                </h4>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Choose which lines or table cells in your uploaded file stay fixed verbatim and
-                  which ones receive the Mention Memo details.
-                </p>
-              </div>
-              <button
-                type="button"
+      {notice && (
+        <StatusNotice
+          tone={notice.type === 'success' ? 'success' : 'error'}
+          message={notice.msg}
+          onDismiss={() => setNotice(null)}
+        />
+      )}
+
+      {/* Inline Field Slot Mapper for Uploaded Constant Format */}
+      {mentionMemoFormat && showSlotMapper && (
+        <SurfaceCard className="chamber-stage-enter space-y-3.5">
+          <SectionHeader
+            title="Uploaded Format Slot Mapping"
+            subtitle="Choose which lines or table cells in your uploaded file stay fixed verbatim and which ones receive the Mention Memo details."
+            action={
+              <ChamberButton
+                variant="primary"
+                size="sm"
                 onClick={handleRefreshExactOutput}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Apply &amp; Preview</span>
-              </button>
-            </div>
+              </ChamberButton>
+            }
+          />
 
-            <div className="max-h-80 overflow-y-auto border border-slate-200 dark:border-[#1E2533] rounded-lg divide-y divide-slate-100 dark:divide-[#1A202C]">
-              {mentionMemoFormat.slotMappings
-                .filter((m) => m.originalText.trim().length > 0)
-                .map((m) => {
-                  const hasMultiCell = Boolean(m.cellMappings && m.cellMappings.length > 1);
-                  return (
-                    <div
-                      key={m.nodeId}
-                      className="grid grid-cols-1 md:grid-cols-12 gap-2 px-3 py-2 text-xs items-center bg-white dark:bg-[#090C12]"
-                    >
-                      <div className="md:col-span-5 min-w-0">
-                        <span className="inline-block text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-100 dark:bg-[#131A26] text-slate-600 dark:text-slate-400 mr-1.5">
-                          {m.kind === 'table_row' ? 'ROW' : 'TEXT'}
-                        </span>
-                        <span className="text-slate-800 dark:text-slate-200 break-words">
-                          {m.cells && m.cells.length > 0
-                            ? m.cells.join('  |  ')
-                            : m.originalText}
-                        </span>
-                      </div>
+          <div className="max-h-80 overflow-y-auto border border-slate-200 dark:border-[#20232B] rounded-xl divide-y divide-slate-100 dark:divide-[#20232B]">
+            {mentionMemoFormat.slotMappings
+              .filter((m) => m.originalText.trim().length > 0)
+              .map((m) => {
+                const hasMultiCell = Boolean(m.cellMappings && m.cellMappings.length > 1);
+                return (
+                  <div
+                    key={m.nodeId}
+                    className="grid grid-cols-1 md:grid-cols-12 gap-2.5 px-3.5 py-2.5 text-xs items-center bg-white dark:bg-[#080808]"
+                  >
+                    <div className="md:col-span-5 min-w-0">
+                      <ChamberBadge tone="neutral" className="mr-1.5 font-mono uppercase text-[10px]">
+                        {m.kind === 'table_row' ? 'ROW' : 'TEXT'}
+                      </ChamberBadge>
+                      <span className="text-slate-800 dark:text-slate-200 break-words">
+                        {m.cells && m.cells.length > 0
+                          ? m.cells.join('  |  ')
+                          : m.originalText}
+                      </span>
+                    </div>
 
-                      <div className="md:col-span-2">
-                        <select
-                          value={m.action}
-                          onChange={(e) => {
-                            const nextAction = e.target.value as 'keep' | 'replace';
-                            void handleUpdateSlotMapping(m.nodeId, {
-                              action: nextAction,
-                              fieldKey:
-                                nextAction === 'replace' ? m.fieldKey || 'custom' : undefined,
-                              targetCellIndex:
-                                nextAction === 'replace' &&
-                                m.kind === 'table_row' &&
-                                m.cells &&
-                                m.cells.length > 0
-                                  ? m.targetCellIndex ?? m.cells.length - 1
-                                  : undefined,
-                            });
-                          }}
-                          className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
-                        >
-                          <option value="keep">Keep Verbatim</option>
-                          <option value="replace">Fill / Replace</option>
-                        </select>
-                      </div>
+                    <div className="md:col-span-2">
+                      <ChamberSelect
+                        selectSize="sm"
+                        value={m.action}
+                        onChange={(e) => {
+                          const nextAction = e.target.value as 'keep' | 'replace';
+                          void handleUpdateSlotMapping(m.nodeId, {
+                            action: nextAction,
+                            fieldKey:
+                              nextAction === 'replace' ? m.fieldKey || 'custom' : undefined,
+                            targetCellIndex:
+                              nextAction === 'replace' &&
+                              m.kind === 'table_row' &&
+                              m.cells &&
+                              m.cells.length > 0
+                                ? m.targetCellIndex ?? m.cells.length - 1
+                                : undefined,
+                          });
+                        }}
+                      >
+                        <option value="keep">Keep Verbatim</option>
+                        <option value="replace">Fill / Replace</option>
+                      </ChamberSelect>
+                    </div>
 
-                      <div className="md:col-span-3">
-                        {m.action === 'replace' ? (
-                          hasMultiCell ? (
-                            <div className="space-y-1">
-                              {m.cellMappings!.map((cm) => (
-                                <div key={cm.cellIndex} className="flex items-center gap-1">
-                                  <span className="text-[10px] text-slate-500 shrink-0">
-                                    C{cm.cellIndex + 1}:
-                                  </span>
-                                  <select
-                                    value={cm.fieldKey}
-                                    onChange={(e) => {
-                                      const nextCellsMap = m.cellMappings!.map((item) =>
-                                        item.cellIndex === cm.cellIndex
-                                          ? {
-                                              ...item,
-                                              fieldKey: e.target.value as MentionMemoFieldKey,
-                                            }
-                                          : item
-                                      );
-                                      void handleUpdateSlotMapping(m.nodeId, {
-                                        cellMappings: nextCellsMap,
-                                      });
-                                    }}
-                                    className="w-full px-1.5 py-0.5 text-[11px] rounded border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
-                                  >
-                                    {FIELD_KEYS_LIST.map((fk) => (
-                                      <option key={fk} value={fk}>
-                                        {MENTION_MEMO_FIELD_LABELS[fk]}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <select
-                              value={m.fieldKey || 'custom'}
-                              onChange={(e) =>
-                                void handleUpdateSlotMapping(m.nodeId, {
-                                  fieldKey: e.target.value as MentionMemoFieldKey,
-                                })
-                              }
-                              className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
-                            >
-                              {FIELD_KEYS_LIST.map((fk) => (
-                                <option key={fk} value={fk}>
-                                  {MENTION_MEMO_FIELD_LABELS[fk]}
-                                </option>
-                              ))}
-                            </select>
-                          )
+                    <div className="md:col-span-3">
+                      {m.action === 'replace' ? (
+                        hasMultiCell ? (
+                          <div className="space-y-1">
+                            {m.cellMappings!.map((cm) => (
+                              <div key={cm.cellIndex} className="flex items-center gap-1">
+                                <span className="text-[10px] text-slate-500 dark:text-[#A1A1AA] shrink-0">
+                                  C{cm.cellIndex + 1}:
+                                </span>
+                                <ChamberSelect
+                                  selectSize="sm"
+                                  value={cm.fieldKey}
+                                  onChange={(e) => {
+                                    const nextCellsMap = m.cellMappings!.map((item) =>
+                                      item.cellIndex === cm.cellIndex
+                                        ? {
+                                            ...item,
+                                            fieldKey: e.target.value as MentionMemoFieldKey,
+                                          }
+                                        : item
+                                    );
+                                    void handleUpdateSlotMapping(m.nodeId, {
+                                      cellMappings: nextCellsMap,
+                                    });
+                                  }}
+                                >
+                                  {FIELD_KEYS_LIST.map((fk) => (
+                                    <option key={fk} value={fk}>
+                                      {MENTION_MEMO_FIELD_LABELS[fk]}
+                                    </option>
+                                  ))}
+                                </ChamberSelect>
+                              </div>
+                            ))}
+                          </div>
                         ) : (
-                          <span className="text-[11px] text-slate-400">Constant layout text</span>
-                        )}
-                      </div>
-
-                      <div className="md:col-span-2">
-                        {m.action === 'replace' &&
-                          !hasMultiCell &&
-                          m.kind === 'table_row' &&
-                          m.cells &&
-                          m.cells.length > 1 && (
-                            <select
-                              value={m.targetCellIndex ?? m.cells.length - 1}
-                              onChange={(e) =>
-                                void handleUpdateSlotMapping(m.nodeId, {
-                                  targetCellIndex: Number(e.target.value),
-                                })
-                              }
-                              className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
-                              title="Which table cell receives the value"
-                            >
-                              {m.cells.map((_, ci) => (
-                                <option key={ci} value={ci}>
-                                  Cell {ci + 1}
-                                </option>
-                              ))}
-                            </select>
-                          )}
-                        {m.action === 'replace' && m.kind !== 'table_row' && (
-                          <input
-                            type="text"
-                            value={m.prefixLabel || ''}
+                          <ChamberSelect
+                            selectSize="sm"
+                            value={m.fieldKey || 'custom'}
                             onChange={(e) =>
                               void handleUpdateSlotMapping(m.nodeId, {
-                                prefixLabel: e.target.value,
+                                fieldKey: e.target.value as MentionMemoFieldKey,
                               })
                             }
-                            placeholder="Label prefix (opt.)"
-                            className="w-full px-2 py-1 text-xs rounded border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
-                            title="Optional label prefix to keep before value, e.g. 'Institution No.: '"
-                          />
-                        )}
-                      </div>
+                          >
+                            {FIELD_KEYS_LIST.map((fk) => (
+                              <option key={fk} value={fk}>
+                                {MENTION_MEMO_FIELD_LABELS[fk]}
+                              </option>
+                            ))}
+                          </ChamberSelect>
+                        )
+                      ) : (
+                        <span className="text-[11px] text-slate-400 dark:text-[#71717A]">
+                          Constant layout text
+                        </span>
+                      )}
                     </div>
-                  );
-                })}
-            </div>
+
+                    <div className="md:col-span-2">
+                      {m.action === 'replace' &&
+                        !hasMultiCell &&
+                        m.kind === 'table_row' &&
+                        m.cells &&
+                        m.cells.length > 1 && (
+                          <ChamberSelect
+                            selectSize="sm"
+                            value={m.targetCellIndex ?? m.cells.length - 1}
+                            onChange={(e) =>
+                              void handleUpdateSlotMapping(m.nodeId, {
+                                targetCellIndex: Number(e.target.value),
+                              })
+                            }
+                            title="Which table cell receives the value"
+                          >
+                            {m.cells.map((_, ci) => (
+                              <option key={ci} value={ci}>
+                                Cell {ci + 1}
+                              </option>
+                            ))}
+                          </ChamberSelect>
+                        )}
+                      {m.action === 'replace' && m.kind !== 'table_row' && (
+                        <ChamberInput
+                          inputSize="sm"
+                          type="text"
+                          value={m.prefixLabel || ''}
+                          onChange={(e) =>
+                            void handleUpdateSlotMapping(m.nodeId, {
+                              prefixLabel: e.target.value,
+                            })
+                          }
+                          placeholder="Label prefix (opt.)"
+                          title="Optional label prefix to keep before value, e.g. 'Institution No.: '"
+                        />
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
           </div>
-        )}
-      </section>
+        </SurfaceCard>
+      )}
 
       {/* Main Two-Column Generator + Single-Page Preview */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left: Mention Memo Particulars Form */}
-        <section className="xl:col-span-5 bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-[#1E2533]">
-            <div>
-              <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
-                Mention Memo Particulars
-              </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Constant single-page format across all case types
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedRecordId(null);
-                setValues(createInitialMentionMemoValues(settings));
-              }}
-              className="text-xs text-slate-500 hover:text-[#0A1628] dark:text-slate-400 dark:hover:text-slate-200"
-            >
-              Reset Form
-            </button>
-          </div>
+        <SurfaceCard className="xl:col-span-5 space-y-4">
+          <SectionHeader
+            title="Mention Memo Particulars"
+            subtitle="Constant single-page format across all case types"
+            className="pb-3 border-b border-slate-200 dark:border-[#20232B]"
+            action={
+              <ChamberButton
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSelectedRecordId(null);
+                  setValues(createInitialMentionMemoValues(settings));
+                }}
+              >
+                Reset Form
+              </ChamberButton>
+            }
+          />
 
           {/* Load from Existing Chamber Matter */}
           <div>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
               Quick-Fill from Existing Case Matter (Optional)
             </label>
-            <select
+            <ChamberSelect
+              selectSize="sm"
               value={values.matterId || ''}
               onChange={(e) => handleSelectMatter(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
             >
               <option value="">-- Enter particulars manually or select a saved matter --</option>
               {cases.map((c) => (
@@ -1001,15 +989,15 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   {c.title} ({c.proceedingName})
                 </option>
               ))}
-            </select>
+            </ChamberSelect>
           </div>
 
           {/* Constant 4th Line Banner */}
-          <div className="px-3 py-2 rounded-lg bg-slate-50 dark:bg-[#0D1119] border border-slate-200 dark:border-[#232B3A]">
-            <div className="text-[10px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          <div className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B]">
+            <div className="text-[10px] font-medium uppercase tracking-wider text-slate-500 dark:text-[#A1A1AA]">
               Constant 4th Line on Memo
             </div>
-            <div className="text-xs font-semibold text-[#0A1628] dark:text-[#E6C885] mt-0.5">
+            <div className="text-xs font-semibold text-[#0A1628] dark:text-[#60A5FA] mt-0.5">
               Special Request by the Petitioner for urgently listing the case
             </div>
           </div>
@@ -1020,7 +1008,8 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Court / Bench
               </label>
-              <select
+              <ChamberSelect
+                selectSize="sm"
                 value={
                   MADHYA_PRADESH_COURTS.includes(values.court) ? values.court : '__custom__'
                 }
@@ -1040,7 +1029,6 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                     }));
                   }
                 }}
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               >
                 {MADHYA_PRADESH_COURTS.map((ct) => (
                   <option key={ct} value={ct}>
@@ -1050,7 +1038,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                 {!MADHYA_PRADESH_COURTS.includes(values.court) && (
                   <option value="__custom__">{values.court}</option>
                 )}
-              </select>
+              </ChamberSelect>
             </div>
 
             {/* 1. Petitioner & Respondent Name (One of each) */}
@@ -1058,14 +1046,14 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Petitioner Name (One)
               </label>
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 value={values.petitionerName}
                 onChange={(e) =>
                   setValues((prev) => ({ ...prev, petitionerName: e.target.value }))
                 }
                 placeholder="e.g. RAMESH KUMAR SHARMA"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
 
@@ -1073,14 +1061,14 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Respondent Name (One)
               </label>
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 value={values.respondentName}
                 onChange={(e) =>
                   setValues((prev) => ({ ...prev, respondentName: e.target.value }))
                 }
                 placeholder="e.g. STATE OF MADHYA PRADESH"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
 
@@ -1089,7 +1077,8 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Institution No. of the Case
               </label>
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 value={values.institutionNo}
                 onChange={(e) =>
@@ -1100,7 +1089,6 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   }))
                 }
                 placeholder="e.g. W.P. No. 14210 / 2026 or Filing No."
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
 
@@ -1108,7 +1096,8 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Case Type / Proceeding
               </label>
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 list="mention-memo-proceeding-types"
                 value={values.proceedingType}
@@ -1116,7 +1105,6 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   setValues((prev) => ({ ...prev, proceedingType: e.target.value }))
                 }
                 placeholder="e.g. Writ Petition / Bail / Appeal"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
               <datalist id="mention-memo-proceeding-types">
                 {allProceedingNames.map((pn) => (
@@ -1130,14 +1118,14 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Whether office pointed out any default(s):
               </label>
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 value={values.officeDefaults}
                 onChange={(e) =>
                   setValues((prev) => ({ ...prev, officeDefaults: e.target.value }))
                 }
                 placeholder="No / Yes — Default(s) Cured"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
               <div className="flex flex-wrap gap-1.5">
                 {OFFICE_DEFAULT_PRESETS.map((opt) => (
@@ -1145,10 +1133,10 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                     key={opt}
                     type="button"
                     onClick={() => setValues((prev) => ({ ...prev, officeDefaults: opt }))}
-                    className={`px-2 py-0.5 text-[11px] rounded border transition-colors ${
+                    className={`px-2.5 py-0.5 text-[11px] rounded-lg border transition-colors ${
                       values.officeDefaults === opt
-                        ? 'border-[#C59B43] bg-[#C59B43]/15 text-[#0A1628] dark:text-[#F3D89B]'
-                        : 'border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0D1119] text-slate-600 dark:text-slate-300'
+                        ? 'border-[#C59B43] bg-[#C59B43]/15 text-[#0A1628] dark:border-[#1677FF] dark:bg-[#1677FF]/15 dark:text-[#60A5FA]'
+                        : 'border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
                     }`}
                   >
                     {opt}
@@ -1162,14 +1150,14 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Reason for Posting
               </label>
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 value={values.reasonForPosting}
                 onChange={(e) =>
                   setValues((prev) => ({ ...prev, reasonForPosting: e.target.value }))
                 }
                 placeholder="e.g. For Admission / For Orders on I.A. / For Bail"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
               <div className="flex flex-wrap gap-1.5">
                 {POSTING_REASON_PRESETS.map((reason) => (
@@ -1177,10 +1165,10 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                     key={reason}
                     type="button"
                     onClick={() => setValues((prev) => ({ ...prev, reasonForPosting: reason }))}
-                    className={`px-2 py-0.5 text-[11px] rounded border transition-colors ${
+                    className={`px-2.5 py-0.5 text-[11px] rounded-lg border transition-colors ${
                       values.reasonForPosting === reason
-                        ? 'border-[#C59B43] bg-[#C59B43]/15 text-[#0A1628] dark:text-[#F3D89B]'
-                        : 'border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0D1119] text-slate-600 dark:text-slate-300'
+                        ? 'border-[#C59B43] bg-[#C59B43]/15 text-[#0A1628] dark:border-[#1677FF] dark:bg-[#1677FF]/15 dark:text-[#60A5FA]'
+                        : 'border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
                     }`}
                   >
                     {reason}
@@ -1201,19 +1189,19 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                   type="button"
                   disabled={isPolishingUrgency}
                   onClick={handlePolishUrgency}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0A1628] dark:text-[#E6C885] hover:underline disabled:opacity-50"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0A1628] dark:text-[#60A5FA] hover:underline disabled:opacity-50"
                 >
-                  <Sparkles className="w-3 h-3 text-[#C59B43]" />
+                  <Sparkles className="w-3 h-3 text-[#C59B43] dark:text-[#60A5FA]" />
                   <span>{isPolishingUrgency ? 'Refining...' : 'Polish Urgency (AI)'}</span>
                 </button>
               )}
             </div>
-            <textarea
+            <ChamberTextarea
               rows={3}
               value={values.urgencyReason}
               onChange={(e) => setValues((prev) => ({ ...prev, urgencyReason: e.target.value }))}
               placeholder="State urgency (e.g. stay expiring, coercive notice, custody period, fresh admission)..."
-              className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
+              className="text-xs"
             />
             <div className="flex flex-wrap gap-1.5">
               {URGENCY_PRESETS.map((preset) => (
@@ -1226,7 +1214,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       urgencyReason: preset.text,
                     }))
                   }
-                  className="px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 hover:border-[#C59B43]/60 transition-colors"
+                  className="px-2.5 py-1 text-[11px] rounded-lg border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-slate-300 hover:border-[#C59B43] dark:hover:border-[#1677FF] transition-colors"
                 >
                   + {preset.label}
                 </button>
@@ -1241,17 +1229,17 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                 Date for which posting is prayed
               </label>
               <div className="flex items-center gap-1.5">
-                <input
+                <ChamberInput
+                  inputSize="sm"
                   type="text"
                   value={values.prayedPostingDate}
                   onChange={(e) =>
                     setValues((prev) => ({ ...prev, prayedPostingDate: e.target.value }))
                   }
                   placeholder="DD.MM.YYYY"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
                 <label
-                  className="relative inline-flex items-center justify-center p-2 rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-600 dark:text-slate-300 cursor-pointer hover:bg-slate-50 dark:hover:bg-[#141A26]"
+                  className="relative inline-flex items-center justify-center p-2 rounded-xl border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] text-slate-600 dark:text-slate-300 cursor-pointer hover:bg-slate-50 dark:hover:bg-[#101010] transition-colors"
                   title="Pick date from calendar"
                 >
                   <Calendar className="w-3.5 h-3.5" />
@@ -1280,7 +1268,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       prayedPostingDate: getRelativeWorkingDate(1),
                     }))
                   }
-                  className="px-2 py-0.5 text-[11px] rounded border border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0D1119] text-slate-600 dark:text-slate-300"
+                  className="px-2.5 py-0.5 text-[11px] rounded-lg border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] text-slate-600 dark:text-slate-300 hover:border-[#C59B43] dark:hover:border-[#1677FF] transition-colors"
                 >
                   Next Working Day
                 </button>
@@ -1292,7 +1280,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       prayedPostingDate: getRelativeWorkingDate(2),
                     }))
                   }
-                  className="px-2 py-0.5 text-[11px] rounded border border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0D1119] text-slate-600 dark:text-slate-300"
+                  className="px-2.5 py-0.5 text-[11px] rounded-lg border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] text-slate-600 dark:text-slate-300 hover:border-[#C59B43] dark:hover:border-[#1677FF] transition-colors"
                 >
                   +2 Days
                 </button>
@@ -1312,28 +1300,28 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       mentionDate: formatIndianDate(new Date()),
                     }))
                   }
-                  className="text-[11px] text-[#0A1628] dark:text-[#E6C885] hover:underline"
+                  className="text-[11px] text-[#0A1628] dark:text-[#60A5FA] hover:underline"
                 >
                   Reset Today
                 </button>
               </div>
-              <input
+              <ChamberInput
+                inputSize="sm"
                 type="text"
                 value={values.mentionDate}
                 onChange={(e) => setValues((prev) => ({ ...prev, mentionDate: e.target.value }))}
                 placeholder="DD.MM.YYYY"
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
               />
             </div>
           </div>
 
           {/* 8. Bottom-Right Advocate Name + Party Represented Selector */}
-          <div className="pt-3 border-t border-slate-200 dark:border-[#1E2533] space-y-3">
+          <div className="pt-3 border-t border-slate-200 dark:border-[#20232B] space-y-3">
             <div>
-              <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
+              <div className="text-xs font-semibold text-[#0A1628] dark:text-white">
                 Bottom-Right Counsel Sign-off
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
                 Placed at bottom-right with at least 3 blank lines above for signature, and
                 &ldquo;Counsel for the [Selected Party]&rdquo; directly below. Replaces any sample
                 counsel name (such as Shalom Benjamin) in uploaded formats.
@@ -1352,18 +1340,18 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       onClick={() =>
                         setValues((prev) => ({ ...prev, counselName: settings.advocateName }))
                       }
-                      className="text-[11px] text-[#0A1628] dark:text-[#E6C885] hover:underline"
+                      className="text-[11px] text-[#0A1628] dark:text-[#60A5FA] hover:underline"
                     >
                       Use Chamber Name
                     </button>
                   )}
                 </div>
-                <input
+                <ChamberInput
+                  inputSize="sm"
                   type="text"
                   value={values.counselName}
                   onChange={(e) => setValues((prev) => ({ ...prev, counselName: e.target.value }))}
                   placeholder="Advocate Name"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
 
@@ -1371,7 +1359,8 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Party Represented by Advocate
                 </label>
-                <select
+                <ChamberSelect
+                  selectSize="sm"
                   value={values.partyRepresented}
                   onChange={(e) => {
                     const nextParty = e.target.value as MentionMemoPartyRepresented;
@@ -1381,21 +1370,20 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       counselSide: buildCounselSideLine(nextParty),
                     }));
                   }}
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 >
                   {PARTY_REPRESENTED_OPTIONS.map((opt) => (
                     <option key={opt} value={opt}>
                       Counsel for the {opt}
                     </option>
                   ))}
-                </select>
+                </ChamberSelect>
               </div>
             </div>
           </div>
 
           {/* Optional Extra Fields (for custom uploaded formats) */}
-          <details className="pt-2 border-t border-slate-100 dark:border-[#1A202C]">
-            <summary className="text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer select-none">
+          <details className="pt-2 border-t border-slate-100 dark:border-[#20232B]">
+            <summary className="text-xs font-medium text-slate-600 dark:text-[#A1A1AA] cursor-pointer select-none">
               Additional Optional Fields (for custom uploaded templates)
             </summary>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
@@ -1403,66 +1391,66 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Registered Case No. (if different)
                 </label>
-                <input
+                <ChamberInput
+                  inputSize="sm"
                   type="text"
                   value={values.caseNumber}
                   onChange={(e) => setValues((prev) => ({ ...prev, caseNumber: e.target.value }))}
                   placeholder="e.g. M.Cr.C. No. 4120 / 2026"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Place
                 </label>
-                <input
+                <ChamberInput
+                  inputSize="sm"
                   type="text"
                   value={values.place}
                   onChange={(e) => setValues((prev) => ({ ...prev, place: e.target.value }))}
                   placeholder="Jabalpur (M.P.)"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Bench / Court Room No.
                 </label>
-                <input
+                <ChamberInput
+                  inputSize="sm"
                   type="text"
                   value={values.benchOrCourtRoom}
                   onChange={(e) =>
                     setValues((prev) => ({ ...prev, benchOrCourtRoom: e.target.value }))
                   }
                   placeholder="e.g. Court Room No. 04"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Cause List / Item No.
                 </label>
-                <input
+                <ChamberInput
+                  inputSize="sm"
                   type="text"
                   value={values.listTypeAndItemNo}
                   onChange={(e) =>
                     setValues((prev) => ({ ...prev, listTypeAndItemNo: e.target.value }))
                   }
                   placeholder="e.g. Motion List / Item No. 18"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Enrollment No. / Mobile
                 </label>
-                <input
+                <ChamberInput
+                  inputSize="sm"
                   type="text"
                   value={values.counselContact}
                   onChange={(e) =>
                     setValues((prev) => ({ ...prev, counselContact: e.target.value }))
                   }
                   placeholder="e.g. MP/1234/2018"
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                 />
               </div>
             </div>
@@ -1470,16 +1458,17 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
 
           {/* Custom Mapped Fields from Uploaded Format */}
           {customSlots.length > 0 && (
-            <div className="pt-3 border-t border-slate-200 dark:border-[#1E2533] space-y-2.5">
-              <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
+            <div className="pt-3 border-t border-slate-200 dark:border-[#20232B] space-y-2.5">
+              <div className="text-xs font-semibold text-[#0A1628] dark:text-white">
                 Additional Custom Fields from Uploaded Format
               </div>
               {customSlots.map((slot) => (
                 <div key={slot.nodeId}>
-                  <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                  <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                     {slot.customLabel || slot.originalText.slice(0, 60)}
                   </label>
-                  <input
+                  <ChamberInput
+                    inputSize="sm"
                     type="text"
                     value={values.customFieldValues[slot.nodeId] ?? ''}
                     onChange={(e) =>
@@ -1492,56 +1481,55 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                       }))
                     }
                     placeholder="Enter value for this slot..."
-                    className="w-full px-3 py-1.5 text-xs bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-[#232B3A] rounded-lg"
                   />
                 </div>
               ))}
             </div>
           )}
-        </section>
+        </SurfaceCard>
 
         {/* Right: Single-Page A4 Preview & Export Actions */}
         <section className="xl:col-span-7 space-y-4">
-          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 flex flex-wrap items-center justify-between gap-2.5">
+          <SurfaceCard padding="sm" className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-[#C59B43]" />
-              <span className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
+              <FileCheck2 className="w-4 h-4 text-[#C59B43] dark:text-[#60A5FA]" />
+              <span className="text-xs font-semibold text-[#0A1628] dark:text-white">
                 Single-Page Output
               </span>
-              <span className="px-2 py-0.5 text-[11px] rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50">
+              <ChamberBadge tone="success">
                 {mentionMemoFormat
                   ? `Exact ${mentionMemoFormat.archiveFormat.toUpperCase()} Format`
                   : 'Standard Single-Page A4'}
-              </span>
+              </ChamberBadge>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
               {mentionMemoFormat && (
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="secondary"
+                  size="sm"
                   disabled={isGeneratingOutput}
                   onClick={handleRefreshExactOutput}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#141A26]"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isGeneratingOutput ? 'animate-spin' : ''}`} />
                   <span>Generate / Refresh</span>
-                </button>
+                </ChamberButton>
               )}
 
-              <button
-                type="button"
+              <ChamberButton
+                variant="secondary"
+                size="sm"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#141A26]"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print 1 Page</span>
-              </button>
+              </ChamberButton>
 
-              <button
-                type="button"
+              <ChamberButton
+                variant="primary"
+                size="sm"
                 disabled={isGeneratingOutput}
                 onClick={handleExportArchive}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black transition-colors disabled:opacity-60"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>
@@ -1550,32 +1538,32 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                     ? `.${mentionMemoFormat.archiveFormat.toUpperCase()}`
                     : '.DOCX'}
                 </span>
-              </button>
+              </ChamberButton>
 
-              <button
-                type="button"
+              <ChamberButton
+                variant="secondary"
+                size="sm"
                 disabled={isGeneratingOutput}
                 onClick={handleExportSinglePagePdf}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#0A1628] dark:border-[#C59B43]/60 text-[#0A1628] dark:text-[#E6C885] hover:bg-slate-50 dark:hover:bg-[#121824] transition-colors disabled:opacity-60"
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>1-Page PDF</span>
-              </button>
+              </ChamberButton>
 
-              <button
-                type="button"
+              <ChamberButton
+                variant="gold"
+                size="sm"
                 disabled={isGeneratingOutput}
                 onClick={() => handleSaveRecord(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-emerald-600/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors disabled:opacity-60"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>Save to Vault</span>
-              </button>
+              </ChamberButton>
             </div>
-          </div>
+          </SurfaceCard>
 
           {/* Crisp Single-Page A4 Preview Sheet */}
-          <div className="bg-slate-200/70 dark:bg-[#05070A] border border-slate-300 dark:border-[#1E2533] rounded-xl p-4 sm:p-6 overflow-x-auto">
+          <div className="bg-slate-200/70 dark:bg-[#050505] border border-slate-300 dark:border-[#20232B] rounded-2xl p-4 sm:p-6 overflow-x-auto">
             <div
               id="printable-mention-memo"
               className="court-sheet mx-auto bg-white text-slate-900 shadow-sm border border-slate-200 w-full max-w-[794px] min-h-[1040px] px-10 py-9 text-[12.5pt] leading-[1.5]"
@@ -1586,60 +1574,61 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
       </div>
 
       {/* Saved Mention Memos History */}
-      <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
-              Saved Mention Memos ({mentionMemos.length})
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Reopen, reprint, or re-export previously prepared Mention Memos
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={isGeneratingOutput}
-            onClick={() => handleSaveRecord(false)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#263042] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#121824]"
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span>Save Current to History</span>
-          </button>
-        </div>
+      <SurfaceCard className="space-y-3.5">
+        <SectionHeader
+          title={`Saved Mention Memos (${mentionMemos.length})`}
+          subtitle="Reopen, reprint, or re-export previously prepared Mention Memos"
+          action={
+            <ChamberButton
+              variant="secondary"
+              size="sm"
+              disabled={isGeneratingOutput}
+              onClick={() => handleSaveRecord(false)}
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>Save Current to History</span>
+            </ChamberButton>
+          }
+        />
 
         {mentionMemos.length === 0 ? (
-          <p className="text-xs text-slate-500 dark:text-slate-400 py-4 text-center border border-dashed border-slate-200 dark:border-[#1E2533] rounded-lg">
-            No saved Mention Memos yet. Fill the details above and click &ldquo;Save to Vault&rdquo; or
-            &ldquo;Save Current to History&rdquo;.
-          </p>
+          <div className="border border-dashed border-slate-200 dark:border-[#20232B] rounded-xl bg-slate-50/40 dark:bg-[#0B0B0B]">
+            <EmptyState
+              compact
+              icon={ClipboardList}
+              title="No saved Mention Memos yet"
+              description='Fill the details above and click "Save to Vault" or "Save Current to History".'
+            />
+          </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-[#1A202C] border border-slate-200 dark:border-[#1E2533] rounded-lg overflow-hidden">
+          <div className="divide-y divide-slate-100 dark:divide-[#20232B] border border-slate-200 dark:border-[#20232B] rounded-xl overflow-hidden chamber-stagger">
             {mentionMemos.map((rec) => (
               <div
                 key={rec.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-[#090C12]"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-white dark:bg-[#080808] hover:bg-slate-50/70 dark:hover:bg-[#0B0B0B] transition-colors"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100 truncate">
+                  <div className="text-xs font-semibold text-[#0A1628] dark:text-white truncate">
                     {rec.institutionNo || rec.caseNumber || 'Unnumbered Matter'} —{' '}
                     {rec.petitionerName || 'Petitioner'} vs. {rec.respondentName || 'Respondent'}
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] truncate">
                     {rec.reasonForPosting || rec.proceedingType} · Prayed: {rec.prayedPostingDate || 'N/A'} · Date:{' '}
                     {rec.mentionDate}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
+                  <ChamberButton
+                    variant="secondary"
+                    size="sm"
                     onClick={() => handleLoadSavedRecord(rec)}
-                    className="px-2.5 py-1 text-xs font-medium rounded border border-slate-300 dark:border-[#263042] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#141A26]"
                   >
                     Load
-                  </button>
+                  </ChamberButton>
                   {rec.outputArchiveBase64 && rec.outputArchiveFormat && (
-                    <button
-                      type="button"
+                    <ChamberButton
+                      variant="primary"
+                      size="sm"
                       onClick={() =>
                         triggerDownloadBytes(
                           base64ToUint8Array(rec.outputArchiveBase64!),
@@ -1649,16 +1638,15 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
                             : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                         )
                       }
-                      className="px-2.5 py-1 text-xs font-medium rounded bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black"
                     >
                       Download .{rec.outputArchiveFormat.toUpperCase()}
-                    </button>
+                    </ChamberButton>
                   )}
                   {(!isNonAdminRemote || rec.canDelete) && (
                     <button
                       type="button"
                       onClick={() => void onDeleteMentionMemoRecord(rec.id)}
-                      className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
                       title="Delete saved record"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -1669,7 +1657,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
             ))}
           </div>
         )}
-      </section>
+      </SurfaceCard>
     </div>
   );
 };

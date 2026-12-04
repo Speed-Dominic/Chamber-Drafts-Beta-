@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowDown,
   ArrowUp,
   BookmarkPlus,
@@ -24,6 +23,14 @@ import {
   X,
 } from 'lucide-react';
 import '../styles.css';
+import {
+  ChamberBadge,
+  ChamberButton,
+  ModalShell,
+  SegmentedTabs,
+  StatusNotice,
+  SurfaceCard,
+} from '../../components/ui/ChamberPrimitives';
 import type { ChamberUser, SecuritySettings } from '../../types/legal';
 import type {
   PettyClauseSnippet,
@@ -404,96 +411,85 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
 
   if (loading) {
     return (
-      <div className="p-8 text-center text-sm text-slate-600 dark:text-slate-300">
+      <SurfaceCard padding="lg" className="text-center text-sm text-slate-600 dark:text-slate-300 chamber-stage-enter">
         Loading Petty Workspace (विविध / पेटी कार्य)...
-      </div>
+      </SurfaceCard>
     );
   }
 
   return (
-    <div className={`space-y-4 ${isHindi ? 'petty-hindi-font' : ''}`}>
+    <div className={`space-y-4 chamber-stage-enter ${isHindi ? 'petty-hindi-font' : ''}`}>
       {/* Mangal Warning when active document is Hindi and Mangal font isn't detected */}
       {isHindi && mangalMissing && (
-        <div className="px-4 py-3 rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-          <div>
-            <span className="font-bold">चेतावनी — Mangal फ़ॉन्ट उपलब्ध नहीं मिला:</span> इस
-            सिस्टम पर &quot;Mangal&quot; फ़ॉन्ट नहीं मिला, अतः ऑफ़लाइन बंडल किया गया{' '}
-            &quot;Noto Sans Devanagari&quot; दिखाया जा रहा है। Windows / Word आउटपुट हेतु सिस्टम में{' '}
-            <strong>Mangal</strong> फ़ॉन्ट सुनिश्चित करें।
-          </div>
-        </div>
+        <StatusNotice
+          tone="warning"
+          message='चेतावनी — Mangal फ़ॉन्ट उपलब्ध नहीं मिला: इस सिस्टम पर "Mangal" फ़ॉन्ट नहीं मिला, अतः ऑफ़लाइन बंडल किया गया "Noto Sans Devanagari" दिखाया जा रहा है। Windows / Word आउटपुट हेतु सिस्टम में Mangal फ़ॉन्ट सुनिश्चित करें।'
+        />
       )}
 
-      {loadError && (
-        <div className="px-4 py-3 rounded-xl border border-red-300 dark:border-red-800/60 bg-red-50 dark:bg-red-950/30 text-red-800 dark:text-red-200 text-xs">
-          {loadError}
-        </div>
-      )}
+      {loadError && <StatusNotice tone="error" message={loadError} />}
 
       {/* Top Toolbar */}
-      <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5">
+      <SurfaceCard padding="sm" className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <ChamberButton
+            variant="primary"
+            size="sm"
             onClick={() => {
               setCreationLang(activeDoc.language);
               setTemplateCatFilter('All');
               setShowNewModal(true);
             }}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90 flex items-center gap-1.5"
+            icon={<FilePlus2 className="w-3.5 h-3.5" />}
           >
-            <FilePlus2 className="w-3.5 h-3.5" />
-            <span>{isHindi ? 'नया दस्तावेज़ / टेम्पलेट' : 'New Document / Templates'}</span>
-          </button>
+            {isHindi ? 'नया दस्तावेज़ / टेम्पलेट' : 'New Document / Templates'}
+          </ChamberButton>
 
-          <button
-            type="button"
+          <ChamberButton
+            variant="secondary"
+            size="sm"
             onClick={() => setShowSavedModal(true)}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131924] text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-[#232B3A] flex items-center gap-1.5"
+            icon={<FolderOpen className="w-3.5 h-3.5" />}
           >
-            <FolderOpen className="w-3.5 h-3.5" />
-            <span>
-              {isHindi ? `सहेजे दस्तावेज़ (${documents.length})` : `Saved Docs (${documents.length})`}
-            </span>
-          </button>
+            {isHindi ? `सहेजे दस्तावेज़ (${documents.length})` : `Saved Docs (${documents.length})`}
+          </ChamberButton>
 
           <button
             type="button"
             onClick={() => setShowSnippetsDrawer((v) => !v)}
-            className={`px-3 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors flex items-center gap-1.5 ${
               showSnippetsDrawer
-                ? 'bg-[#C59B43]/15 border-[#C59B43] text-[#0A1628] dark:text-[#E6C885]'
-                : 'bg-slate-100 dark:bg-[#131924] text-slate-800 dark:text-slate-200 border-slate-200 dark:border-[#232B3A]'
+                ? 'bg-[#C59B43]/15 dark:bg-[#1677FF]/15 border-[#C59B43] dark:border-[#1677FF] text-[#0A1628] dark:text-[#60A5FA]'
+                : 'bg-white dark:bg-[#101010] text-slate-800 dark:text-slate-200 border-slate-200 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
             }`}
           >
             <BookMarked className="w-3.5 h-3.5" />
             <span>{isHindi ? 'मानक खंड बैंक' : 'Clause Snippets'}</span>
           </button>
 
-          <button
-            type="button"
+          <ChamberButton
+            variant="secondary"
+            size="sm"
             onClick={() => void handleOpenVersions()}
-            className="px-2.5 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131924] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#232B3A] flex items-center gap-1.5"
+            icon={<History className="w-3.5 h-3.5" />}
           >
-            <History className="w-3.5 h-3.5" />
-            <span>{isHindi ? 'संस्करण इतिहास' : 'Versions'}</span>
-          </button>
+            {isHindi ? 'संस्करण इतिहास' : 'Versions'}
+          </ChamberButton>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold px-2 py-1 rounded-md bg-slate-100 dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A]">
+          <ChamberBadge tone="neutral">
             {isHindi ? 'भाषा: हिंदी' : 'Lang: English'} · {activeDoc.pageSetup.paperSize}
-          </span>
+          </ChamberBadge>
 
-          <span
-            className={`text-[11px] px-2 py-1 rounded-md ${
+          <ChamberBadge
+            tone={
               saveStatus === 'error'
-                ? 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300'
+                ? 'danger'
                 : saveStatus === 'saving' || saveStatus === 'dirty'
-                  ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                  : 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
-            }`}
+                  ? 'amber'
+                  : 'green'
+            }
           >
             {saveStatus === 'saving'
               ? isHindi ? 'सहेजा जा रहा है...' : 'Saving...'
@@ -502,24 +498,24 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                 : saveStatus === 'error'
                   ? saveMessage || 'Error'
                   : isHindi ? 'स्वतः सहेजा गया' : 'Autosaved'}
-          </span>
+          </ChamberBadge>
 
-          <button
-            type="button"
+          <ChamberButton
+            variant="secondary"
+            size="sm"
             onClick={() => void persistDoc(activeDoc)}
-            className="px-2.5 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A] flex items-center gap-1.5"
+            icon={<Save className="w-3.5 h-3.5" />}
           >
-            <Save className="w-3.5 h-3.5" />
-            <span>{isHindi ? 'सहेजें' : 'Save'}</span>
-          </button>
+            {isHindi ? 'सहेजें' : 'Save'}
+          </ChamberButton>
 
           <button
             type="button"
             onClick={() => setShowFinalCheckModal({ open: true })}
-            className={`px-2.5 py-2 rounded-lg text-xs font-medium border flex items-center gap-1.5 ${
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-medium border transition-colors flex items-center gap-1.5 ${
               errorCount > 0
-                ? 'bg-red-50 dark:bg-red-950/35 border-red-300 text-red-800 dark:text-red-200'
-                : 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-300 text-emerald-800 dark:text-emerald-200'
+                ? 'bg-red-50 dark:bg-red-950/35 border-red-300 dark:border-red-700/60 text-red-800 dark:text-red-200'
+                : 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-200'
             }`}
           >
             <ClipboardCheck className="w-3.5 h-3.5" />
@@ -530,113 +526,70 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
             </span>
           </button>
 
-          <button
-            type="button"
+          <ChamberButton
+            variant="secondary"
+            size="sm"
             onClick={() => void handleExportAction('docx')}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-[#132644] text-white hover:bg-[#1A345C] flex items-center gap-1.5"
+            icon={<FileDown className="w-3.5 h-3.5" />}
           >
-            <FileDown className="w-3.5 h-3.5" />
-            <span>DOCX</span>
-          </button>
+            DOCX
+          </ChamberButton>
 
-          <button
-            type="button"
+          <ChamberButton
+            variant="primary"
+            size="sm"
             onClick={() => void handleExportAction('pdf')}
-            className="px-3 py-2 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90 flex items-center gap-1.5"
+            icon={<Printer className="w-3.5 h-3.5" />}
           >
-            <Printer className="w-3.5 h-3.5" />
-            <span>PDF</span>
-          </button>
+            PDF
+          </ChamberButton>
         </div>
-      </div>
+      </SurfaceCard>
 
       {/* Sub-Tabs & View Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1 bg-white dark:bg-[#0B0E14] p-1 rounded-xl border border-slate-200 dark:border-[#1E2533]">
-          <button
-            type="button"
-            onClick={() => setEditorTab('details')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
-              editorTab === 'details'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            {isHindi ? '१. विवरण, पक्षकार व स्टाम्प' : '1. Details, Parties & Stamp'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setEditorTab('clauses')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
-              editorTab === 'clauses'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            {isHindi ? '२. प्रस्तावना, खंड व परिभाषाएँ' : '2. Recitals, Clauses & Terms'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setEditorTab('schedules')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 ${
-              editorTab === 'schedules'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            <Table2 className="w-3.5 h-3.5" />
-            <span>
-              {isHindi
+        <SegmentedTabs
+          value={editorTab}
+          onChange={setEditorTab}
+          items={[
+            { id: 'details', label: isHindi ? '१. विवरण, पक्षकार व स्टाम्प' : '1. Details, Parties & Stamp' },
+            { id: 'clauses', label: isHindi ? '२. प्रस्तावना, खंड व परिभाषाएँ' : '2. Recitals, Clauses & Terms' },
+            {
+              id: 'schedules',
+              label: isHindi
                 ? `३. अनुसूची / तालिका (${activeDoc.schedules.length})`
-                : `3. Schedules / Tables (${activeDoc.schedules.length})`}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setEditorTab('layout')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 ${
-              editorTab === 'layout'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                : 'text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            <Sliders className="w-3.5 h-3.5" />
-            <span>{isHindi ? '४. पृष्ठ, फ़ॉन्ट व विषय-सूची' : '4. Page, Font & TOC'}</span>
-          </button>
-        </div>
+                : `3. Schedules / Tables (${activeDoc.schedules.length})`,
+              icon: <Table2 className="w-3.5 h-3.5" />,
+            },
+            {
+              id: 'layout',
+              label: isHindi ? '४. पृष्ठ, फ़ॉन्ट व विषय-सूची' : '4. Page, Font & TOC',
+              icon: <Sliders className="w-3.5 h-3.5" />,
+            },
+          ]}
+        />
 
-        <div className="flex items-center gap-1 bg-white dark:bg-[#0B0E14] p-1 rounded-xl border border-slate-200 dark:border-[#1E2533]">
-          {(['editor', 'split', 'preview'] as const).map((vm) => (
-            <button
-              key={vm}
-              type="button"
-              onClick={() => setViewMode(vm)}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium ${
-                viewMode === vm
-                  ? 'bg-slate-200 dark:bg-[#1A2233] text-slate-900 dark:text-white'
-                  : 'text-slate-500'
-              }`}
-            >
-              {vm === 'editor'
-                ? isHindi ? 'संपादन' : 'Editor'
-                : vm === 'split'
-                  ? isHindi ? 'द्वि-स्तंभ' : 'Split'
-                  : isHindi ? 'पूर्वावलोकन' : 'Preview'}
-            </button>
-          ))}
-        </div>
+        <SegmentedTabs
+          value={viewMode}
+          onChange={setViewMode}
+          items={[
+            { id: 'editor', label: isHindi ? 'संपादन' : 'Editor' },
+            { id: 'split', label: isHindi ? 'द्वि-स्तंभ' : 'Split' },
+            { id: 'preview', label: isHindi ? 'पूर्वावलोकन' : 'Preview' },
+          ]}
+        />
       </div>
 
       {/* Clause Snippets Drawer */}
       {showSnippetsDrawer && (
-        <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+        <SurfaceCard padding="sm" className="space-y-3 chamber-popover-enter">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
               {isHindi
                 ? 'मानक हिंदी खंड बैंक (Reusable Snippets)'
                 : 'Reusable Clause Snippets Library'}
             </h3>
-            <button type="button" onClick={() => setShowSnippetsDrawer(false)} className="p-1">
+            <button type="button" onClick={() => setShowSnippetsDrawer(false)} className="p-1 text-slate-500 hover:text-slate-800 dark:hover:text-white">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -647,15 +600,15 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
               .map((snip) => (
                 <div
                   key={snip.id}
-                  className="p-2.5 rounded-lg border border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0F141D] flex flex-col justify-between gap-2"
+                  className="p-2.5 rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] flex flex-col justify-between gap-2"
                 >
                   <div>
-                    <div className="text-xs font-bold">{snip.title}</div>
+                    <div className="text-xs font-bold text-[#0A1628] dark:text-slate-100">{snip.title}</div>
                     <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 line-clamp-3">
                       {snip.text}
                     </p>
                   </div>
-                  <div className="flex items-center justify-between pt-1 border-t border-slate-200/70 dark:border-[#1E2533]">
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-200/70 dark:border-[#20232B]">
                     <button
                       type="button"
                       onClick={() =>
@@ -672,7 +625,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                           ],
                         }))
                       }
-                      className="text-xs font-medium text-[#0A1628] dark:text-[#E6C885] hover:underline"
+                      className="text-xs font-medium text-[#0A1628] dark:text-[#60A5FA] hover:underline"
                     >
                       {isHindi ? '+ खंड के रूप में जोड़ें' : '+ Append as Clause'}
                     </button>
@@ -695,7 +648,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
 
           <form
             onSubmit={handleSaveCustomSnippet}
-            className="pt-3 border-t border-slate-200 dark:border-[#1E2533] grid grid-cols-1 md:grid-cols-12 gap-2 items-end"
+            className="pt-3 border-t border-slate-200 dark:border-[#20232B] grid grid-cols-1 md:grid-cols-12 gap-2 items-end"
           >
             <div className="md:col-span-3">
               <label className="block text-[11px] mb-1">
@@ -705,7 +658,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                 language={activeDoc.language}
                 value={newSnippetTitle}
                 onChange={setNewSnippetTitle}
-                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
               />
             </div>
             <div className="md:col-span-3">
@@ -716,7 +669,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                 language={activeDoc.language}
                 value={newSnippetHeading}
                 onChange={setNewSnippetHeading}
-                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
               />
             </div>
             <div className="md:col-span-4">
@@ -725,19 +678,16 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                 language={activeDoc.language}
                 value={newSnippetText}
                 onChange={setNewSnippetText}
-                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-md"
+                className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
               />
             </div>
             <div className="md:col-span-2">
-              <button
-                type="submit"
-                className="w-full py-1.5 px-3 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-md"
-              >
+              <ChamberButton type="submit" variant="primary" size="sm" className="w-full">
                 {isHindi ? 'सहेजें' : 'Save Snippet'}
-              </button>
+              </ChamberButton>
             </div>
           </form>
-        </div>
+        </SurfaceCard>
       )}
 
       {/* MAIN WORKSPACE GRID */}
@@ -750,8 +700,8 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
           <div className={`${viewMode === 'split' ? 'xl:col-span-6' : ''} space-y-4`}>
             {/* TAB 1: DETAILS, PARTIES, STAMP, WITNESSES */}
             {editorTab === 'details' && (
-              <div className="space-y-4">
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+              <div className="space-y-4 chamber-stage-enter">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 shadow-[0_1px_2px_rgba(10,22,40,0.03)] space-y-3">
                   <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
                     {isHindi ? 'दस्तावेज़ मूल विवरण' : 'Document Details'}
                   </h3>
@@ -765,7 +715,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                         language={activeDoc.language}
                         value={activeDoc.title}
                         onChange={(v) => updateDoc((p) => ({ ...p, title: v }))}
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                     <div>
@@ -776,7 +726,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                         language={activeDoc.language}
                         value={activeDoc.subTitle}
                         onChange={(v) => updateDoc((p) => ({ ...p, subTitle: v }))}
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                     <div>
@@ -787,7 +737,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                         language={activeDoc.language}
                         value={activeDoc.governingLaw}
                         onChange={(v) => updateDoc((p) => ({ ...p, governingLaw: v }))}
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                     <div>
@@ -798,7 +748,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                         language={activeDoc.language}
                         value={activeDoc.dateText}
                         onChange={(v) => updateDoc((p) => ({ ...p, dateText: v }))}
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                     <div>
@@ -809,14 +759,14 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                         language={activeDoc.language}
                         value={activeDoc.placeText}
                         onChange={(v) => updateDoc((p) => ({ ...p, placeText: v }))}
-                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Stamp Paper Plain Fields */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 shadow-[0_1px_2px_rgba(10,22,40,0.03)] space-y-3">
                   <div className="flex items-center justify-between">
                     <label className="flex items-center gap-2 text-sm font-bold cursor-pointer">
                       <input
@@ -848,7 +798,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                           }))
                         }
                         placeholder={isHindi ? 'स्टाम्प मूल्य (जैसे रु. ५००/-)' : 'Stamp Value (e.g. Rs. 500/-)'}
-                        className="px-3 py-2 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="px-3 py-2 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                       <PettyField
                         language={activeDoc.language}
@@ -860,7 +810,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                           }))
                         }
                         placeholder={isHindi ? 'ई-स्टाम्प / क्रमांक' : 'Stamp / E-Stamp Number'}
-                        className="px-3 py-2 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="px-3 py-2 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                       <PettyField
                         language={activeDoc.language}
@@ -872,7 +822,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                           }))
                         }
                         placeholder={isHindi ? 'क्रय दिनांक' : 'Purchase Date'}
-                        className="px-3 py-2 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="px-3 py-2 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                       <PettyField
                         language={activeDoc.language}
@@ -884,14 +834,14 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                           }))
                         }
                         placeholder={isHindi ? 'क्रेता का नाम' : 'Purchased By'}
-                        className="px-3 py-2 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="px-3 py-2 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       />
                     </div>
                   )}
                 </div>
 
                 {/* Parties */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 shadow-[0_1px_2px_rgba(10,22,40,0.03)] space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
                       {isHindi
@@ -912,7 +862,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                           ],
                         }))
                       }
-                      className="px-2.5 py-1 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-xl text-xs font-medium bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white flex items-center gap-1 transition-colors"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
                       <span>{isHindi ? 'पक्षकार जोड़ें' : 'Add Party'}</span>
@@ -927,14 +877,14 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                       language={activeDoc.language}
                       value={activeDoc.partiesIntro}
                       onChange={(v) => updateDoc((p) => ({ ...p, partiesIntro: v }))}
-                      className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                      className="w-full px-3 py-2 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                     />
                   </div>
 
                   {activeDoc.parties.map((party, idx) => (
                     <div
                       key={party.id}
-                      className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2"
+                      className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold">
@@ -953,7 +903,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                 ),
                               }))
                             }
-                            className="px-2 py-1 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                            className="px-2 py-1 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                           >
                             <option value="individual">{isHindi ? 'व्यक्ति' : 'Individual'}</option>
                             <option value="firm">{isHindi ? 'फर्म' : 'Firm'}</option>
@@ -990,7 +940,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                             }))
                           }
                           placeholder={isHindi ? 'भूमिका (जैसे प्रथम पक्ष)' : 'Role (e.g. LESSOR)'}
-                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                         />
                         <PettyField
                           language={activeDoc.language}
@@ -1004,7 +954,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                             }))
                           }
                           placeholder={isHindi ? 'पूरा नाम / संस्था नाम' : 'Full Name / Entity Name'}
-                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                         />
                         <PettyField
                           language={activeDoc.language}
@@ -1022,7 +972,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                               ? 'पिता/पति नाम या पदनाम'
                               : 'Parentage / Authorised Designation'
                           }
-                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                         />
                         <PettyField
                           language={activeDoc.language}
@@ -1036,7 +986,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                             }))
                           }
                           placeholder={isHindi ? 'पैन / पहचान क्र. (वैकल्पिक)' : 'PAN / Reg. No. (optional)'}
-                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                         />
                         <div className="md:col-span-2">
                           <PettyField
@@ -1051,7 +1001,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                               }))
                             }
                             placeholder={isHindi ? 'पूर्ण पता' : 'Full Address'}
-                            className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                            className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                           />
                         </div>
                       </div>
@@ -1060,7 +1010,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                 </div>
 
                 {/* Witnesses & Advocate Details */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 shadow-[0_1px_2px_rgba(10,22,40,0.03)] space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <label className="flex items-center gap-2 text-sm font-bold cursor-pointer">
                       <input
@@ -1088,7 +1038,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                             witnesses: [...p.witnesses, createEmptyPettyWitness(p.witnesses.length + 1)],
                           }))
                         }
-                        className="px-2.5 py-1 rounded text-xs font-medium bg-slate-100 dark:bg-[#131924] border border-slate-300 dark:border-[#232B3A]"
+                        className="px-2.5 py-1 rounded-xl text-xs font-medium bg-slate-100 dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-200/70 dark:hover:bg-[#16181E] transition-colors"
                       >
                         {isHindi ? '+ साक्षी जोड़ें' : '+ Add Witness'}
                       </button>
@@ -1110,7 +1060,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                             }))
                           }
                           placeholder={isHindi ? `साक्षी ${idx + 1} नाम` : `Witness ${idx + 1} Name`}
-                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                         />
                         <PettyField
                           language={activeDoc.language}
@@ -1124,7 +1074,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                             }))
                           }
                           placeholder={isHindi ? 'पिता/पति का नाम' : 'Parentage (S/o / D/o)'}
-                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                         />
                         <div className="flex gap-1">
                           <PettyField
@@ -1139,7 +1089,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                               }))
                             }
                             placeholder={isHindi ? 'पता' : 'Address'}
-                            className="flex-1 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                            className="flex-1 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                           />
                           {activeDoc.witnesses.length > 1 && (
                             <button
@@ -1150,7 +1100,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                   witnesses: p.witnesses.filter((x) => x.id !== w.id),
                                 }))
                               }
-                              className="p-1.5 text-red-600"
+                              className="p-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1159,7 +1109,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                       </div>
                     ))}
 
-                  <div className="pt-2 border-t border-slate-200 dark:border-[#1E2533] space-y-2">
+                  <div className="pt-2 border-t border-slate-200 dark:border-[#20232B] space-y-2">
                     <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
                       <input
                         type="checkbox"
@@ -1181,14 +1131,14 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                           value={activeDoc.advocateName}
                           onChange={(v) => updateDoc((p) => ({ ...p, advocateName: v }))}
                           placeholder={isHindi ? 'अधिवक्ता का नाम' : 'Advocate Name'}
-                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                         />
                         <PettyField
                           language={activeDoc.language}
                           value={activeDoc.advocateEnrollment}
                           onChange={(v) => updateDoc((p) => ({ ...p, advocateEnrollment: v }))}
                           placeholder={isHindi ? 'पंजीयन क्रमांक' : 'Bar Enrollment No.'}
-                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                          className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                         />
                       </div>
                     )}
@@ -1199,9 +1149,9 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
 
             {/* TAB 2: RECITALS, DEFINED TERMS, MULTI-LEVEL CLAUSES */}
             {editorTab === 'clauses' && (
-              <div className="space-y-4">
+              <div className="space-y-4 chamber-stage-enter">
                 {/* Defined Terms Manager */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-2.5">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 shadow-[0_1px_2px_rgba(10,22,40,0.03)] space-y-2.5">
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-sm font-bold">
@@ -1224,7 +1174,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                           ],
                         }))
                       }
-                      className="px-2.5 py-1 rounded text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                      className="px-2.5 py-1 rounded-xl text-xs font-medium bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white flex items-center gap-1 transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{isHindi ? 'शब्द जोड़ें' : 'Add Term'}</span>
@@ -1246,7 +1196,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                             }))
                           }
                           placeholder={isHindi ? 'पद (जैसे संस्था)' : 'Term (e.g. Lessor)'}
-                          className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                          className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                         />
                       </div>
                       <div className="col-span-7">
@@ -1262,7 +1212,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                             }))
                           }
                           placeholder={isHindi ? 'परिभाषा / अर्थ' : 'Meaning / Definition'}
-                          className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                          className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                         />
                       </div>
                       <div className="col-span-1 text-right">
@@ -1274,7 +1224,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                               definedTerms: p.definedTerms.filter((x) => x.id !== dt.id),
                             }))
                           }
-                          className="p-1 text-red-600"
+                          className="p-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1284,20 +1234,20 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                 </div>
 
                 {/* Recitals */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-2.5">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 shadow-[0_1px_2px_rgba(10,22,40,0.03)] space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <PettyField
                       language={activeDoc.language}
                       value={activeDoc.recitalsHeading}
                       onChange={(v) => updateDoc((p) => ({ ...p, recitalsHeading: v }))}
-                      className="px-2.5 py-1 text-xs font-bold bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded w-60"
+                      className="px-2.5 py-1 text-xs font-bold bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl w-60"
                     />
                     <button
                       type="button"
                       onClick={() =>
                         updateDoc((p) => ({ ...p, recitals: [...p.recitals, ''] }))
                       }
-                      className="px-2.5 py-1 rounded text-xs font-medium bg-slate-100 dark:bg-[#131924] border border-slate-300 dark:border-[#232B3A]"
+                      className="px-2.5 py-1 rounded-xl text-xs font-medium bg-slate-100 dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-200/70 dark:hover:bg-[#16181E] transition-colors"
                     >
                       {isHindi ? '+ प्रस्तावना कंडिका' : '+ Add Recital'}
                     </button>
@@ -1316,7 +1266,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                             recitals: p.recitals.map((r, i) => (i === idx ? v : r)),
                           }))
                         }
-                        className="flex-1 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                        className="flex-1 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                       />
                       <button
                         type="button"
@@ -1326,7 +1276,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                             recitals: p.recitals.filter((_, i) => i !== idx),
                           }))
                         }
-                        className="p-1.5 text-red-600"
+                        className="p-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1335,13 +1285,13 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                 </div>
 
                 {/* Multi-level Clauses & Chapters Builder */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 shadow-[0_1px_2px_rgba(10,22,40,0.03)] space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <PettyField
                       language={activeDoc.language}
                       value={activeDoc.clausesHeading}
                       onChange={(v) => updateDoc((p) => ({ ...p, clausesHeading: v }))}
-                      className="px-2.5 py-1 text-xs font-bold bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded w-72"
+                      className="px-2.5 py-1 text-xs font-bold bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl w-72"
                     />
                     <button
                       type="button"
@@ -1354,7 +1304,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                           ],
                         }))
                       }
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                      className="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white flex items-center gap-1 transition-colors"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{isHindi ? 'नया खंड जोड़ें' : 'Add Clause'}</span>
@@ -1368,10 +1318,10 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                         <div
                           key={clause.id}
                           style={{ marginLeft: `${(clause.level - 1) * 18}px` }}
-                          className="p-2.5 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2"
+                          className="p-2.5 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <span className="text-xs font-bold text-[#0A1628] dark:text-[#E6C885]">
+                            <span className="text-xs font-bold text-[#0A1628] dark:text-[#60A5FA]">
                               {numberLabel} ({isHindi ? `स्तर ${clause.level}` : `Level ${clause.level}`})
                             </span>
 
@@ -1392,7 +1342,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                     ),
                                   }));
                                 }}
-                                className="px-1.5 py-1 text-[11px] bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                                className="px-1.5 py-1 text-[11px] bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                                 title="Insert live cross-reference"
                               >
                                 <option value="">
@@ -1422,7 +1372,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                   }))
                                 }
                                 title="Outdent level"
-                                className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] disabled:opacity-40"
+                                className="p-1.5 rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] disabled:opacity-40 transition-colors"
                               >
                                 <Outdent className="w-3 h-3" />
                               </button>
@@ -1444,7 +1394,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                   }))
                                 }
                                 title="Indent sub-level"
-                                className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] disabled:opacity-40"
+                                className="p-1.5 rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] disabled:opacity-40 transition-colors"
                               >
                                 <Indent className="w-3 h-3" />
                               </button>
@@ -1463,7 +1413,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                     return { ...p, clauses: next };
                                   })
                                 }
-                                className="px-1.5 py-0.5 text-[11px] rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A]"
+                                className="px-2 py-1 text-[11px] rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] transition-colors"
                               >
                                 +↓
                               </button>
@@ -1478,7 +1428,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                     clauses: moveItem(p.clauses, idx, -1),
                                   }))
                                 }
-                                className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] disabled:opacity-40"
+                                className="p-1.5 rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] disabled:opacity-40 transition-colors"
                               >
                                 <ArrowUp className="w-3 h-3" />
                               </button>
@@ -1491,7 +1441,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                     clauses: moveItem(p.clauses, idx, 1),
                                   }))
                                 }
-                                className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] disabled:opacity-40"
+                                className="p-1.5 rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] disabled:opacity-40 transition-colors"
                               >
                                 <ArrowDown className="w-3 h-3" />
                               </button>
@@ -1500,7 +1450,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                 type="button"
                                 onClick={() => void handleSaveClauseToSnippets(clause.id)}
                                 title={isHindi ? 'स्निपेट बैंक में सहेजें' : 'Save to Snippet Bank'}
-                                className="p-1 rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A]"
+                                className="p-1.5 rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] transition-colors"
                               >
                                 <BookmarkPlus className="w-3 h-3" />
                               </button>
@@ -1514,7 +1464,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                       clauses: p.clauses.filter((c) => c.id !== clause.id),
                                     }))
                                   }
-                                  className="p-1 text-red-600"
+                                  className="p-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -1540,7 +1490,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                   ? `अध्याय शीर्षक (वैकल्पिक — खंड ${bareNumber} से प्रारंभ)`
                                   : `Chapter Heading (optional — starts at Clause ${bareNumber})`
                               }
-                              className="w-full px-2.5 py-1 text-xs font-semibold bg-amber-50/50 dark:bg-[#131924] border border-slate-300 dark:border-[#232B3A] rounded"
+                              className="w-full px-2.5 py-1 text-xs font-semibold bg-amber-50/50 dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                             />
                           )}
 
@@ -1556,7 +1506,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                               }))
                             }
                             placeholder={isHindi ? 'खंड उप-शीर्षक (वैकल्पिक)' : 'Clause Sub-heading (optional)'}
-                            className="w-full px-2.5 py-1 text-xs font-medium bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                            className="w-full px-2.5 py-1 text-xs font-medium bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                           />
 
                           <PettyField
@@ -1572,7 +1522,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                 ),
                               }))
                             }
-                            className="w-full px-2.5 py-1.5 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded leading-relaxed"
+                            className="w-full px-2.5 py-1.5 text-sm bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl leading-relaxed"
                           />
                         </div>
                       );
@@ -1581,12 +1531,12 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                 </div>
 
                 {/* Execution Note */}
-                <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-2">
+                <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 shadow-[0_1px_2px_rgba(10,22,40,0.03)] space-y-2">
                   <PettyField
                     language={activeDoc.language}
                     value={activeDoc.executionHeading}
                     onChange={(v) => updateDoc((p) => ({ ...p, executionHeading: v }))}
-                    className="px-2.5 py-1 text-xs font-bold bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded w-64"
+                    className="px-2.5 py-1 text-xs font-bold bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl w-64"
                   />
                   <PettyField
                     multiline
@@ -1594,7 +1544,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                     language={activeDoc.language}
                     value={activeDoc.executionNote}
                     onChange={(v) => updateDoc((p) => ({ ...p, executionNote: v }))}
-                    className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                   />
                 </div>
               </div>
@@ -1602,7 +1552,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
 
             {/* TAB 3: SCHEDULES & TABLES */}
             {editorTab === 'schedules' && (
-              <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-4">
+              <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 shadow-[0_1px_2px_rgba(10,22,40,0.03)] space-y-4 chamber-stage-enter">
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="text-sm font-bold">
@@ -1634,7 +1584,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                         ],
                       }))
                     }
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white flex items-center gap-1 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{isHindi ? 'अनुसूची तालिका जोड़ें' : 'Add Schedule Table'}</span>
@@ -1649,7 +1599,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                   activeDoc.schedules.map((sch) => (
                     <div
                       key={sch.id}
-                      className="p-3 rounded-lg border border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0F141D] space-y-3"
+                      className="p-3 rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] space-y-3"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <PettyField
@@ -1663,7 +1613,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                               ),
                             }))
                           }
-                          className="flex-1 px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                          className="flex-1 px-2.5 py-1.5 text-xs font-bold bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                         />
                         <button
                           type="button"
@@ -1684,7 +1634,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                           <thead>
                             <tr>
                               {sch.columns.map((col, cIdx) => (
-                                <th key={cIdx} className="p-1 border border-slate-300 dark:border-[#232B3A]">
+                                <th key={cIdx} className="p-1 border border-slate-300 dark:border-[#20232B]">
                                   <PettyField
                                     language={activeDoc.language}
                                     value={col}
@@ -1703,7 +1653,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                         ),
                                       }))
                                     }
-                                    className="w-full px-2 py-1 font-bold bg-white dark:bg-[#0D1119] rounded"
+                                    className="w-full px-2 py-1 font-bold bg-white dark:bg-[#101010] rounded-lg"
                                   />
                                 </th>
                               ))}
@@ -1714,7 +1664,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                             {sch.rows.map((row, rIdx) => (
                               <tr key={rIdx}>
                                 {sch.columns.map((_, cIdx) => (
-                                  <td key={cIdx} className="p-1 border border-slate-300 dark:border-[#232B3A]">
+                                  <td key={cIdx} className="p-1 border border-slate-300 dark:border-[#20232B]">
                                     <PettyField
                                       language={activeDoc.language}
                                       value={row[cIdx] ?? ''}
@@ -1737,7 +1687,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                           ),
                                         }))
                                       }
-                                      className="w-full px-2 py-1 bg-white dark:bg-[#0D1119] rounded"
+                                      className="w-full px-2 py-1 bg-white dark:bg-[#101010] rounded-lg"
                                     />
                                   </td>
                                 ))}
@@ -1780,7 +1730,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                               ),
                             }))
                           }
-                          className="px-2.5 py-1 text-xs rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A]"
+                          className="px-2.5 py-1 text-xs rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] transition-colors"
                         >
                           {isHindi ? '+ पंक्ति जोड़ें' : '+ Add Row'}
                         </button>
@@ -1800,7 +1750,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                               ),
                             }))
                           }
-                          className="px-2.5 py-1 text-xs rounded bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A]"
+                          className="px-2.5 py-1 text-xs rounded-xl bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E] transition-colors"
                         >
                           {isHindi ? '+ स्तंभ जोड़ें' : '+ Add Column'}
                         </button>
@@ -1813,7 +1763,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
 
             {/* TAB 4: PAGE SETUP, FONTS & TOC */}
             {editorTab === 'layout' && (
-              <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-4">
+              <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-4 shadow-[0_1px_2px_rgba(10,22,40,0.03)] space-y-4 chamber-stage-enter">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-bold">
                     {isHindi ? 'पृष्ठ आकार, फ़ॉन्ट व विषय-सूची' : 'Page Size, Fonts & TOC'}
@@ -1829,7 +1779,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                         },
                       }))
                     }
-                    className="px-2.5 py-1 rounded text-xs border border-slate-300 dark:border-[#232B3A] flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-xl text-xs border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#101010] hover:bg-slate-50 dark:hover:bg-[#16181E] flex items-center gap-1 transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     {isHindi ? 'मानक रीसेट' : 'Reset Defaults'}
@@ -1838,7 +1788,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
 
                 {/* Paper Size & TOC */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <span className="block text-xs font-semibold">
                       {isHindi ? 'पेपर आकार (Paper Size)' : 'Paper Size'}
                     </span>
@@ -1858,10 +1808,10 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                               pageSetup: { ...p.pageSetup, paperSize: sz },
                             }))
                           }
-                          className={`py-2 px-2 rounded-lg text-xs font-medium border ${
+                          className={`py-2 px-2 rounded-xl text-xs font-medium border transition-colors ${
                             activeDoc.pageSetup.paperSize === sz
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white border-transparent'
+                              : 'bg-white dark:bg-[#101010] border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
                           }`}
                         >
                           {lbl}
@@ -1870,7 +1820,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <span className="block text-xs font-semibold">
                       {isHindi ? 'फ़ॉन्ट परिवार (Font Family)' : 'Font Family'}
                     </span>
@@ -1890,7 +1840,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                             },
                           }))
                         }
-                        className="w-full px-2.5 py-2 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
+                        className="w-full px-2.5 py-2 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
                       >
                         {ENGLISH_FONTS.map((f) => (
                           <option key={f} value={f}>
@@ -1904,7 +1854,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
 
                 {/* Font Size & Line Spacing */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <div className="flex justify-between text-xs font-semibold">
                       <span>{isHindi ? 'फ़ॉन्ट आकार' : 'Font Size'}</span>
                       <span>{activeDoc.pageSetup.fontSizePt} pt</span>
@@ -1928,7 +1878,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                     />
                   </div>
 
-                  <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                     <span className="block text-xs font-semibold">
                       {isHindi ? 'पंक्ति अंतराल (Line Spacing)' : 'Line Spacing'}
                     </span>
@@ -1946,10 +1896,10 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                               },
                             }))
                           }
-                          className={`py-1.5 rounded-lg text-xs font-medium border ${
+                          className={`py-1.5 rounded-xl text-xs font-medium border transition-colors ${
                             activeDoc.pageSetup.lineSpacing === ls
-                              ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                              ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white border-transparent'
+                              : 'bg-white dark:bg-[#101010] border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
                           }`}
                         >
                           {ls}
@@ -1960,7 +1910,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                 </div>
 
                 {/* Margins */}
-                <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                   <span className="block text-xs font-semibold">
                     {isHindi
                       ? 'हाशिया (इंच में — डिफ़ॉल्ट बायाँ 1.5", अन्य 1.0")'
@@ -1993,7 +1943,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                               },
                             }));
                           }}
-                          className="w-full px-2 py-1 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                          className="w-full px-2 py-1 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                         />
                       </div>
                     ))}
@@ -2003,7 +1953,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                 {/* Numerals (for Hindi) + Optional Header/Footer + TOC toggle */}
                 {isHindi && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-1.5">
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-1.5">
                       <span className="block text-xs font-semibold">पृष्ठ संख्या अंक</span>
                       <div className="grid grid-cols-2 gap-2">
                         {(['hindi', 'latin'] as PettyNumeralMode[]).map((m) => (
@@ -2016,10 +1966,10 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                 pageSetup: { ...p.pageSetup, pageNumberDigits: m },
                               }))
                             }
-                            className={`py-1.5 text-xs rounded border ${
+                            className={`py-1.5 text-xs rounded-xl border transition-colors ${
                               activeDoc.pageSetup.pageNumberDigits === m
-                                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                                : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                                ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white border-transparent'
+                                : 'bg-white dark:bg-[#101010] border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
                             }`}
                           >
                             {m === 'hindi' ? 'देवनागरी (१, २)' : 'लैटिन (1, 2)'}
@@ -2027,7 +1977,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                         ))}
                       </div>
                     </div>
-                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-1.5">
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-1.5">
                       <span className="block text-xs font-semibold">खंड संख्या अंक</span>
                       <div className="grid grid-cols-2 gap-2">
                         {(['hindi', 'latin'] as PettyNumeralMode[]).map((m) => (
@@ -2040,10 +1990,10 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                                 pageSetup: { ...p.pageSetup, clauseDigits: m },
                               }))
                             }
-                            className={`py-1.5 text-xs rounded border ${
+                            className={`py-1.5 text-xs rounded-xl border transition-colors ${
                               activeDoc.pageSetup.clauseDigits === m
-                                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                                : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A]'
+                                ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white border-transparent'
+                                : 'bg-white dark:bg-[#101010] border-slate-300 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
                             }`}
                           >
                             {m === 'hindi' ? 'देवनागरी (१, २)' : 'लैटिन (1, 2)'}
@@ -2068,7 +2018,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                           pageSetup: { ...p.pageSetup, headerText: v },
                         }))
                       }
-                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                     />
                   </div>
                   <div>
@@ -2084,7 +2034,7 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
                           pageSetup: { ...p.pageSetup, footerText: v },
                         }))
                       }
-                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl"
                     />
                   </div>
                 </div>
@@ -2127,298 +2077,268 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
       </div>
 
       {/* NEW DOCUMENT / LANGUAGE & TEMPLATE PICKER MODAL */}
-      {showNewModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-2xl max-w-4xl w-full max-h-[86vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-bold text-[#0A1628] dark:text-slate-100">
-                  Create New Petty Document / नया विविध दस्तावेज़ बनाएँ
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Choose document language first — each language loads its own templates, fonts & default page size.
-                </p>
-              </div>
+      <ModalShell
+        open={showNewModal}
+        onClose={() => setShowNewModal(false)}
+        title="Create New Petty Document / नया विविध दस्तावेज़ बनाएँ"
+        subtitle="Choose document language first — each language loads its own templates, fonts & default page size."
+        maxWidthClass="max-w-4xl"
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#20232B]">
+            <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B]">
+              <button
+                type="button"
+                onClick={() => {
+                  setCreationLang('english');
+                  setTemplateCatFilter('All');
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                  creationLang === 'english'
+                    ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                English (A4 · 12pt)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreationLang('hindi');
+                  setTemplateCatFilter('All');
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold petty-hindi-font transition-colors ${
+                  creationLang === 'hindi'
+                    ? 'bg-[#0A1628] hover:bg-[#132644] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] text-white'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                हिंदी (Legal · 14pt Mangal)
+              </button>
+            </div>
+            {onOpenMasterTemplates && (
+              <ChamberButton
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setShowNewModal(false);
+                  onOpenMasterTemplates();
+                }}
+              >
+                {creationLang === 'hindi'
+                  ? 'टेम्पलेट प्रबंधित करें (Master Library) →'
+                  : 'Manage Templates in Master Library →'}
+              </ChamberButton>
+            )}
+          </div>
 
-              {/* Explicit Per-Document Language Toggle */}
-              <div className="flex items-center gap-2">
-                <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCreationLang('english');
-                      setTemplateCatFilter('All');
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
-                      creationLang === 'english'
-                        ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                        : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    English (A4 · 12pt)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCreationLang('hindi');
-                      setTemplateCatFilter('All');
-                    }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold petty-hindi-font ${
-                      creationLang === 'hindi'
-                        ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                        : 'text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    हिंदी (Legal · 14pt Mangal)
-                  </button>
-                </div>
-                {onOpenMasterTemplates && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowNewModal(false);
-                      onOpenMasterTemplates();
-                    }}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-[#2A3346] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#131924]"
-                  >
-                    {creationLang === 'hindi'
-                      ? 'टेम्पलेट प्रबंधित करें (Master Library) →'
-                      : 'Manage Templates in Master Library →'}
-                  </button>
-                )}
-                <button type="button" onClick={() => setShowNewModal(false)} className="p-1.5">
-                  <X className="w-4 h-4" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {(creationLang === 'english'
+                ? ['All', 'Agreements & Contracts', 'Society & Organisation', 'Notices, Deeds & Misc', 'Custom']
+                : ['All', 'संविदा एवं अनुबंध', 'संस्था / सोसायटी कार्य', 'सूचना, विलेख एवं अन्य', 'Custom']
+              ).map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setTemplateCatFilter(cat)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
+                    templateCatFilter === cat
+                      ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
+                      : 'bg-slate-100 dark:bg-[#101010] text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-[#20232B]'
+                  }`}
+                >
+                  {cat === 'All' && creationLang === 'hindi' ? 'सभी' : cat}
                 </button>
-              </div>
+              ))}
             </div>
+            <span className="text-[11px] text-slate-500">
+              Add, extract (Word/PDF), edit or delete Petty templates under Master Template Library → Petty Case Templates
+            </span>
+          </div>
 
-            <div className="px-5 py-2.5 border-b border-slate-100 dark:border-[#1A202C] flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-1.5">
-                {(creationLang === 'english'
-                  ? ['All', 'Agreements & Contracts', 'Society & Organisation', 'Notices, Deeds & Misc', 'Custom']
-                  : ['All', 'संविदा एवं अनुबंध', 'संस्था / सोसायटी कार्य', 'सूचना, विलेख एवं अन्य', 'Custom']
-                ).map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setTemplateCatFilter(cat)}
-                    className={`px-3 py-1 rounded-lg text-xs font-medium ${
-                      templateCatFilter === cat
-                        ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-                        : 'bg-slate-100 dark:bg-[#131924] text-slate-700 dark:text-slate-300'
-                    }`}
-                  >
-                    {cat === 'All' && creationLang === 'hindi' ? 'सभी' : cat}
-                  </button>
-                ))}
-              </div>
-              <span className="text-[11px] text-slate-500">
-                Add, extract (Word/PDF), edit or delete Petty templates under Master Template Library → Petty Case Templates
-              </span>
-            </div>
-
-            <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3">
-              {allTemplates
-                .filter(
-                  (t) =>
-                    t.language === creationLang &&
-                    (templateCatFilter === 'All' || t.category === templateCatFilter)
-                )
-                .map((tpl) => (
-                  <div
-                    key={tpl.id}
-                    className={`p-3.5 rounded-xl border border-slate-200 dark:border-[#232B3A] bg-slate-50/70 dark:bg-[#0F141D] flex flex-col justify-between gap-2.5 ${
-                      creationLang === 'hindi' ? 'petty-hindi-font' : ''
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-2">
-                        <h4 className="text-sm font-bold">{tpl.name}</h4>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-slate-200 dark:bg-[#1A2233] shrink-0">
-                          {tpl.category}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
-                        {tpl.description}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {allTemplates
+              .filter(
+                (t) =>
+                  t.language === creationLang &&
+                  (templateCatFilter === 'All' || t.category === templateCatFilter)
+              )
+              .map((tpl) => (
+                <div
+                  key={tpl.id}
+                  className={`p-3.5 rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B] flex flex-col justify-between gap-2.5 ${
+                    creationLang === 'hindi' ? 'petty-hindi-font' : ''
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">{tpl.name}</h4>
+                      <ChamberBadge tone="neutral" className="shrink-0">
+                        {tpl.category}
+                      </ChamberBadge>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                      {tpl.description}
+                    </p>
+                    {tpl.sourceFormatSummary && (
+                      <p className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-1">
+                        {tpl.sourceFormatSummary}
                       </p>
-                      {tpl.sourceFormatSummary && (
-                        <p className="text-[11px] text-emerald-700 dark:text-emerald-300 mt-1">
-                          {tpl.sourceFormatSummary}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void handleStartFromTemplate(tpl)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90"
-                      >
-                        {creationLang === 'hindi' ? 'इस प्रारूप से शुरू करें' : 'Create from Template'}
-                      </button>
-                    </div>
+                    )}
                   </div>
-                ))}
-            </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <ChamberButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() => void handleStartFromTemplate(tpl)}
+                    >
+                      {creationLang === 'hindi' ? 'इस प्रारूप से शुरू करें' : 'Create from Template'}
+                    </ChamberButton>
+                  </div>
+                </div>
+              ))}
           </div>
         </div>
-      )}
+      </ModalShell>
 
       {/* SAVED DOCUMENTS MODAL */}
-      {showSavedModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold">
-                  {isHindi ? `सहेजे गए पेटी दस्तावेज़ (${documents.length})` : `Saved Petty Documents (${documents.length})`}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {isHindi
-                    ? 'उच्च न्यायालय व जिला न्यायालय अभिलेखों से पूर्णतः पृथक'
-                    : 'Completely isolated from High Court & District Courts lists'}
-                </p>
-              </div>
-              <button type="button" onClick={() => setShowSavedModal(false)} className="p-1.5">
-                <X className="w-4 h-4" />
-              </button>
+      <ModalShell
+        open={showSavedModal}
+        onClose={() => setShowSavedModal(false)}
+        title={isHindi ? `सहेजे गए पेटी दस्तावेज़ (${documents.length})` : `Saved Petty Documents (${documents.length})`}
+        subtitle={
+          isHindi
+            ? 'उच्च न्यायालय व जिला न्यायालय अभिलेखों से पूर्णतः पृथक'
+            : 'Completely isolated from High Court & District Courts lists'
+        }
+        maxWidthClass="max-w-3xl"
+      >
+        <div className="space-y-2.5">
+          {documents.length === 0 ? (
+            <div className="text-center py-8 text-xs text-slate-500">
+              No saved Petty documents yet.
             </div>
-
-            <div className="p-5 overflow-y-auto space-y-2.5">
-              {documents.length === 0 ? (
-                <div className="text-center py-8 text-xs text-slate-500">
-                  No saved Petty documents yet.
-                </div>
-              ) : (
-                documents.map((d) => (
-                  <div
-                    key={d.id}
-                    className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
-                      d.id === activeDoc.id
-                        ? 'border-[#C59B43] bg-[#C59B43]/10'
-                        : 'border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0F141D]'
-                    }`}
-                  >
-                    <div className={`min-w-0 flex-1 ${d.language === 'hindi' ? 'petty-hindi-font' : ''}`}>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold truncate">{d.title}</span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-[#1A2233]">
-                          {d.language === 'hindi' ? 'हिंदी' : 'EN'} · {d.pageSetup.paperSize}
-                        </span>
-                      </div>
-                      <div className="text-xs text-slate-500 truncate">
-                        {d.parties.map((p) => p.name).filter(Boolean).join(' · ')}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          dirtyRef.current = false;
-                          setActiveDoc(d);
-                          setShowSavedModal(false);
-                        }}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black"
-                      >
-                        {d.language === 'hindi' ? 'खोलें' : 'Open'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDuplicateDoc(d.id)}
-                        title="Duplicate"
-                        className="p-1.5 rounded-lg border border-slate-300 dark:border-[#232B3A]"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteDoc(d.id)}
-                        title="Delete"
-                        className="p-1.5 rounded-lg border border-red-300 text-red-600"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+          ) : (
+            documents.map((d) => (
+              <div
+                key={d.id}
+                className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 transition-colors ${
+                  d.id === activeDoc.id
+                    ? 'border-[#C59B43] dark:border-[#1677FF] bg-[#C59B43]/10 dark:bg-[#1677FF]/10'
+                    : 'border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B]'
+                }`}
+              >
+                <div className={`min-w-0 flex-1 ${d.language === 'hindi' ? 'petty-hindi-font' : ''}`}>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-[#0A1628] dark:text-slate-100 truncate">{d.title}</span>
+                    <ChamberBadge tone="neutral">
+                      {d.language === 'hindi' ? 'हिंदी' : 'EN'} · {d.pageSetup.paperSize}
+                    </ChamberBadge>
                   </div>
-                ))
-              )}
-            </div>
-          </div>
+                  <div className="text-xs text-slate-500 truncate mt-0.5">
+                    {d.parties.map((p) => p.name).filter(Boolean).join(' · ')}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <ChamberButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      dirtyRef.current = false;
+                      setActiveDoc(d);
+                      setShowSavedModal(false);
+                    }}
+                  >
+                    {d.language === 'hindi' ? 'खोलें' : 'Open'}
+                  </ChamberButton>
+                  <button
+                    type="button"
+                    onClick={() => void handleDuplicateDoc(d.id)}
+                    title="Duplicate"
+                    className="p-1.5 rounded-xl border border-slate-300 dark:border-[#20232B] bg-white dark:bg-[#101010] hover:bg-slate-50 dark:hover:bg-[#16181E] transition-colors"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteDoc(d.id)}
+                    title="Delete"
+                    className="p-1.5 rounded-xl border border-red-300 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
         </div>
-      )}
+      </ModalShell>
 
       {/* VERSION SNAPSHOTS MODAL */}
-      {showVersionsModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-2xl max-w-2xl w-full max-h-[82vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
-              <h3 className="text-sm font-bold">
-                {isHindi ? 'संस्करण इतिहास (Version Snapshots)' : 'Version Snapshots & Restore'}
-              </h3>
-              <button type="button" onClick={() => setShowVersionsModal(false)} className="p-1">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      <ModalShell
+        open={showVersionsModal}
+        onClose={() => setShowVersionsModal(false)}
+        title={isHindi ? 'संस्करण इतिहास (Version Snapshots)' : 'Version Snapshots & Restore'}
+        maxWidthClass="max-w-2xl"
+      >
+        <div className="space-y-4">
+          <form
+            onSubmit={handleCreateVersionSnapshot}
+            className="pb-3 border-b border-slate-100 dark:border-[#20232B] flex gap-2"
+          >
+            <PettyField
+              language={activeDoc.language}
+              value={snapshotLabel}
+              onChange={setSnapshotLabel}
+              placeholder={isHindi ? 'स्नैपशॉट नाम (जैसे प्रथम ड्राफ्ट)' : 'Snapshot label (e.g. Before client review)'}
+              className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
+            />
+            <ChamberButton type="submit" variant="primary" size="sm">
+              {isHindi ? 'स्नैपशॉट सहेजें' : 'Save Snapshot'}
+            </ChamberButton>
+          </form>
 
-            <form
-              onSubmit={handleCreateVersionSnapshot}
-              className="px-5 py-3 border-b border-slate-100 dark:border-[#1A202C] flex gap-2"
-            >
-              <PettyField
-                language={activeDoc.language}
-                value={snapshotLabel}
-                onChange={setSnapshotLabel}
-                placeholder={isHindi ? 'स्नैपशॉट नाम (जैसे प्रथम ड्राफ्ट)' : 'Snapshot label (e.g. Before client review)'}
-                className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg"
-              />
-              <button
-                type="submit"
-                className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black"
-              >
-                {isHindi ? 'स्नैपशॉट सहेजें' : 'Save Snapshot'}
-              </button>
-            </form>
-
-            <div className="p-5 overflow-y-auto space-y-2">
-              {versions.length === 0 ? (
-                <div className="text-center py-6 text-xs text-slate-500">
-                  {isHindi ? 'अभी कोई सहेजा गया संस्करण स्नैपशॉट नहीं है।' : 'No snapshots saved for this document yet.'}
-                </div>
-              ) : (
-                versions.map((ver) => (
-                  <div
-                    key={ver.id}
-                    className="p-3 rounded-lg border border-slate-200 dark:border-[#232B3A] bg-slate-50 dark:bg-[#0F141D] flex items-center justify-between gap-2"
-                  >
-                    <div>
-                      <div className="text-xs font-bold">{ver.label}</div>
-                      <div className="text-[11px] text-slate-500">
-                        {new Date(ver.createdAt).toLocaleString()} · {ver.createdBy} ·{' '}
-                        {ver.snapshot.clauses.length} clauses
-                      </div>
+          <div className="space-y-2">
+            {versions.length === 0 ? (
+              <div className="text-center py-6 text-xs text-slate-500">
+                {isHindi ? 'अभी कोई सहेजा गया संस्करण स्नैपशॉट नहीं है।' : 'No snapshots saved for this document yet.'}
+              </div>
+            ) : (
+              versions.map((ver) => (
+                <div
+                  key={ver.id}
+                  className="p-3 rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50 dark:bg-[#0B0B0B] flex items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="text-xs font-bold text-[#0A1628] dark:text-slate-100">{ver.label}</div>
+                    <div className="text-[11px] text-slate-500">
+                      {new Date(ver.createdAt).toLocaleString()} · {ver.createdBy} ·{' '}
+                      {ver.snapshot.clauses.length} clauses
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => void handleRestoreSnapshot(ver)}
-                      className="px-2.5 py-1 rounded text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black"
-                    >
-                      {isHindi ? 'पुनर्स्थापित करें' : 'Restore'}
-                    </button>
                   </div>
-                ))
-              )}
-            </div>
+                  <ChamberButton
+                    variant="primary"
+                    size="sm"
+                    onClick={() => void handleRestoreSnapshot(ver)}
+                  >
+                    {isHindi ? 'पुनर्स्थापित करें' : 'Restore'}
+                  </ChamberButton>
+                </div>
+              ))
+            )}
           </div>
         </div>
-      )}
+      </ModalShell>
 
       {/* FINAL CHECK MODAL */}
       {showFinalCheckModal.open && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="max-w-2xl w-full relative">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 dark:bg-black/80 backdrop-blur-sm chamber-backdrop-enter flex items-center justify-center p-4">
+          <div className="max-w-2xl w-full relative chamber-modal-enter">
             <button
               type="button"
               onClick={() => setShowFinalCheckModal({ open: false })}
-              className="absolute top-3 right-3 p-1.5 rounded-lg bg-slate-100 dark:bg-[#131924] z-10"
+              className="absolute top-3 right-3 p-1.5 rounded-xl bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-600 dark:text-slate-300 z-10"
               aria-label="Close"
             >
               <X className="w-4 h-4" />

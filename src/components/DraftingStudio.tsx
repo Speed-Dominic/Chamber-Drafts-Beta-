@@ -110,6 +110,17 @@ import {
 } from '../services/templateCloneClient';
 import { RoughLabView } from './RoughLabView';
 import { TemplateCloneMapperModal } from './TemplateCloneMapperModal';
+import {
+  ChamberBadge,
+  ChamberButton,
+  ChamberInput,
+  ChamberSelect,
+  ModalShell,
+  SectionHeader,
+  SegmentedTabs,
+  StatusNotice,
+  SurfaceCard,
+} from './ui/ChamberPrimitives';
 
 interface DraftingStudioProps {
   cases: CaseMatter[];
@@ -2415,17 +2426,18 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
       : enabledParts;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 chamber-stage-enter">
       {/* Studio Top Bar: Matter Selector & Rules */}
-      <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors">
+      <SurfaceCard padding="sm" className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
           <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
             Active Matter Record:
           </label>
-          <select
+          <ChamberSelect
+            selectSize="md"
             value={cases.some((c) => c.id === matter.id) ? matter.id : '__NEW__'}
             onChange={(e) => handleSelectExistingMatter(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 max-w-md w-full focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+            className="max-w-md w-full"
           >
             <option value="__NEW__">+ New Matter / Unsaved Brief</option>
             {cases.map((c) => (
@@ -2433,99 +2445,87 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 {c.title} ({c.proceedingName})
               </option>
             ))}
-          </select>
+          </ChamberSelect>
           {matter.isSample && (
-            <span className="text-[11px] font-medium text-amber-800 dark:text-amber-300 whitespace-nowrap">
+            <ChamberBadge tone="amber" size="xs">
               Sample Test Matter
-            </span>
+            </ChamberBadge>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
+          <ChamberButton
+            variant="secondary"
+            size="sm"
             onClick={() => setShowRulesModal(true)}
-            className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            icon={<Shield className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#60A5FA]" />}
           >
-            <Shield className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#D4AE5D]" />
             13 AI Drafting Rules
-          </button>
-          <button
-            type="button"
+          </ChamberButton>
+          <ChamberButton
+            variant="secondary"
+            size="sm"
             onClick={() => setShowClausesDrawer(true)}
-            className="px-3 py-2 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            icon={<BookOpen className="w-3.5 h-3.5 text-[#0A1628] dark:text-[#60A5FA]" />}
           >
-            <BookOpen className="w-3.5 h-3.5 text-[#0A1628] dark:text-[#D4AE5D]" />
             Insert KB Grounds
-          </button>
-          <button
-            type="button"
+          </ChamberButton>
+          <ChamberButton
+            variant="primary"
+            size="sm"
             onClick={handleSaveCaseRecord}
-            className="px-3.5 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            icon={<Save className="w-3.5 h-3.5" />}
           >
-            <Save className="w-3.5 h-3.5" />
             Save Case Record
-          </button>
+          </ChamberButton>
         </div>
-      </div>
+      </SurfaceCard>
 
       {isReadOnlyDraft && activeDraft && (
-        <div className="px-4 py-3.5 rounded-xl border bg-amber-50 dark:bg-amber-950/35 border-amber-200 dark:border-amber-800/50 text-amber-950 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5 text-xs">
-            <Lock className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
-            <div>
-              <div className="font-semibold">
-                Existing Chamber Draft — Read-Only for Remote Users
-              </div>
-              <div className="text-amber-900/90 dark:text-amber-200/80 mt-0.5">
-                You may view and export this existing filing, or create an independent editable draft copy in New Drafts without altering the original.
-              </div>
-            </div>
+        <StatusNotice
+          tone="warning"
+          icon={<Lock className="w-4 h-4" />}
+          action={
+            onCopyDraft && (
+              <ChamberButton
+                variant="primary"
+                size="sm"
+                disabled={isCopyingDraft}
+                onClick={async () => {
+                  setIsCopyingDraft(true);
+                  try {
+                    await onCopyDraft(activeDraft.id);
+                  } finally {
+                    setIsCopyingDraft(false);
+                  }
+                }}
+                icon={<CopyPlus className="w-3.5 h-3.5" />}
+              >
+                {isCopyingDraft ? 'Creating Copy...' : 'Create New Draft from Existing Document'}
+              </ChamberButton>
+            )
+          }
+        >
+          <div className="font-semibold">
+            Existing Chamber Draft — Read-Only for Remote Users
           </div>
-          {onCopyDraft && (
-            <button
-              type="button"
-              disabled={isCopyingDraft}
-              onClick={async () => {
-                setIsCopyingDraft(true);
-                try {
-                  await onCopyDraft(activeDraft.id);
-                } finally {
-                  setIsCopyingDraft(false);
-                }
-              }}
-              className="px-3.5 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors disabled:opacity-60"
-            >
-              <CopyPlus className="w-3.5 h-3.5" />
-              {isCopyingDraft ? 'Creating Copy...' : 'Create New Draft from Existing Document'}
-            </button>
-          )}
-        </div>
+          <div className="opacity-90 mt-0.5 text-xs">
+            You may view and export this existing filing, or create an independent editable draft copy in New Drafts without altering the original.
+          </div>
+        </StatusNotice>
       )}
 
       {studioNotice && (
-        <div
-          className={`px-4 py-3 rounded-xl border text-sm flex items-center justify-between gap-4 ${
-            studioNotice.type === 'success'
-              ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/50 text-emerald-900 dark:text-emerald-200'
-              : studioNotice.type === 'warning'
-                ? 'bg-amber-50 dark:bg-amber-950/35 border-amber-200 dark:border-amber-800/50 text-amber-900 dark:text-amber-200'
-                : 'bg-red-50 dark:bg-red-950/35 border-red-200 dark:border-red-800/50 text-red-900 dark:text-red-200'
-          }`}
+        <StatusNotice
+          tone={studioNotice.type === 'success' ? 'success' : studioNotice.type === 'warning' ? 'warning' : 'error'}
+          onDismiss={() => setStudioNotice(null)}
         >
-          <span>{studioNotice.message}</span>
-          <button
-            type="button"
-            onClick={() => setStudioNotice(null)}
-            className="p-1 opacity-70 hover:opacity-100"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+          {studioNotice.message}
+        </StatusNotice>
       )}
 
       {/* Drafting Mode Switcher & Workspace Sub-Tabs */}
-      <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-3.5 space-y-3 transition-colors">
+      <SurfaceCard padding="sm" className="space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* 3-Way Document Mode Switcher */}
           <div className="flex flex-wrap items-center gap-1.5">
@@ -2543,10 +2543,10 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 key={mOpt.id}
                 type="button"
                 onClick={() => handleSwitchDraftingMode(mOpt.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-xl border transition-all duration-150 ${
                   currentMode === mOpt.id
-                    ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-[#0A1628] dark:border-[#C59B43]'
-                    : 'bg-slate-50 dark:bg-[#0D1119] text-slate-700 dark:text-slate-300 border-slate-300 dark:border-[#232B3A] hover:bg-slate-100 dark:hover:bg-[#131926]'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-[#0A1628] dark:border-[#1677FF] shadow-xs'
+                    : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-[#20232B] hover:bg-slate-100 dark:hover:bg-[#16181E]'
                 }`}
               >
                 {mOpt.label}
@@ -2555,50 +2555,30 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
           </div>
 
           {/* 2-Way Workspace Sub-Tabs: Studio vs Rough Facts & Grounds Lab */}
-          <div className="flex items-center gap-1.5 shrink-0 bg-slate-100 dark:bg-[#0B0E14] p-1 rounded-lg border border-slate-200 dark:border-[#1E2533]">
-            <button
-              type="button"
-              onClick={() => setWorkspaceView('studio')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                workspaceView === 'studio'
-                  ? 'bg-white dark:bg-[#131926] text-[#0A1628] dark:text-slate-100 shadow-xs font-semibold'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-slate-200'
-              }`}
-            >
-              Case Setup &amp; Final Compilation
-            </button>
-            <button
-              type="button"
-              onClick={() => setWorkspaceView('rough')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors flex items-center gap-1.5 ${
-                workspaceView === 'rough'
-                  ? 'bg-[#B4882E] dark:bg-[#C59B43] text-white dark:text-black shadow-xs font-semibold'
-                  : 'text-slate-700 dark:text-slate-300 hover:text-[#0A1628] dark:hover:text-slate-100'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Rough Facts &amp; Grounds Lab</span>
-              <span
-                className={`text-[10px] font-mono-tabular px-1.5 py-0.2 rounded ${
-                  workspaceView === 'rough'
-                    ? 'bg-white/20 dark:bg-black/20 text-white dark:text-black'
-                    : 'bg-slate-200 dark:bg-[#131926] text-slate-700 dark:text-slate-300'
-                }`}
-              >
-                {(matter.roughFacts || []).length}F / {(matter.roughGrounds || []).length}G
-              </span>
-            </button>
-          </div>
+          <SegmentedTabs
+            value={workspaceView}
+            onChange={(id) => setWorkspaceView(id)}
+            options={[
+              { id: 'studio', label: 'Case Setup & Final Compilation' },
+              {
+                id: 'rough',
+                label: 'Rough Facts & Grounds Lab',
+                icon: <Sparkles className="w-3.5 h-3.5" />,
+                badge: `${(matter.roughFacts || []).length}F / ${(matter.roughGrounds || []).length}G`,
+              },
+            ]}
+          />
         </div>
 
         {/* Optional Quick Import from Saved Pending Case when in I.A. or Standalone Affidavit mode */}
         {(currentMode === 'pending_application' || currentMode === 'standalone_affidavit') &&
           cases.filter((c) => c.id !== matter.id).length > 0 && (
-            <div className="pt-2.5 border-t border-slate-100 dark:border-[#1E2533] flex flex-wrap items-center gap-2.5">
+            <div className="pt-2.5 border-t border-slate-100 dark:border-[#20232B] flex flex-wrap items-center gap-2.5">
               <span className="text-xs font-medium text-[#0A1628] dark:text-slate-200">
                 Import Court, Case No. &amp; Parties from Pending Main Case:
               </span>
-              <select
+              <ChamberSelect
+                selectSize="sm"
                 defaultValue=""
                 onChange={(e) => {
                   if (e.target.value) {
@@ -2606,7 +2586,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     e.target.value = '';
                   }
                 }}
-                className="px-2.5 py-1.5 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-slate-50 dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 max-w-sm"
+                className="max-w-sm"
               >
                 <option value="">-- Copy Cause Title &amp; Case No. from Saved Case --</option>
                 {cases
@@ -2617,13 +2597,13 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       {c.title}
                     </option>
                   ))}
-              </select>
+              </ChamberSelect>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 (Copies details into this {currentMode === 'pending_application' ? 'I.A.' : 'Affidavit'} without overwriting the original case.)
               </span>
             </div>
           )}
-      </div>
+      </SurfaceCard>
 
       {workspaceView === 'rough' ? (
         <RoughLabView
@@ -2641,20 +2621,20 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
         {/* Left 6 Columns: Case Particulars, Multi-Party Builder, Optional Chronology, Content & Annexures */}
         <div className="xl:col-span-6 space-y-5">
           {/* Card 1: Jurisdiction, Proceeding & Master Format */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4 transition-colors">
-            <div className="border-b border-slate-100 dark:border-[#1E2533] pb-3 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
-                {currentMode === 'pending_application'
+          <SurfaceCard padding="md" className="space-y-4">
+            <SectionHeader
+              title={
+                currentMode === 'pending_application'
                   ? '1. Pending Case Heading & I.A. Particulars'
                   : currentMode === 'standalone_affidavit'
                     ? '1. Affidavit Title, Heading & Deponent Selection'
-                    : '1. Court Heading, Proceeding & Format'}
-              </h2>
-              <span className="text-xs text-slate-500 dark:text-slate-400">Consistent Across Compilation</span>
-            </div>
+                    : '1. Court Heading, Proceeding & Format'
+              }
+              rightSlot={<span className="text-xs text-slate-500 dark:text-slate-400">Consistent Across Compilation</span>}
+            />
 
             {currentMode === 'pending_application' && (
-              <div className="p-3.5 rounded-lg bg-[#0A1628]/[0.03] dark:bg-[#0B0E14] border border-[#0A1628]/15 dark:border-[#1E2533] space-y-3">
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-3">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -2673,7 +2653,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         }))
                       }
                       placeholder="e.g., I.A. No. 4512 / 2026"
-                      className="w-full px-2.5 py-1.5 text-xs font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-md"
+                      className="w-full px-2.5 py-1.5 text-xs tabular-nums bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A1628]/10 dark:focus:ring-[#1677FF]/25 focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                     />
                   </div>
                   <div className="md:col-span-2">
@@ -2697,7 +2677,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           }));
                         }
                       }}
-                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded-md"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0A1628]/10 dark:focus:ring-[#1677FF]/25 focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                     >
                       {IA_TITLE_PRESETS.map((preset) => (
                         <option key={preset} value={preset}>
@@ -2727,7 +2707,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         }))
                       }
                       placeholder="APPLICATION FOR URGENT HEARING"
-                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-md"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                     />
                   </div>
                   <div>
@@ -2747,7 +2727,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         }))
                       }
                       placeholder="e.g., UNDER SECTION 151 OF CPC, 1908"
-                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-md"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                     />
                   </div>
                 </div>
@@ -2808,7 +2788,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           prev.map((p) => (p.role === 'index' ? { ...p, enabled: checked } : p))
                         );
                       }}
-                      className="rounded border-slate-300 dark:border-[#232B3A]"
+                      className="rounded border-slate-300 dark:border-[#20232B]"
                     />
                     Include Front Index Sheet
                   </label>
@@ -2817,7 +2797,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
             )}
 
             {currentMode === 'standalone_affidavit' && (
-              <div className="p-3.5 rounded-lg bg-[#0A1628]/[0.03] dark:bg-[#0B0E14] border border-[#0A1628]/15 dark:border-[#1E2533] space-y-3">
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-3">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -2842,7 +2822,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           }));
                         }
                       }}
-                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded-md"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                     >
                       {AFFIDAVIT_TITLE_PRESETS.map((preset) => (
                         <option key={preset} value={preset}>
@@ -2870,7 +2850,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         }))
                       }
                       placeholder="AFFIDAVIT"
-                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-md"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                     />
                   </div>
                 </div>
@@ -2889,13 +2869,13 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           },
                         }))
                       }
-                      className="rounded border-slate-300 dark:border-[#232B3A]"
+                      className="rounded border-slate-300 dark:border-[#20232B]"
                     />
                     Include Court Heading &amp; Standard Cause Title (uncheck for Stamp-Paper / Non-Court Affidavit)
                   </label>
                 </div>
 
-                <div className="pt-2 border-t border-slate-200 dark:border-[#1E2533] space-y-2.5">
+                <div className="pt-2 border-t border-slate-200 dark:border-[#20232B] space-y-2.5">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
@@ -2913,7 +2893,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                             },
                           }))
                         }
-                        className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded-md"
+                        className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 rounded-md"
                       >
                         <option value="petitioner">From Petitioner / Applicant Side</option>
                         <option value="respondent">From Respondent / Non-Applicant Side</option>
@@ -2937,7 +2917,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                               },
                             }))
                           }
-                          className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded-md"
+                          className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 rounded-md"
                         >
                           {(matter.standaloneAffidavitConfig?.deponentSide === 'respondent'
                             ? matter.respondents || []
@@ -2953,7 +2933,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                   </div>
 
                   {matter.standaloneAffidavitConfig?.deponentSide === 'custom' && (
-                    <div className="p-3 bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-lg space-y-2">
+                    <div className="p-3 bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-xl space-y-2">
                       <div className="text-[11px] font-semibold text-[#0A1628] dark:text-slate-200">
                         Custom Deponent Details (S/o / D/o / W/o, Age, Occupation, Address)
                       </div>
@@ -2977,7 +2957,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                             })
                           }
                           placeholder="Deponent Full Name"
-                          className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                          className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                         />
                         <select
                           value={matter.standaloneAffidavitConfig.customDeponent?.relationType || 'S/o'}
@@ -2996,7 +2976,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                               };
                             })
                           }
-                          className="sm:col-span-2 px-2 py-1.5 text-xs border border-slate-300 dark:border-[#232B3A] rounded bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
+                          className="sm:col-span-2 px-2 py-1.5 text-xs border border-slate-300 dark:border-[#20232B] rounded bg-white dark:bg-[#101010] text-slate-900 dark:text-slate-100"
                         >
                           <option value="S/o">S/o</option>
                           <option value="D/o">D/o</option>
@@ -3022,7 +3002,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                             })
                           }
                           placeholder="Father's / Husband's Name"
-                          className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                          className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                         />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -3045,7 +3025,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                             })
                           }
                           placeholder="Age (yrs)"
-                          className="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                          className="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                         />
                         <input
                           type="text"
@@ -3066,7 +3046,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                             })
                           }
                           placeholder="Occupation"
-                          className="sm:col-span-4 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                          className="sm:col-span-4 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                         />
                         <input
                           type="text"
@@ -3087,7 +3067,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                             })
                           }
                           placeholder="Complete Residential Address"
-                          className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                          className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                         />
                       </div>
                     </div>
@@ -3105,7 +3085,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 value={matter.title}
                 onChange={(e) => setMatter((prev) => ({ ...prev, title: e.target.value }))}
                 placeholder="e.g., Shalom Benjamin & Anr. vs. State of M.P."
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
               />
             </div>
 
@@ -3117,7 +3097,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 <select
                   value={matter.proceedingTypeId}
                   onChange={(e) => handleProceedingChange(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-[#20232B] rounded-xl bg-white dark:bg-[#101010] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                 >
                   {proceedings.map((cat) => (
                     <optgroup key={cat.id} label={cat.name}>
@@ -3138,7 +3118,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 <select
                   value={matter.court}
                   onChange={(e) => setMatter((prev) => ({ ...prev, court: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-[#20232B] rounded-xl bg-white dark:bg-[#101010] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                 >
                   {MADHYA_PRADESH_COURTS.map((c) => (
                     <option key={c} value={c}>
@@ -3159,7 +3139,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                   value={matter.caseNumber}
                   onChange={(e) => setMatter((prev) => ({ ...prev, caseNumber: e.target.value }))}
                   placeholder="e.g., W.P. No. ____ / 2026"
-                  className="w-full px-3 py-2 text-sm font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                  className="w-full px-3 py-2 text-sm font-mono-tabular bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                 />
               </div>
 
@@ -3172,7 +3152,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                   onChange={(e) =>
                     setMatter((prev) => ({ ...prev, language: e.target.value as DraftLanguage }))
                   }
-                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-[#20232B] rounded-xl bg-white dark:bg-[#101010] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                 >
                   <option value="English">English</option>
                   <option value="Hindi">Hindi (हिन्दी)</option>
@@ -3191,7 +3171,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       draftingStyle: e.target.value as DraftingStyle,
                     }))
                   }
-                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-[#20232B] rounded-xl bg-white dark:bg-[#101010] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                 >
                   {DRAFTING_STYLES.map((st) => (
                     <option key={st} value={st}>
@@ -3214,7 +3194,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     setMatter((prev) => ({ ...prev, policeStationCrimeNo: e.target.value }))
                   }
                   placeholder="e.g., P.S. Madan Mahal, Jabalpur — Crime No. 112/2026"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                 />
               </div>
 
@@ -3225,7 +3205,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 <select
                   value={matter.selectedTemplateId || ''}
                   onChange={(e) => handleSelectMasterTemplate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                  className="w-full px-3 py-2 text-sm border border-slate-200 dark:border-[#20232B] rounded-xl bg-white dark:bg-[#101010] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                 >
                   <option value="">
                     Standardized MP High Court Compilation (A4 Default)
@@ -3249,43 +3229,42 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
             </div>
 
             {selectedTemplateIsBinaryArchive && selectedTemplate && (
-              <div className="p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-xs text-emerald-950 dark:text-emerald-200">
-                  <span className="font-semibold">Duplicated Sample Format Active:</span>{' '}
-                  Drafting &amp; Exporting makes a duplicate copy of{' '}
-                  <span className="font-mono-tabular font-medium">{selectedTemplate.fileName}</span>{' '}
-                  and updates only the case content inside that exact file.
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={isExporting}
-                    onClick={handleOpenCloneMapper}
-                    className="px-3 py-1.5 text-xs font-medium bg-white dark:bg-[#0D1119] border border-emerald-400 dark:border-emerald-700/60 text-emerald-900 dark:text-emerald-300 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/50 whitespace-nowrap transition-colors"
-                  >
-                    Review &amp; Fit Slots
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isExporting}
-                    onClick={() => handleExportClonedArchive(undefined, true)}
-                    className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg flex items-center gap-1 whitespace-nowrap transition-colors"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Re-Clone &amp; Download {selectedTemplate.fileName.toLowerCase().endsWith('.odt') ? '.ODT' : '.DOCX'}
-                  </button>
-                </div>
-              </div>
+              <StatusNotice
+                tone="success"
+                action={
+                  <div className="flex items-center gap-2 shrink-0">
+                    <ChamberButton
+                      variant="secondary"
+                      size="sm"
+                      disabled={isExporting}
+                      onClick={handleOpenCloneMapper}
+                    >
+                      Review &amp; Fit Slots
+                    </ChamberButton>
+                    <ChamberButton
+                      variant="primary"
+                      size="sm"
+                      disabled={isExporting}
+                      onClick={() => handleExportClonedArchive(undefined, true)}
+                      icon={<Download className="w-3.5 h-3.5" />}
+                    >
+                      Re-Clone &amp; Download {selectedTemplate.fileName.toLowerCase().endsWith('.odt') ? '.ODT' : '.DOCX'}
+                    </ChamberButton>
+                  </div>
+                }
+              >
+                <span className="font-semibold">Duplicated Sample Format Active:</span>{' '}
+                Drafting &amp; Exporting makes a duplicate copy of{' '}
+                <span className="font-mono font-medium">{selectedTemplate.fileName}</span>{' '}
+                and updates only the case content inside that exact file.
+              </StatusNotice>
             )}
 
             {templateCompatibility && !templateCompatibility.compatible && (
-              <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/50 text-xs text-amber-950 dark:text-amber-200 flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-semibold">Proceeding / Template Mismatch Warning:</span>{' '}
-                  {templateCompatibility.reason} You may switch templates or still download anyhow if intended.
-                </div>
-              </div>
+              <StatusNotice tone="warning" icon={<AlertTriangle className="w-4 h-4" />}>
+                <span className="font-semibold">Proceeding / Template Mismatch Warning:</span>{' '}
+                {templateCompatibility.reason} You may switch templates or still download anyhow if intended.
+              </StatusNotice>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -3293,7 +3272,8 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Statutory Regime
                 </label>
-                <select
+                <ChamberSelect
+                  selectSize="md"
                   value={matter.statutoryRegime}
                   onChange={(e) =>
                     setMatter((prev) => ({
@@ -3301,38 +3281,37 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       statutoryRegime: e.target.value as StatutoryRegime,
                     }))
                   }
-                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
                 >
                   {STATUTORY_REGIMES.map((r) => (
                     <option key={r} value={r}>
                       {r}
                     </option>
                   ))}
-                </select>
+                </ChamberSelect>
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Applicable Statutory Provisions / Articles
                 </label>
-                <input
+                <ChamberInput
+                  inputSize="md"
                   type="text"
                   value={matter.statutoryProvisions}
                   onChange={(e) =>
                     setMatter((prev) => ({ ...prev, statutoryProvisions: e.target.value }))
                   }
                   placeholder="e.g., Article 226 of Constitution / Sec. 483 BNSS"
-                  className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
                 />
               </div>
             </div>
-          </section>
+          </SurfaceCard>
 
           {/* Card 2: Multi-Party Builder (Hidden in Standalone Affidavit mode when Court Heading is disabled) */}
           {(currentMode !== 'standalone_affidavit' ||
             matter.standaloneAffidavitConfig?.includeCourtHeading !== false) && (
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4 transition-colors">
-            <div className="border-b border-slate-100 dark:border-[#1E2533] pb-3 flex flex-wrap items-center justify-between gap-2">
+          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 shadow-[0_1px_2px_rgba(10,22,40,0.03)] dark:shadow-none space-y-4 transition-colors">
+            <div className="border-b border-slate-100 dark:border-[#20232B] pb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
                   2. Cause Title &amp; Complete Party Particulars
@@ -3350,7 +3329,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       partySideLabelPetitioner: e.target.value as PartySidePetitionerLabel,
                     }))
                   }
-                  className="px-2 py-1 border border-slate-300 dark:border-[#232B3A] rounded bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 text-xs"
+                  className="px-2 py-1 border border-slate-300 dark:border-[#20232B] rounded bg-white dark:bg-[#101010] text-slate-900 dark:text-slate-100 text-xs"
                   title="Side 1 Label"
                 >
                   <option value="PETITIONER">PETITIONER(S)</option>
@@ -3367,7 +3346,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       partySideLabelRespondent: e.target.value as PartySideRespondentLabel,
                     }))
                   }
-                  className="px-2 py-1 border border-slate-300 dark:border-[#232B3A] rounded bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 text-xs"
+                  className="px-2 py-1 border border-slate-300 dark:border-[#20232B] rounded bg-white dark:bg-[#101010] text-slate-900 dark:text-slate-100 text-xs"
                   title="Side 2 Label"
                 >
                   <option value="RESPONDENT">RESPONDENT(S)</option>
@@ -3385,7 +3364,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => handleAddParty('petitioner')}
-                  className="px-2.5 py-1 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1 transition-colors"
+                  className="px-2.5 py-1 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-xl bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#16181E] flex items-center gap-1 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Petitioner
@@ -3395,7 +3374,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
               {(matter.petitioners || []).map((pet, idx) => (
                 <div
                   key={pet.id}
-                  className="p-3 border border-slate-200 dark:border-[#1E2533] rounded-lg bg-slate-50/50 dark:bg-[#0B0E14] space-y-2.5"
+                  className="p-3 border border-slate-200 dark:border-[#20232B] rounded-xl bg-slate-50/70 dark:bg-[#0B0B0B] space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -3412,7 +3391,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                             );
                             updatePetitioners(next);
                           }}
-                          className="rounded border-slate-300 dark:border-[#232B3A]"
+                          className="rounded border-slate-300 dark:border-[#20232B]"
                         />
                         Entity / Institution
                       </label>
@@ -3440,7 +3419,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         updatePetitioners(next);
                       }}
                       placeholder="Full Legal Name"
-                      className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                      className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                     />
                     {pet.isInstitutional ? (
                       <input
@@ -3453,7 +3432,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           updatePetitioners(next);
                         }}
                         placeholder="Through Authorized Officer / Director"
-                        className="sm:col-span-7 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                        className="sm:col-span-7 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                       />
                     ) : (
                       <>
@@ -3467,7 +3446,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                             );
                             updatePetitioners(next);
                           }}
-                          className="sm:col-span-2 px-2 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded"
+                          className="sm:col-span-2 px-2 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 rounded"
                         >
                           <option value="S/o">S/o</option>
                           <option value="D/o">D/o</option>
@@ -3484,7 +3463,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                             updatePetitioners(next);
                           }}
                           placeholder="Father's / Husband's Name"
-                          className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                          className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                         />
                       </>
                     )}
@@ -3502,7 +3481,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           updatePetitioners(next);
                         }}
                         placeholder="Age (yrs)"
-                        className="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                        className="sm:col-span-3 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                       />
                       <input
                         type="text"
@@ -3514,7 +3493,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           updatePetitioners(next);
                         }}
                         placeholder="Occupation"
-                        className="sm:col-span-4 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                        className="sm:col-span-4 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                       />
                       <input
                         type="text"
@@ -3526,7 +3505,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           updatePetitioners(next);
                         }}
                         placeholder="Custody / Status (if Bail)"
-                        className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                        className="sm:col-span-5 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                       />
                     </div>
                   )}
@@ -3541,14 +3520,14 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       updatePetitioners(next);
                     }}
                     placeholder="Complete Residential / Office Address"
-                    className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                   />
                 </div>
               ))}
             </div>
 
             {/* Respondents / Non-Applicants List */}
-            <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-[#1E2533]">
+            <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-[#20232B]">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-[#0A1628] dark:text-slate-200">
                   Respondent / Non-Applicant Side ({(matter.respondents || []).length})
@@ -3556,7 +3535,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => handleAddParty('respondent')}
-                  className="px-2.5 py-1 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1 transition-colors"
+                  className="px-2.5 py-1 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-xl bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#16181E] flex items-center gap-1 transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Respondent
@@ -3566,7 +3545,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
               {(matter.respondents || []).map((resp, idx) => (
                 <div
                   key={resp.id}
-                  className="p-3 border border-slate-200 dark:border-[#1E2533] rounded-lg bg-slate-50/50 dark:bg-[#0B0E14] space-y-2.5"
+                  className="p-3 border border-slate-200 dark:border-[#20232B] rounded-xl bg-slate-50/70 dark:bg-[#0B0B0B] space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -3583,7 +3562,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                             );
                             updateRespondents(next);
                           }}
-                          className="rounded border-slate-300 dark:border-[#232B3A]"
+                          className="rounded border-slate-300 dark:border-[#20232B]"
                         />
                         Govt. / Institutional Party
                       </label>
@@ -3611,7 +3590,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         updateRespondents(next);
                       }}
                       placeholder="State / Authority / Individual Name"
-                      className="sm:col-span-6 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                      className="sm:col-span-6 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                     />
                     {resp.isInstitutional ? (
                       <input
@@ -3624,7 +3603,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           updateRespondents(next);
                         }}
                         placeholder="Through Designation (e.g., Principal Secretary, Home)"
-                        className="sm:col-span-6 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                        className="sm:col-span-6 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                       />
                     ) : (
                       <input
@@ -3637,7 +3616,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           updateRespondents(next);
                         }}
                         placeholder="S/o or W/o (if known)"
-                        className="sm:col-span-6 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                        className="sm:col-span-6 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                       />
                     )}
                   </div>
@@ -3654,7 +3633,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           updateRespondents(next);
                         }}
                         placeholder="Age (where applicable)"
-                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                       />
                       <input
                         type="text"
@@ -3666,7 +3645,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           updateRespondents(next);
                         }}
                         placeholder="Occupation (where applicable)"
-                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                        className="px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                       />
                     </div>
                   )}
@@ -3681,7 +3660,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       updateRespondents(next);
                     }}
                     placeholder="Official / Institutional / Residential Address"
-                    className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                   />
                 </div>
               ))}
@@ -3691,7 +3670,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
 
           {/* Card 3: Optional Chronology of Events (Only for New Case / Petition mode) */}
           {currentMode === 'new_case' && (
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3 transition-colors">
+          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 shadow-[0_1px_2px_rgba(10,22,40,0.03)] dark:shadow-none space-y-3 transition-colors">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
@@ -3706,14 +3685,14 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                   type="checkbox"
                   checked={Boolean(matter.includeChronology)}
                   onChange={(e) => handleToggleChronologyEnabled(e.target.checked)}
-                  className="rounded border-slate-300 dark:border-[#232B3A]"
+                  className="rounded border-slate-300 dark:border-[#20232B]"
                 />
                 Include Chronology in Compilation
               </label>
             </div>
 
             {matter.includeChronology && (
-              <div className="pt-3 border-t border-slate-100 dark:border-[#1E2533] space-y-2.5">
+              <div className="pt-3 border-t border-slate-100 dark:border-[#20232B] space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-3">
                     <button
@@ -3726,7 +3705,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     <button
                       type="button"
                       onClick={handleSyncFromFacts}
-                      className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline"
+                      className="text-xs font-medium text-[#9A7020] dark:text-[#60A5FA] hover:underline"
                     >
                       Sync Dates &amp; Annexures from Facts
                     </button>
@@ -3739,7 +3718,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         { id: `ev-${Date.now()}`, date: '', particulars: '' },
                       ])
                     }
-                    className="px-2.5 py-1 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-1 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-xl bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#16181E] flex items-center gap-1 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add Event Row
@@ -3764,7 +3743,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                             updateChronologyList(next);
                           }}
                           placeholder="DD.MM.YYYY"
-                          className="w-28 px-2.5 py-1.5 text-xs font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                          className="w-28 px-2.5 py-1.5 text-xs font-mono-tabular bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                         />
                         <textarea
                           rows={2}
@@ -3776,7 +3755,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                             updateChronologyList(next);
                           }}
                           placeholder="Objective event description (preserved verbatim)..."
-                          className="flex-1 px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                          className="flex-1 px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                         />
                         <button
                           type="button"
@@ -3801,7 +3780,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
 
           {/* Optional Card: Brief of the Case (Separate Opt-In Pre-Facts Summary) */}
           {currentMode !== 'standalone_affidavit' && (
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-3 transition-colors">
+          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 shadow-[0_1px_2px_rgba(10,22,40,0.03)] dark:shadow-none space-y-3 transition-colors">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -3812,7 +3791,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded border ${
                       matter.includeBriefOfCase
                         ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-300'
-                        : 'bg-slate-50 dark:bg-[#0B0E14] border-slate-200 dark:border-[#1E2533] text-slate-600 dark:text-slate-400'
+                        : 'bg-slate-50 dark:bg-[#0B0B0B] border-slate-200 dark:border-[#20232B] text-slate-600 dark:text-slate-400'
                     }`}
                   >
                     {matter.includeBriefOfCase ? 'Opted In — Included in Final Draft' : 'Opted Out — Excluded Unless Checked'}
@@ -3824,15 +3803,15 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-3 shrink-0">
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="gold"
+                  size="sm"
                   disabled={!isOnline || isGeneratingBriefAI}
                   onClick={handleGenerateBriefWithAI}
-                  className="px-3 py-1.5 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] disabled:opacity-50 text-white dark:text-black rounded-lg flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  icon={<Sparkles className="w-3.5 h-3.5" />}
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
                   {isGeneratingBriefAI ? 'Drafting Brief...' : 'Draft Brief with AI'}
-                </button>
+                </ChamberButton>
                 <label className="flex items-center gap-2 text-xs font-semibold text-[#0A1628] dark:text-slate-200 cursor-pointer">
                   <input
                     type="checkbox"
@@ -3843,7 +3822,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         includeBriefOfCase: e.target.checked,
                       }))
                     }
-                    className="rounded border-slate-300 dark:border-[#232B3A]"
+                    className="rounded border-slate-300 dark:border-[#20232B]"
                   />
                   Include &ldquo;Brief of the Case&rdquo; in Final Output
                 </label>
@@ -3860,14 +3839,14 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 }))
               }
               placeholder="Write or click 'Draft Brief with AI' for a concise 2–4 paragraph case overview (only added to the final output when you check Include above)..."
-              className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+              className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
             />
           </section>
           )}
 
           {/* Card 4: Separate Facts, Grounds, Interim Relief, Prayer & Annexures OR Standalone Affidavit Editor */}
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4 transition-colors">
-            <div className="border-b border-slate-100 dark:border-[#1E2533] pb-3 flex flex-wrap items-center justify-between gap-2">
+          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl p-5 shadow-[0_1px_2px_rgba(10,22,40,0.03)] dark:shadow-none space-y-4 transition-colors">
+            <div className="border-b border-slate-100 dark:border-[#20232B] pb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
                 {currentMode === 'standalone_affidavit'
                   ? 'Affidavit Statements & Verification Split'
@@ -3878,7 +3857,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
               <button
                 type="button"
                 onClick={() => setWorkspaceView('rough')}
-                className="text-xs font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline flex items-center gap-1"
+                className="text-xs font-medium text-[#9A7020] dark:text-[#60A5FA] hover:underline flex items-center gap-1"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 Open Rough Facts &amp; Grounds Lab
@@ -3914,11 +3893,11 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       }));
                     }}
                     placeholder="1. That I am the Petitioner No. 1 and am well conversant with the facts deposed herein...&#10;2. That in compliance with the order dated..., the certified copy is enclosed..."
-                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
                   />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-lg">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 bg-slate-50 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] rounded-lg">
                   <div>
                     <label className="block text-[11px] font-medium text-slate-700 dark:text-slate-300 mb-1">
                       Personal Knowledge Paras
@@ -3936,7 +3915,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         }))
                       }
                       placeholder="e.g., 1 to 3"
-                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                     />
                   </div>
                   <div>
@@ -3956,7 +3935,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         }))
                       }
                       placeholder="e.g., 4 to 5"
-                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                     />
                   </div>
                   <div>
@@ -3976,7 +3955,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         }))
                       }
                       placeholder="e.g., 6"
-                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                      className="w-full px-2.5 py-1.5 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                     />
                   </div>
                 </div>
@@ -3998,7 +3977,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 value={matter.facts}
                 onChange={(e) => setMatter((prev) => ({ ...prev, facts: e.target.value }))}
                 placeholder="Enter factual chronology without legal arguments..."
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
               />
             </div>
 
@@ -4013,7 +3992,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowClausesDrawer(true)}
-                  className="text-[11px] font-medium text-[#9A7020] dark:text-[#D4AE5D] hover:underline"
+                  className="text-[11px] font-medium text-[#9A7020] dark:text-[#60A5FA] hover:underline"
                 >
                   + Insert Saved Ground
                 </button>
@@ -4023,7 +4002,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 value={matter.grounds}
                 onChange={(e) => setMatter((prev) => ({ ...prev, grounds: e.target.value }))}
                 placeholder="Enter legal & equitable grounds (A, B, C...)..."
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
               />
             </div>
 
@@ -4039,7 +4018,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                   setMatter((prev) => ({ ...prev, interimRelief: e.target.value }))
                 }
                 placeholder="Specify ad-interim stay / status quo prayer if applicable..."
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
               />
             </div>
 
@@ -4053,12 +4032,12 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 value={matter.prayer}
                 onChange={(e) => setMatter((prev) => ({ ...prev, prayer: e.target.value }))}
                 placeholder="Specify final relief sought from the Hon'ble Court..."
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
               />
             </div>
 
             {/* Annexures & Actual PDF/Image Attachments */}
-            <div className="pt-3 border-t border-slate-100 dark:border-[#1E2533] space-y-3">
+            <div className="pt-3 border-t border-slate-100 dark:border-[#20232B] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <label className="text-xs font-semibold text-[#0A1628] dark:text-slate-200">
@@ -4074,7 +4053,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           includeAnnexureSeparators: e.target.checked,
                         }))
                       }
-                      className="rounded border-slate-300 dark:border-[#232B3A]"
+                      className="rounded border-slate-300 dark:border-[#20232B]"
                     />
                     Include Annexure Separator Sheets (ANNEXURE P/1...) before attached files
                   </label>
@@ -4083,7 +4062,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                   <button
                     type="button"
                     onClick={handleSyncFromFacts}
-                    className="px-2.5 py-1.5 text-xs font-medium border border-amber-300 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/35 text-[#8A6114] dark:text-amber-300 rounded-lg hover:bg-amber-100/70 dark:hover:bg-amber-950/55 flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-1.5 text-xs font-medium border border-amber-300 dark:border-amber-700/60 bg-amber-50/70 dark:bg-amber-950/35 text-[#8A6114] dark:text-amber-300 rounded-xl hover:bg-amber-100/70 dark:hover:bg-amber-950/55 flex items-center gap-1 transition-colors"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     Sync from Facts
@@ -4091,7 +4070,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                   <button
                     type="button"
                     onClick={handleAddAnnexure}
-                    className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#20232B] rounded-xl bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#16181E] flex items-center gap-1 transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add Annexure
@@ -4108,14 +4087,14 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                   {matter.annexures.map((anx, idx) => (
                     <div
                       key={anx.id}
-                      className="p-3 border border-slate-200 dark:border-[#1E2533] rounded-lg bg-slate-50/40 dark:bg-[#0B0E14] space-y-2"
+                      className="p-3 border border-slate-200 dark:border-[#20232B] rounded-xl bg-slate-50/70 dark:bg-[#0B0B0B] space-y-2"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <input
                           type="text"
                           value={anx.label}
                           onChange={(e) => handleUpdateAnnexure(anx.id, 'label', e.target.value)}
-                          className="w-28 px-2 py-1 text-xs font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded font-semibold"
+                          className="w-28 px-2 py-1 text-xs font-mono-tabular bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 rounded font-semibold"
                           placeholder="Annexure P/1"
                         />
                         <input
@@ -4124,14 +4103,14 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           onChange={(e) =>
                             handleUpdateAnnexure(anx.id, 'description', e.target.value)
                           }
-                          className="flex-1 min-w-[160px] px-2 py-1 text-xs bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                          className="flex-1 min-w-[160px] px-2 py-1 text-xs bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                           placeholder="Particulars of document (e.g., Copy of FIR)"
                         />
                         <input
                           type="text"
                           value={anx.date || ''}
                           onChange={(e) => handleUpdateAnnexure(anx.id, 'date', e.target.value)}
-                          className="w-24 px-2 py-1 text-xs font-mono-tabular bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
+                          className="w-24 px-2 py-1 text-xs font-mono-tabular bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded"
                           placeholder="Date"
                         />
                         <button
@@ -4142,7 +4121,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           className={`px-2 py-1 text-[11px] font-medium border rounded ${
                             anx.isOriginal
                               ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-300'
-                              : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926]'
+                              : 'bg-white dark:bg-[#101010] border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#16181E]'
                           }`}
                           title="Toggle Original vs Copy for List of Documents"
                         >
@@ -4179,8 +4158,8 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <label className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded cursor-pointer hover:bg-slate-50 dark:hover:bg-[#131926] text-slate-700 dark:text-slate-200">
-                          <Paperclip className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#D4AE5D]" />
+                        <label className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-[#16181E] text-slate-700 dark:text-slate-200">
+                          <Paperclip className="w-3.5 h-3.5 text-[#B4882E] dark:text-[#60A5FA]" />
                           <span>
                             {anx.attachmentFileName
                               ? `Replace File (${anx.attachmentFileName})`
@@ -4249,21 +4228,22 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                   setMatter((prev) => ({ ...prev, advocateInstructions: e.target.value }))
                 }
                 placeholder="e.g., Highlight parity with co-accused, medical grounds, or Section 531 BNSS savings..."
-                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:border-[#0A1628] dark:focus:border-[#C59B43]"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:outline-none focus:border-[#0A1628] dark:focus:border-[#1677FF]"
               />
             </div>
             </>
             )}
 
             {/* Primary Draft Generation Actions */}
-            <div className="pt-3 border-t border-slate-200 dark:border-[#1E2533] flex flex-col sm:flex-row gap-3">
-              <button
-                type="button"
+            <div className="pt-3 border-t border-slate-200 dark:border-[#20232B] flex flex-col sm:flex-row gap-3">
+              <ChamberButton
+                variant="secondary"
+                size="md"
                 disabled={isRepaginating}
                 onClick={handleCompileOffline}
-                className="flex-1 py-2.5 px-4 bg-[#0A1628] dark:bg-[#131926] hover:bg-[#132644] dark:hover:bg-[#1B2436] dark:border dark:border-[#232B3A] disabled:opacity-60 text-white dark:text-slate-100 text-sm font-medium rounded-lg flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                className="flex-1 py-2.5"
+                icon={<FilePlus2 className="w-4 h-4" />}
               >
-                <FilePlus2 className="w-4 h-4" />
                 {isRepaginating
                   ? 'Compiling A4 File...'
                   : currentMode === 'standalone_affidavit'
@@ -4271,17 +4251,18 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     : currentMode === 'pending_application'
                       ? 'Compile I.A. Application (Offline)'
                       : 'Compile Standardized Petition (Offline)'}
-              </button>
+              </ChamberButton>
               {currentMode !== 'standalone_affidavit' && (
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="gold"
+                  size="md"
                   disabled={isGeneratingAI}
                   onClick={() => setShowCloudGuardModal(true)}
-                  className="flex-1 py-2.5 px-4 bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] disabled:opacity-60 text-white dark:text-black text-sm font-medium rounded-lg flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                  className="flex-1 py-2.5"
+                  icon={<Sparkles className="w-4 h-4" />}
                 >
-                  <Sparkles className="w-4 h-4" />
                   {isGeneratingAI ? 'Drafting via Cloud AI...' : 'AI-Assisted Draft'}
-                </button>
+                </ChamberButton>
               )}
             </div>
           </section>
@@ -4289,29 +4270,29 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
 
         {/* Right 6 Columns: 5-Component Compilation Editor, Dynamic Index & Export */}
         <div className="xl:col-span-6 space-y-5 xl:sticky xl:top-6">
-          <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden transition-colors">
+          <section className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl shadow-[0_1px_2px_rgba(10,22,40,0.03)] dark:shadow-none overflow-hidden transition-colors">
             {/* Editor Header */}
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-[#0B0E14]">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-[#0B0B0B]">
               <div>
                 <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-[#0A1628] dark:text-[#D4AE5D]" />
+                  <FileText className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA]" />
                   <h2 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
                     {activeDraft?.clonedArchiveBase64
                       ? 'Duplicated Sample Format Draft'
                       : 'High Court Case-File Compilation'}
                   </h2>
                   {activeDraft?.clonedArchiveBase64 && (
-                    <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-300">
+                    <ChamberBadge tone="green" size="xs">
                       Exact {(activeDraft.clonedArchiveFormat || 'docx').toUpperCase()} Duplicate
-                    </span>
+                    </ChamberBadge>
                   )}
                 </div>
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                   {activeDraft ? (
                     <>
                       <span>v{activeDraft.version}</span>
                       <span aria-hidden="true"> · </span>
-                      <span className="font-mono-tabular">
+                      <span>
                         {activeDraft.clonedArchiveBase64
                           ? `Source: ${activeDraft.templateName || 'Uploaded Sample'}`
                           : paginationManifest
@@ -4339,53 +4320,49 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
 
               <div className="flex flex-wrap items-center gap-2">
                 {!activeDraft?.clonedArchiveBase64 && !isReadOnlyDraft && (
-                  <button
-                    type="button"
+                  <ChamberButton
+                    variant="secondary"
+                    size="sm"
                     disabled={!hasEnabledDraftContent || isRepaginating}
                     onClick={handleRegenerateIndexAndPagination}
                     title="Recalculate exact A4 page numbers and regenerate Index & List of Documents while keeping your edits"
-                    className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] disabled:opacity-40 flex items-center gap-1 whitespace-nowrap transition-colors"
+                    icon={<RefreshCw className={`w-3.5 h-3.5 ${isRepaginating ? 'animate-spin' : ''}`} />}
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isRepaginating ? 'animate-spin' : ''}`} />
                     Regenerate Index &amp; Pages
-                  </button>
+                  </ChamberButton>
                 )}
-                <button
-                  type="button"
+                <ChamberButton
+                  variant={showFormatPanel ? 'translucent' : 'secondary'}
+                  size="sm"
                   onClick={() => setShowFormatPanel((v) => !v)}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border flex items-center gap-1 transition-colors whitespace-nowrap ${
-                    showFormatPanel
-                      ? 'bg-[#0A1628]/5 dark:bg-[#C59B43]/15 border-[#0A1628]/30 dark:border-[#C59B43]/50 text-[#0A1628] dark:text-[#D4AE5D]'
-                      : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926]'
-                  }`}
+                  icon={<SlidersHorizontal className="w-3.5 h-3.5" />}
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
                   A4 Setup
-                </button>
+                </ChamberButton>
                 {!isReadOnlyDraft && (
                   <>
                     <button
                       type="button"
                       onClick={handleToggleAdvocateApproval}
                       disabled={!hasEnabledDraftContent}
-                      className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border flex items-center gap-1 transition-colors disabled:opacity-40 whitespace-nowrap ${
+                      className={`px-2.5 py-1.5 text-xs font-medium rounded-xl border flex items-center gap-1 transition-colors disabled:opacity-40 whitespace-nowrap ${
                         activeDraft?.approvalStatus === 'Advocate Approved'
                           ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-300'
-                          : 'bg-white dark:bg-[#0D1119] border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926]'
+                          : 'bg-white dark:bg-[#101010] border-slate-200 dark:border-[#20232B] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#16181E]'
                       }`}
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       {activeDraft?.approvalStatus === 'Advocate Approved' ? 'Approved' : 'Approve'}
                     </button>
-                    <button
-                      type="button"
+                    <ChamberButton
+                      variant="primary"
+                      size="sm"
                       onClick={handleSaveEditedDraft}
                       disabled={!hasEnabledDraftContent || isRepaginating}
-                      className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#132644] dark:hover:bg-[#D4AE5D] disabled:opacity-40 flex items-center gap-1 whitespace-nowrap transition-colors"
+                      icon={<Save className="w-3.5 h-3.5" />}
                     >
-                      <Save className="w-3.5 h-3.5" />
                       Save
-                    </button>
+                    </ChamberButton>
                   </>
                 )}
               </div>
@@ -4393,12 +4370,12 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
 
             {/* A4 Court Typography & Margins Configuration (MP High Court Standard) */}
             {showFormatPanel && (
-              <div className="px-5 py-4 bg-slate-50/70 dark:bg-[#0B0E14] border-b border-slate-200 dark:border-[#1E2533] space-y-3">
+              <div className="px-5 py-4 bg-slate-50/70 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B] space-y-3 chamber-popover-enter">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
                     High Court A4 Page Setup (Default: Left 35mm, Top/Right/Bottom 25mm)
                   </span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono-tabular">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                     {formattingProfile.paperSize} · {formattingProfile.fontFamily}{' '}
                     {formattingProfile.bodyFontSizePt}pt · {formattingProfile.lineSpacing}x
                   </span>
@@ -4407,7 +4384,8 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
                   <div>
                     <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Paper</label>
-                    <select
+                    <ChamberSelect
+                      selectSize="sm"
                       value={formattingProfile.paperSize}
                       onChange={(e) =>
                         setFormattingProfile((p) => ({
@@ -4415,16 +4393,16 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           paperSize: e.target.value as CourtPaperSize,
                         }))
                       }
-                      className="w-full px-2 py-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded text-xs"
                     >
                       <option value="A4">A4 (210×297mm)</option>
                       <option value="LEGAL">Legal</option>
-                    </select>
+                    </ChamberSelect>
                   </div>
 
                   <div className="sm:col-span-2">
                     <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Font Family</label>
-                    <select
+                    <ChamberSelect
+                      selectSize="sm"
                       value={formattingProfile.fontFamily}
                       onChange={(e) =>
                         setFormattingProfile((p) => ({
@@ -4432,19 +4410,19 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           fontFamily: e.target.value as CourtFontFamily,
                         }))
                       }
-                      className="w-full px-2 py-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded text-xs"
                     >
                       <option value="Times New Roman">Times New Roman</option>
                       <option value="Liberation Serif">Liberation Serif</option>
                       <option value="Georgia">Georgia</option>
                       <option value="Arial">Arial</option>
                       <option value="Mangal">Mangal (Hindi)</option>
-                    </select>
+                    </ChamberSelect>
                   </div>
 
                   <div>
                     <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Size (pt)</label>
-                    <select
+                    <ChamberSelect
+                      selectSize="sm"
                       value={formattingProfile.bodyFontSizePt}
                       onChange={(e) => {
                         const pt = Number(e.target.value);
@@ -4454,19 +4432,19 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           headingFontSizePt: pt,
                         }));
                       }}
-                      className="w-full px-2 py-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded text-xs"
                     >
                       {[12, 13, 14, 15, 16].map((pt) => (
                         <option key={pt} value={pt}>
                           {pt} pt
                         </option>
                       ))}
-                    </select>
+                    </ChamberSelect>
                   </div>
 
                   <div>
                     <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Line Gap</label>
-                    <select
+                    <ChamberSelect
+                      selectSize="sm"
                       value={formattingProfile.lineSpacing}
                       onChange={(e) =>
                         setFormattingProfile((p) => ({
@@ -4474,19 +4452,19 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           lineSpacing: Number(e.target.value),
                         }))
                       }
-                      className="w-full px-2 py-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded text-xs"
                     >
                       <option value={1.15}>1.15x</option>
                       <option value={1.5}>1.5x (Std)</option>
                       <option value={2.0}>2.0x</option>
-                    </select>
+                    </ChamberSelect>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs items-end">
                   <div>
                     <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1">Para Gap (pt)</label>
-                    <select
+                    <ChamberSelect
+                      selectSize="sm"
                       value={formattingProfile.paragraphAfterPt}
                       onChange={(e) =>
                         setFormattingProfile((p) => ({
@@ -4494,14 +4472,13 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           paragraphAfterPt: Number(e.target.value),
                         }))
                       }
-                      className="w-full px-2 py-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded text-xs"
                     >
                       {[4, 6, 8, 10, 12].map((pt) => (
                         <option key={pt} value={pt}>
                           {pt} pt
                         </option>
                       ))}
-                    </select>
+                    </ChamberSelect>
                   </div>
 
                   {(['left', 'right', 'top', 'bottom'] as const).map((side) => (
@@ -4509,14 +4486,15 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       <label className="block text-[11px] text-slate-600 dark:text-slate-400 mb-1 capitalize">
                         {side} (mm)
                       </label>
-                      <input
+                      <ChamberInput
+                        inputSize="sm"
                         type="number"
                         step="1"
                         min="10"
                         max="75"
                         value={Math.round((formattingProfile.margins[side] || 1) * 25.4)}
                         onChange={(e) => updateMarginMm(side, e.target.value)}
-                        className="w-full px-2 py-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-900 dark:text-slate-100 rounded text-xs font-mono-tabular"
+                        className="tabular-nums"
                       />
                     </div>
                   ))}
@@ -4531,7 +4509,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           includeRunningHeaderFooter: e.target.checked,
                         }))
                       }
-                      className="rounded border-slate-300 dark:border-[#232B3A]"
+                      className="rounded border-slate-300 dark:border-[#20232B]"
                     />
                     Page X of Y
                   </label>
@@ -4540,7 +4518,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
             )}
 
             {/* Component Tabs Bar */}
-            <div className="px-4 py-2.5 bg-slate-100 dark:bg-[#0B0E14] border-b border-slate-200 dark:border-[#1E2533] flex flex-wrap items-center gap-1.5">
+            <div className="px-4 py-2.5 bg-slate-100/80 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B] flex flex-wrap items-center gap-1.5">
               {draftParts.map((part) => {
                 if (!part.enabled) {
                   return null;
@@ -4560,17 +4538,17 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       syncCurrentEditorDomToParts();
                       setActivePartId(part.id);
                     }}
-                    className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors flex items-center gap-1.5 ${
+                    className={`px-2.5 py-1.5 text-xs font-medium rounded-xl border transition-all duration-150 flex items-center gap-1.5 ${
                       isSelected
-                        ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-[#0A1628] dark:border-[#C59B43]'
-                        : 'bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 border-slate-300 dark:border-[#232B3A] hover:bg-slate-50 dark:hover:bg-[#131926]'
+                        ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-[#0A1628] dark:border-[#1677FF] shadow-xs'
+                        : 'bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#20232B] hover:bg-slate-50 dark:hover:bg-[#16181E]'
                     }`}
                   >
                     <span>{part.title}</span>
                     {pageBadge && (
                       <span
-                        className={`text-[10px] font-mono-tabular ${
-                          isSelected ? 'text-[#D4AE5D] dark:text-black/75' : 'text-slate-400 dark:text-slate-500'
+                        className={`text-[10px] tabular-nums ${
+                          isSelected ? 'text-white/80' : 'text-slate-400 dark:text-slate-500'
                         }`}
                       >
                         {pageBadge}
@@ -4583,13 +4561,13 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
 
             {/* Active Part Options & Inline Writer Formatting Ribbon */}
             {activePart && (
-              <div className="px-4 py-2 border-b border-slate-200 dark:border-[#1E2533] bg-white dark:bg-[#0B0E14] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="px-4 py-2 border-b border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex flex-wrap items-center gap-1">
                   <button
                     type="button"
                     title="Bold"
                     onClick={() => execEditorCommand('bold')}
-                    className="p-1.5 border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded hover:bg-slate-100 dark:hover:bg-[#131926]"
+                    className="p-1.5 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                   >
                     <Bold className="w-3.5 h-3.5" />
                   </button>
@@ -4597,7 +4575,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     type="button"
                     title="Italic"
                     onClick={() => execEditorCommand('italic')}
-                    className="p-1.5 border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded hover:bg-slate-100 dark:hover:bg-[#131926]"
+                    className="p-1.5 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                   >
                     <Italic className="w-3.5 h-3.5" />
                   </button>
@@ -4605,16 +4583,16 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     type="button"
                     title="Underline"
                     onClick={() => execEditorCommand('underline')}
-                    className="p-1.5 border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded hover:bg-slate-100 dark:hover:bg-[#131926]"
+                    className="p-1.5 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                   >
                     <Underline className="w-3.5 h-3.5" />
                   </button>
-                  <span className="h-4 w-px bg-slate-200 dark:bg-[#232B3A] mx-1" />
+                  <span className="h-4 w-px bg-slate-200 dark:bg-[#20232B] mx-1" />
                   <button
                     type="button"
                     title="Align Left"
                     onClick={() => execEditorCommand('justifyLeft')}
-                    className="p-1.5 border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded hover:bg-slate-100 dark:hover:bg-[#131926]"
+                    className="p-1.5 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                   >
                     <AlignLeft className="w-3.5 h-3.5" />
                   </button>
@@ -4622,7 +4600,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     type="button"
                     title="Align Center"
                     onClick={() => execEditorCommand('justifyCenter')}
-                    className="p-1.5 border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded hover:bg-slate-100 dark:hover:bg-[#131926]"
+                    className="p-1.5 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                   >
                     <AlignCenter className="w-3.5 h-3.5" />
                   </button>
@@ -4630,7 +4608,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     type="button"
                     title="Align Right"
                     onClick={() => execEditorCommand('justifyRight')}
-                    className="p-1.5 border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded hover:bg-slate-100 dark:hover:bg-[#131926]"
+                    className="p-1.5 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                   >
                     <AlignRight className="w-3.5 h-3.5" />
                   </button>
@@ -4638,16 +4616,16 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     type="button"
                     title="Justify"
                     onClick={() => execEditorCommand('justifyFull')}
-                    className="p-1.5 border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded hover:bg-slate-100 dark:hover:bg-[#131926]"
+                    className="p-1.5 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                   >
                     <AlignJustify className="w-3.5 h-3.5" />
                   </button>
-                  <span className="h-4 w-px bg-slate-200 dark:bg-[#232B3A] mx-1" />
+                  <span className="h-4 w-px bg-slate-200 dark:bg-[#20232B] mx-1" />
                   <button
                     type="button"
                     title="Numbered List"
                     onClick={() => execEditorCommand('insertOrderedList')}
-                    className="p-1.5 border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded hover:bg-slate-100 dark:hover:bg-[#131926]"
+                    className="p-1.5 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                   >
                     <ListOrdered className="w-3.5 h-3.5" />
                   </button>
@@ -4655,7 +4633,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     type="button"
                     title="Bulleted List"
                     onClick={() => execEditorCommand('insertUnorderedList')}
-                    className="p-1.5 border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded hover:bg-slate-100 dark:hover:bg-[#131926]"
+                    className="p-1.5 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                   >
                     <List className="w-3.5 h-3.5" />
                   </button>
@@ -4668,7 +4646,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         type="button"
                         onClick={() => handleMovePart(activePart.id, -1)}
                         title="Move Section Earlier"
-                        className="p-1 border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded hover:bg-slate-100 dark:hover:bg-[#131926]"
+                        className="p-1 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                       >
                         <ChevronLeft className="w-3.5 h-3.5" />
                       </button>
@@ -4676,7 +4654,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         type="button"
                         onClick={() => handleMovePart(activePart.id, 1)}
                         title="Move Section Later"
-                        className="p-1 border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 rounded hover:bg-slate-100 dark:hover:bg-[#131926]"
+                        className="p-1 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                       >
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
@@ -4687,7 +4665,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       type="checkbox"
                       checked={activePart.startOnNewPage}
                       onChange={() => handleTogglePartNewPage(activePart.id)}
-                      className="rounded border-slate-300 dark:border-[#232B3A]"
+                      className="rounded border-slate-300 dark:border-[#20232B]"
                     />
                     New Page Break
                   </label>
@@ -4736,7 +4714,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
               )}
 
             {/* Editable A4 Paper Surface for Active Component */}
-            <div className="p-4 bg-slate-200/70 dark:bg-[#05070A]">
+            <div className="p-4 bg-slate-200/70 dark:bg-[#050505]">
               <div
                 ref={partEditorRef}
                 contentEditable={!isReadOnlyDraft}
@@ -4746,7 +4724,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                     updateActivePartHtml(e.currentTarget.innerHTML);
                   }
                 }}
-                className="court-sheet bg-white border border-slate-300 dark:border-[#232B3A] shadow-sm min-h-[480px] max-h-[660px] overflow-y-auto focus:outline-none text-[#111827]"
+                className="court-sheet bg-white border border-slate-300 dark:border-[#20232B] shadow-sm min-h-[480px] max-h-[660px] overflow-y-auto focus:outline-none text-[#111827]"
                 style={{
                   fontFamily: `"${formattingProfile.fontFamily}", "Liberation Serif", "Noto Sans Devanagari", Georgia, serif`,
                   fontSize: `${formattingProfile.bodyFontSizePt}pt`,
@@ -4760,39 +4738,39 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
             </div>
 
             {/* Export & Complete A4 Compilation Preview Footer */}
-            <div className="px-5 py-4 border-t border-slate-200 dark:border-[#1E2533] bg-slate-50/60 dark:bg-[#0B0E14] flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
+            <div className="px-5 py-4 border-t border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B] flex flex-wrap items-center justify-between gap-3">
+              <ChamberButton
+                variant="secondary"
+                size="sm"
                 disabled={!hasEnabledDraftContent || isRepaginating}
                 onClick={handleOpenPreviewModal}
-                className="px-3.5 py-2 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] disabled:opacity-40 flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                icon={<Eye className="w-3.5 h-3.5" />}
               >
-                <Eye className="w-3.5 h-3.5" />
                 Complete A4 Case-File Preview &amp; Print
-              </button>
+              </ChamberButton>
 
               <div className="flex flex-wrap items-center gap-2">
                 {(selectedTemplateIsBinaryArchive && selectedTemplate) ||
                 activeDraft?.clonedArchiveBase64 ? (
                   <>
                     {selectedTemplateIsBinaryArchive && selectedTemplate && (
-                      <button
-                        type="button"
+                      <ChamberButton
+                        variant="secondary"
+                        size="sm"
                         disabled={isExporting}
                         onClick={handleOpenCloneMapper}
-                        className="px-3 py-2 text-xs font-medium border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 disabled:opacity-40 text-emerald-900 dark:text-emerald-300 rounded-lg flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                        icon={<SlidersHorizontal className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
                       >
-                        <SlidersHorizontal className="w-3.5 h-3.5" />
                         Clone Slot Mapper
-                      </button>
+                      </ChamberButton>
                     )}
-                    <button
-                      type="button"
+                    <ChamberButton
+                      variant="primary"
+                      size="sm"
                       disabled={isExporting}
                       onClick={() => handleExportClonedArchive()}
-                      className="px-3.5 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#131926] hover:bg-[#132644] dark:hover:bg-[#1B2436] dark:border dark:border-[#232B3A] disabled:opacity-40 text-white dark:text-slate-100 rounded-lg flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                      icon={<Download className="w-3.5 h-3.5" />}
                     >
-                      <Download className="w-3.5 h-3.5" />
                       Download Exact Duplicated{' '}
                       {(activeDraft?.clonedArchiveFormat ||
                         (selectedTemplate?.fileName.toLowerCase().endsWith('.odt')
@@ -4800,28 +4778,28 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           : 'docx')) === 'odt'
                         ? 'ODT'
                         : 'DOCX'}
-                    </button>
+                    </ChamberButton>
                   </>
                 ) : (
-                  <button
-                    type="button"
+                  <ChamberButton
+                    variant="primary"
+                    size="sm"
                     disabled={!hasEnabledDraftContent || isExporting}
                     onClick={() => handleExportDocument('DOCX')}
-                    className="px-3.5 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#131926] hover:bg-[#132644] dark:hover:bg-[#1B2436] dark:border dark:border-[#232B3A] disabled:opacity-40 text-white dark:text-slate-100 rounded-lg flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                    icon={<Download className="w-3.5 h-3.5" />}
                   >
-                    <Download className="w-3.5 h-3.5" />
                     Export Editable DOCX
-                  </button>
+                  </ChamberButton>
                 )}
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="gold"
+                  size="sm"
                   disabled={!hasEnabledDraftContent || isExporting}
                   onClick={() => handleExportDocument('PDF')}
-                  className="px-3.5 py-2 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] disabled:opacity-40 text-white dark:text-black rounded-lg flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  icon={<FileCheck className="w-3.5 h-3.5" />}
                 >
-                  <FileCheck className="w-3.5 h-3.5" />
                   Export Print-Ready A4 PDF
-                </button>
+                </ChamberButton>
               </div>
             </div>
           </section>
@@ -4831,188 +4809,152 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
 
       {/* Modal: Cloud AI Transmission & Redaction Guard */}
       {showCloudGuardModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#232B3A] rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#B4882E] dark:text-[#D4AE5D]" />
-                <h3 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
-                  Manual Cloud AI Control &amp; PII Redaction Guard
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCloudGuardModal(false)}
-                className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4 overflow-y-auto text-sm">
-              <p className="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
-                CHAMBER DRAFT never sends unrelated client folders to Cloud AI. Review the privacy preference and payload below before generating AI-assisted Memo of Petition text.
-              </p>
-
-              <label className="flex items-start gap-3 p-3.5 border border-slate-200 dark:border-[#1E2533] rounded-lg bg-slate-50 dark:bg-[#0B0E14] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={redactForCloud}
-                  onChange={(e) => setRedactForCloud(e.target.checked)}
-                  className="mt-0.5 rounded border-slate-300 dark:border-[#232B3A]"
-                />
-                <div>
-                  <div className="text-sm font-medium text-[#0A1628] dark:text-slate-100">
-                    Redact Personal Identifiers Before Sending to Cloud AI
-                  </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Replaces petitioner/respondent names, guardian names, addresses, case/crime numbers, and contact IDs with reversible tokens ({redactionPreview.tokenMap.length} tokens detected) and restores them locally.
-                  </div>
-                </div>
-              </label>
-
-              <div>
-                <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Payload Preview ({redactForCloud ? 'Redacted' : 'Unredacted'}):
-                </div>
-                <pre className="p-3 bg-slate-950 dark:bg-[#05070A] text-slate-100 border border-transparent dark:border-[#1E2533] rounded-lg text-xs overflow-x-auto max-h-56 whitespace-pre-wrap font-mono">
-                  {JSON.stringify(
-                    redactForCloud
-                      ? redactionPreview.redactedPayload
-                      : {
-                          caseNumber: matter.caseNumber,
-                          applicantDetails: matter.applicantDetails,
-                          respondentDetails: matter.respondentDetails,
-                          policeStationCrimeNo: matter.policeStationCrimeNo,
-                          facts: matter.facts,
-                          grounds: matter.grounds,
-                          prayer: matter.prayer,
-                        },
-                    null,
-                    2
-                  )}
-                </pre>
-              </div>
-            </div>
-
-            <div className="px-6 py-4 border-t border-slate-200 dark:border-[#1E2533] flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowCloudGuardModal(false)}
-                className="px-4 py-2 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] transition-colors"
-              >
+        <ModalShell
+          open={showCloudGuardModal}
+          onClose={() => setShowCloudGuardModal(false)}
+          title="Manual Cloud AI Control & PII Redaction Guard"
+          icon={<Lock className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />}
+          maxWidth="max-w-2xl"
+          footer={
+            <div className="flex items-center justify-end gap-3 w-full">
+              <ChamberButton variant="secondary" size="sm" onClick={() => setShowCloudGuardModal(false)}>
                 Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleExecuteCloudAIDraft}
-                className="px-4 py-2 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-colors"
-              >
+              </ChamberButton>
+              <ChamberButton variant="gold" size="sm" onClick={handleExecuteCloudAIDraft}>
                 Confirm &amp; Generate AI Draft
-              </button>
+              </ChamberButton>
+            </div>
+          }
+        >
+          <div className="space-y-4 text-sm">
+            <p className="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+              CHAMBER DRAFT never sends unrelated client folders to Cloud AI. Review the privacy preference and payload below before generating AI-assisted Memo of Petition text.
+            </p>
+
+            <label className="flex items-start gap-3 p-3.5 border border-slate-200 dark:border-[#20232B] rounded-xl bg-slate-50 dark:bg-[#0B0B0B] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={redactForCloud}
+                onChange={(e) => setRedactForCloud(e.target.checked)}
+                className="mt-0.5 rounded border-slate-300 dark:border-[#20232B]"
+              />
+              <div>
+                <div className="text-sm font-medium text-[#0A1628] dark:text-slate-100">
+                  Redact Personal Identifiers Before Sending to Cloud AI
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Replaces petitioner/respondent names, guardian names, addresses, case/crime numbers, and contact IDs with reversible tokens ({redactionPreview.tokenMap.length} tokens detected) and restores them locally.
+                </div>
+              </div>
+            </label>
+
+            <div>
+              <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Payload Preview ({redactForCloud ? 'Redacted' : 'Unredacted'}):
+              </div>
+              <pre className="p-3 bg-slate-950 dark:bg-[#050505] text-slate-100 border border-transparent dark:border-[#20232B] rounded-xl text-xs overflow-x-auto max-h-56 whitespace-pre-wrap font-mono">
+                {JSON.stringify(
+                  redactForCloud
+                    ? redactionPreview.redactedPayload
+                    : {
+                        caseNumber: matter.caseNumber,
+                        applicantDetails: matter.applicantDetails,
+                        respondentDetails: matter.respondentDetails,
+                        policeStationCrimeNo: matter.policeStationCrimeNo,
+                        facts: matter.facts,
+                        grounds: matter.grounds,
+                        prayer: matter.prayer,
+                      },
+                  null,
+                  2
+                )}
+              </pre>
             </div>
           </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* Modal: 13 Permanent AI Drafting Rules */}
       {showRulesModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#232B3A] rounded-xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
-              <h3 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
-                Permanent AI Drafting Rules (Chamber Policy)
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowRulesModal(false)}
-                className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <ol className="p-6 space-y-2.5 overflow-y-auto text-sm text-slate-700 dark:text-slate-300 list-decimal pl-10">
-              {PERMANENT_AI_DRAFTING_RULES.map((rule, idx) => (
-                <li key={idx} className="leading-relaxed">
-                  {rule}
-                </li>
-              ))}
-            </ol>
-            <div className="px-6 py-3 border-t border-slate-200 dark:border-[#1E2533] flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowRulesModal(false)}
-                className="px-4 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-colors"
-              >
+        <ModalShell
+          open={showRulesModal}
+          onClose={() => setShowRulesModal(false)}
+          title="Permanent AI Drafting Rules (Chamber Policy)"
+          icon={<Shield className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />}
+          maxWidth="max-w-xl"
+          footer={
+            <div className="flex justify-end w-full">
+              <ChamberButton variant="primary" size="sm" onClick={() => setShowRulesModal(false)}>
                 Close
-              </button>
+              </ChamberButton>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <ol className="space-y-2.5 text-sm text-slate-700 dark:text-slate-300 list-decimal pl-5">
+            {PERMANENT_AI_DRAFTING_RULES.map((rule, idx) => (
+              <li key={idx} className="leading-relaxed">
+                {rule}
+              </li>
+            ))}
+          </ol>
+        </ModalShell>
       )}
 
       {/* Modal: Insert Grounds / Clauses from Knowledge Base */}
       {showClausesDrawer && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#232B3A] rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
-              <h3 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
-                Insert Ground or Clause from Legal Knowledge Base
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowClausesDrawer(false)}
-                className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
+        <ModalShell
+          open={showClausesDrawer}
+          onClose={() => setShowClausesDrawer(false)}
+          title="Insert Ground or Clause from Legal Knowledge Base"
+          icon={<BookOpen className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA]" />}
+          maxWidth="max-w-2xl"
+        >
+          <div className="space-y-3">
+            {knowledge.map((note) => (
+              <div
+                key={note.id}
+                className="p-4 border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] rounded-xl flex flex-col sm:flex-row sm:items-start justify-between gap-3"
               >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-6 space-y-3 overflow-y-auto">
-              {knowledge.map((note) => (
-                <div
-                  key={note.id}
-                  className="p-4 border border-slate-200 dark:border-[#1E2533] bg-white dark:bg-[#0B0E14] rounded-lg flex flex-col sm:flex-row sm:items-start justify-between gap-3"
-                >
-                  <div className="space-y-1">
-                    <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">{note.title}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
-                      {note.type} · {note.subject} ·{' '}
-                      <span
-                        className={
-                          note.verificationStatus === 'Advocate Verified'
-                            ? 'text-emerald-700 dark:text-emerald-400 font-medium'
-                            : 'text-amber-700 dark:text-amber-400 font-medium'
-                        }
-                      >
-                        {note.verificationStatus}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{note.content}</p>
+                <div className="space-y-1">
+                  <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">{note.title}</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">
+                    {note.type} · {note.subject} ·{' '}
+                    <span
+                      className={
+                        note.verificationStatus === 'Advocate Verified'
+                          ? 'text-emerald-700 dark:text-emerald-400 font-medium'
+                          : 'text-amber-700 dark:text-amber-400 font-medium'
+                      }
+                    >
+                      {note.verificationStatus}
+                    </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleInsertClause(note)}
-                    className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg shrink-0 whitespace-nowrap transition-colors"
-                  >
-                    Insert into Grounds
-                  </button>
+                  <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">{note.content}</p>
                 </div>
-              ))}
-            </div>
+                <ChamberButton
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleInsertClause(note)}
+                  className="shrink-0"
+                >
+                  Insert into Grounds
+                </ChamberButton>
+              </div>
+            ))}
           </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* Modal: Complete Case-File A4 Preview, Individual Section Preview & Direct Print */}
       {showCourtPreview && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#232B3A] rounded-xl max-w-5xl w-full max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#1E2533] bg-white dark:bg-[#0B0E14] flex flex-wrap items-center justify-between gap-3">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 chamber-backdrop-enter">
+          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-5xl w-full max-h-[94vh] flex flex-col shadow-2xl overflow-hidden chamber-modal-enter">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
                   High Court Case-File Preview (A4 210mm × 297mm)
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   Margins: L {formatInchesToMmLabel(formattingProfile.margins.left)} · R{' '}
                   {formatInchesToMmLabel(formattingProfile.margins.right)} · T{' '}
                   {formatInchesToMmLabel(formattingProfile.margins.top)} · B{' '}
@@ -5023,64 +4965,39 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center p-0.5 bg-slate-100 dark:bg-[#07090D] rounded-lg border border-slate-200 dark:border-[#1E2533] text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewMode('complete')}
-                    className={`px-2.5 py-1 rounded-md transition-colors ${
-                      previewMode === 'complete'
-                        ? 'bg-white dark:bg-[#131926] text-[#0A1628] dark:text-slate-100 font-medium shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    Complete Case-File
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewMode('section')}
-                    className={`px-2.5 py-1 rounded-md transition-colors ${
-                      previewMode === 'section'
-                        ? 'bg-white dark:bg-[#131926] text-[#0A1628] dark:text-slate-100 font-medium shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    Individual Section
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPreviewMode('pdf')}
-                    className={`px-2.5 py-1 rounded-md transition-colors ${
-                      previewMode === 'pdf'
-                        ? 'bg-white dark:bg-[#131926] text-[#0A1628] dark:text-slate-100 font-medium shadow-sm'
-                        : 'text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    Compiled A4 PDF
-                  </button>
-                </div>
+                <SegmentedTabs
+                  value={previewMode}
+                  onChange={(id) => setPreviewMode(id)}
+                  options={[
+                    { id: 'complete', label: 'Complete Case-File' },
+                    { id: 'section', label: 'Individual Section' },
+                    { id: 'pdf', label: 'Compiled A4 PDF' },
+                  ]}
+                />
 
                 {previewMode === 'section' && (
-                  <select
+                  <ChamberSelect
+                    selectSize="sm"
                     value={previewSectionId}
                     onChange={(e) => setPreviewSectionId(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
+                    className="w-auto"
                   >
                     {enabledParts.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.title}
                       </option>
                     ))}
-                  </select>
+                  </ChamberSelect>
                 )}
 
                 {(selectedTemplateIsBinaryArchive || activeDraft?.clonedArchiveBase64) && (
-                  <button
-                    type="button"
+                  <ChamberButton
+                    variant="secondary"
+                    size="sm"
                     disabled={isExporting}
                     onClick={() => handleExportClonedArchive()}
-                    className="px-3 py-1.5 text-xs font-medium bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg flex items-center gap-1.5 transition-colors"
+                    icon={<Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />}
                   >
-                    <Download className="w-3.5 h-3.5" />
                     Download Cloned{' '}
                     {(activeDraft?.clonedArchiveFormat ||
                       (selectedTemplate?.fileName.toLowerCase().endsWith('.odt')
@@ -5088,37 +5005,37 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         : 'docx')) === 'odt'
                       ? 'ODT'
                       : 'DOCX'}
-                  </button>
+                  </ChamberButton>
                 )}
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="primary"
+                  size="sm"
                   onClick={() => window.print()}
-                  className="px-3 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#131926] dark:border dark:border-[#232B3A] text-white dark:text-slate-100 rounded-lg flex items-center gap-1.5 transition-colors"
+                  icon={<Printer className="w-3.5 h-3.5" />}
                 >
-                  <Printer className="w-3.5 h-3.5" />
                   Print A4
-                </button>
-                <button
-                  type="button"
+                </ChamberButton>
+                <ChamberButton
+                  variant="gold"
+                  size="sm"
                   onClick={() => handleExportDocument('PDF')}
-                  className="px-3 py-1.5 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg flex items-center gap-1.5 transition-colors"
+                  icon={<Download className="w-3.5 h-3.5" />}
                 >
-                  <Download className="w-3.5 h-3.5" />
                   Download PDF
-                </button>
+                </ChamberButton>
                 <button
                   type="button"
                   onClick={() => setShowCourtPreview(false)}
-                  className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
+                  className="p-1.5 rounded-xl text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="p-6 bg-slate-200 dark:bg-[#05070A] overflow-y-auto flex-1">
+            <div className="p-6 bg-slate-200 dark:bg-[#050505] overflow-y-auto flex-1">
               {previewMode === 'pdf' && previewPdfUrl ? (
-                <div className="max-w-[210mm] mx-auto bg-white border border-slate-300 dark:border-[#232B3A] shadow-sm h-[76vh]">
+                <div className="max-w-[210mm] mx-auto bg-white border border-slate-300 dark:border-[#20232B] shadow-sm h-[76vh]">
                   <iframe
                     src={previewPdfUrl}
                     title="Compiled High Court A4 PDF"
@@ -5140,7 +5057,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                         </span>
                       </div>
                       <div
-                        className="court-sheet bg-white text-[#111827] max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#232B3A] shadow-sm flex flex-col justify-between"
+                        className="court-sheet bg-white text-[#111827] max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#20232B] shadow-sm flex flex-col justify-between"
                         style={{
                           fontFamily: `"${formattingProfile.fontFamily}", "Liberation Serif", "Noto Sans Devanagari", Georgia, serif`,
                           fontSize: `${formattingProfile.bodyFontSizePt}pt`,
@@ -5190,7 +5107,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                                 <span>{docEntry ? `pp. ${docEntry.pageLabel}` : ''}</span>
                               </div>
                               <div
-                                className="court-sheet bg-white text-[#111827] max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#232B3A] shadow-sm flex flex-col justify-between"
+                                className="court-sheet bg-white text-[#111827] max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#20232B] shadow-sm flex flex-col justify-between"
                                 style={{
                                   fontFamily: `"${formattingProfile.fontFamily}", Georgia, serif`,
                                   fontSize: `${formattingProfile.bodyFontSizePt}pt`,
@@ -5212,7 +5129,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           {anx.attachmentBase64 && anx.attachmentMimeType?.startsWith('image/') && (
                             <div className="a4-section-break">
                               <div
-                                className="bg-white max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#232B3A] shadow-sm p-8 flex flex-col items-center justify-center"
+                                className="bg-white max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#20232B] shadow-sm p-8 flex flex-col items-center justify-center"
                               >
                                 <img
                                   src={`data:${anx.attachmentMimeType};base64,${anx.attachmentBase64}`}
@@ -5226,7 +5143,7 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                           {anx.attachmentBase64 &&
                             anx.attachmentMimeType === 'application/pdf' && (
                               <div className="a4-section-break">
-                                <div className="bg-white text-[#111827] max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#232B3A] shadow-sm p-12 flex flex-col items-center justify-center text-center space-y-3">
+                                <div className="bg-white text-[#111827] max-w-[210mm] min-h-[297mm] mx-auto border border-slate-300 dark:border-[#20232B] shadow-sm p-12 flex flex-col items-center justify-center text-center space-y-3">
                                   <div className="text-sm font-semibold text-[#0A1628]">
                                     {anx.label} — Attached PDF Document Merged
                                   </div>
@@ -5275,66 +5192,36 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
 
       {/* Modal: Download Exact Duplicated DOCX/ODT — Validation Warning & Download Anyhow */}
       {downloadAnyhowPrompt && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#232B3A] rounded-xl max-w-xl w-full shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between bg-amber-50/70 dark:bg-amber-950/30">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-amber-400" />
-                <h3 className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
-                  Download Exact Duplicated {downloadAnyhowPrompt.docLabel} — Validation Warnings
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDownloadAnyhowPrompt(null)}
-                className="p-1 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-3 text-xs text-slate-700 dark:text-slate-300">
-              <p>
-                The 14-point pre-export check flagged{' '}
-                <strong className="text-red-700 dark:text-red-400">
-                  {downloadAnyhowPrompt.report.blockingErrors.length} issue(s)
-                </strong>
-                . You can review and fix them in the Slot Mapper, or download the exact duplicated{' '}
-                {downloadAnyhowPrompt.docLabel} anyhow:
-              </p>
-              <div className="max-h-48 overflow-y-auto bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 rounded-lg p-3 space-y-1.5 text-[11px] text-red-900 dark:text-red-200">
-                {downloadAnyhowPrompt.report.blockingErrors.map((err) => (
-                  <div key={err.id}>
-                    • <span className="font-semibold">#{err.number} {err.label}:</span> {err.detail}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="px-5 py-3.5 border-t border-slate-200 dark:border-[#1E2533] bg-slate-50 dark:bg-[#0B0E14] flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setDownloadAnyhowPrompt(null)}
-                className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#131926] transition-colors"
-              >
+        <ModalShell
+          open={Boolean(downloadAnyhowPrompt)}
+          onClose={() => setDownloadAnyhowPrompt(null)}
+          title={`Download Exact Duplicated ${downloadAnyhowPrompt.docLabel} — Validation Warnings`}
+          icon={<AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
+          maxWidth="max-w-xl"
+          footer={
+            <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+              <ChamberButton variant="secondary" size="sm" onClick={() => setDownloadAnyhowPrompt(null)}>
                 Cancel
-              </button>
+              </ChamberButton>
               <div className="flex flex-wrap items-center gap-2">
                 {downloadAnyhowPrompt.readyTpl?.docxBinaryBase64 &&
                   downloadAnyhowPrompt.effectivePlan && (
-                    <button
-                      type="button"
+                    <ChamberButton
+                      variant="secondary"
+                      size="sm"
                       onClick={() => {
                         setCloneModalTemplate(downloadAnyhowPrompt.readyTpl!);
                         setClonePlan(downloadAnyhowPrompt.effectivePlan!);
                         setShowCloneMapper(true);
                         setDownloadAnyhowPrompt(null);
                       }}
-                      className="px-3 py-1.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] rounded-lg text-[#0A1628] dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#131926] transition-colors"
                     >
                       Review &amp; Fix Slots
-                    </button>
+                    </ChamberButton>
                   )}
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="gold"
+                  size="sm"
                   disabled={isExporting}
                   onClick={() =>
                     handleExportClonedArchive(
@@ -5343,17 +5230,34 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                       true
                     )
                   }
-                  className="px-4 py-1.5 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] disabled:opacity-50 text-white dark:text-black rounded-lg flex items-center gap-1.5 transition-colors"
+                  icon={<Download className="w-3.5 h-3.5" />}
                 >
-                  <Download className="w-3.5 h-3.5" />
                   {isExporting
                     ? `Downloading ${downloadAnyhowPrompt.docLabel}...`
                     : `Download Anyhow (${downloadAnyhowPrompt.docLabel})`}
-                </button>
+                </ChamberButton>
               </div>
             </div>
+          }
+        >
+          <div className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
+            <p>
+              The 14-point pre-export check flagged{' '}
+              <strong className="text-red-700 dark:text-red-400">
+                {downloadAnyhowPrompt.report.blockingErrors.length} issue(s)
+              </strong>
+              . You can review and fix them in the Slot Mapper, or download the exact duplicated{' '}
+              {downloadAnyhowPrompt.docLabel} anyhow:
+            </p>
+            <div className="max-h-48 overflow-y-auto bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 rounded-xl p-3 space-y-1.5 text-[11px] text-red-900 dark:text-red-200">
+              {downloadAnyhowPrompt.report.blockingErrors.map((err) => (
+                <div key={err.id}>
+                  • <span className="font-semibold">#{err.number} {err.label}:</span> {err.detail}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   );

@@ -1016,7 +1016,7 @@ export default function App() {
                     <div
                       ref={notifPanelRef}
                       style={{ top: popoverCoords.top, right: popoverCoords.right }}
-                      className="fixed w-80 max-w-[90vw] bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden z-40"
+                      className="chamber-popover-enter fixed w-80 max-w-[90vw] bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden z-40"
                     >
                       <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
                         <span className="text-xs font-semibold text-[#0A1628] dark:text-white">
@@ -1094,7 +1094,7 @@ export default function App() {
                     <div
                       ref={profilePanelRef}
                       style={{ top: popoverCoords.top, right: popoverCoords.right }}
-                      className="fixed w-60 bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden z-40"
+                      className="chamber-popover-enter fixed w-60 bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden z-40"
                     >
                       <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B]">
                         <div className="text-xs font-semibold text-[#0A1628] dark:text-white truncate">
@@ -1207,17 +1207,6 @@ export default function App() {
                   templates={vault.templates}
                   documents={vault.documents}
                   proceedings={vault.proceedings}
-                  mentionMemos={vault.mentionMemos || []}
-                  advocateName={vault.settings.advocateName}
-                  chamberLocation={vault.settings.chamberLocation}
-                  onOpenSearch={(category) => {
-                    setSearchInitialCategory(category || 'all');
-                    setSearchOpen(true);
-                  }}
-                  onOpenCustomize={(tab) => {
-                    if (tab === 'ai' && isReadOnlyRemote) return;
-                    setCustomizeTab(tab);
-                  }}
                   onStartProceedingDraft={handleStartProceedingDraft}
                   onOpenCaseInStudio={handleOpenCaseInStudio}
                   onNavigate={setActiveSection}

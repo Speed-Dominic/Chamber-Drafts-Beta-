@@ -19,6 +19,9 @@
     --chamber-navy-2: #132644;
     --chamber-gold: #C59B43;
     --chamber-gold-hover: #D4AE5D;
+    --chamber-accent: #C59B43;
+    --chamber-accent-hover: #D4AE5D;
+    --chamber-accent-text: #0A1628;
     --chamber-bg: #F6F7F9;
     --chamber-surface: #FFFFFF;
     --chamber-panel: #FFFFFF;
@@ -60,6 +63,9 @@
     --chamber-text: #FFFFFF;
     --chamber-text-secondary: #A1A1AA;
     --chamber-text-muted: #71717A;
+    --chamber-accent: #1677FF;
+    --chamber-accent-hover: #2B85FF;
+    --chamber-accent-text: #FFFFFF;
     color-scheme: dark;
   }
 
@@ -332,15 +338,7 @@
 }
 
 .chamber-stage-enter {
-  animation: chamberStageEnter 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.chamber-card-interactive {
-  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, background-color 180ms ease;
-}
-
-.chamber-card-interactive:hover {
-  transform: translateY(-1px);
+  animation: chamberStageEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -352,6 +350,11 @@
   .chamber-intro-title,
   .chamber-intro-subtitle,
   .chamber-stage-enter,
+  .chamber-modal-enter,
+  .chamber-backdrop-enter,
+  .chamber-popover-enter,
+  .chamber-stagger > *,
+  .chamber-stat-wave,
   .workplan-wave-front,
   .workplan-wave-back,
   .workplan-overdue-pulse {
@@ -361,6 +364,97 @@
   .chamber-card-interactive:hover {
     transform: none !important;
   }
+}
+
+@keyframes chamberModalEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.982);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes chamberBackdropEnter {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes chamberPopoverEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes chamberStatWaveDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-4%, -2px, 0);
+  }
+}
+
+.chamber-modal-enter {
+  animation: chamberModalEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.chamber-backdrop-enter {
+  animation: chamberBackdropEnter 180ms ease-out both;
+}
+
+.chamber-popover-enter {
+  animation: chamberPopoverEnter 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.chamber-stagger > * {
+  animation: chamberStageEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.chamber-stagger > *:nth-child(2) {
+  animation-delay: 35ms;
+}
+
+.chamber-stagger > *:nth-child(3) {
+  animation-delay: 70ms;
+}
+
+.chamber-stagger > *:nth-child(4) {
+  animation-delay: 105ms;
+}
+
+.chamber-stagger > *:nth-child(5) {
+  animation-delay: 140ms;
+}
+
+.chamber-stat-wave {
+  animation: chamberStatWaveDrift 9s ease-in-out infinite;
+  will-change: transform;
+}
+
+.chamber-card-interactive {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, box-shadow 220ms ease, background-color 180ms ease;
+}
+
+.chamber-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px -14px rgba(10, 22, 40, 0.22);
+}
+
+.dark .chamber-card-interactive:hover {
+  box-shadow: 0 12px 30px -12px rgba(22, 119, 255, 0.26);
 }
 
 @keyframes workplanWaveSlideFront {

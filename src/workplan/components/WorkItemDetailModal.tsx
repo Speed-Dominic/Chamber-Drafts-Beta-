@@ -914,7 +914,7 @@ export const WorkItemDetailModal: React.FC<WorkItemDetailModalProps> = ({
                     key={pr.id}
                     type="button"
                     onClick={() => handleAddPresetApp(pr.id)}
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] hover:border-[#C59B43] dark:hover:border-[#1677FF] text-[11px] font-medium text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] hover:border-[#C59B43] dark:hover:border-[#1677FF] text-[11px] font-medium text-slate-700 dark:text-slate-200 transition-colors inline-flex items-center gap-1"
                   >
                     <Plus className="w-3 h-3 text-[#1677FF]" />
                     <span>{pr.title}</span>
@@ -1180,7 +1180,7 @@ export const WorkItemDetailModal: React.FC<WorkItemDetailModalProps> = ({
                 <div className="rounded-2xl border border-slate-200 dark:border-[#20232B] bg-slate-50/75 dark:bg-[#0B0B0B] p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-xs font-semibold text-[#0A1628] dark:text-white flex items-center gap-1.5">
-                      <Calendar className="w-4 h-4 text-[#C59B43]" />
+                      <Calendar className="w-4 h-4 text-[#C59B43] dark:text-[#60A5FA]" />
                       <span>Limitation Period Calculator</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -1216,7 +1216,7 @@ export const WorkItemDetailModal: React.FC<WorkItemDetailModalProps> = ({
                                 : p
                             );
                           }}
-                          className="px-2 py-0.5 rounded-lg border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] text-[11px] font-sans tabular-nums hover:border-[#C59B43]"
+                          className="px-2 py-0.5 rounded-xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] text-[11px] font-sans tabular-nums hover:border-[#C59B43] dark:hover:border-[#1677FF]"
                         >
                           {preset.label}
                         </button>
@@ -1562,7 +1562,7 @@ export const WorkItemDetailModal: React.FC<WorkItemDetailModalProps> = ({
           <div className="space-y-4">
             <div className="rounded-2xl border border-slate-200 dark:border-[#20232B] bg-slate-50/75 dark:bg-[#0B0B0B] p-4 space-y-3">
               <div className="text-xs font-semibold text-[#0A1628] dark:text-white flex items-center gap-1.5">
-                <Scale className="w-4 h-4 text-[#C59B43]" />
+                <Scale className="w-4 h-4 text-[#C59B43] dark:text-[#60A5FA]" />
                 <span>Add Case Citation / Judgment Authority</span>
               </div>
 
@@ -1723,7 +1723,7 @@ export const WorkItemDetailModal: React.FC<WorkItemDetailModalProps> = ({
             <div className="rounded-2xl border border-slate-200 dark:border-[#20232B] bg-slate-50/75 dark:bg-[#0B0B0B] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-xs font-semibold text-[#0A1628] dark:text-white flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-[#C59B43]" />
+                  <Award className="w-4 h-4 text-[#C59B43] dark:text-[#60A5FA]" />
                   <span>Completion &amp; Outcome Record</span>
                 </div>
                 {draft.status !== 'Completed' && (

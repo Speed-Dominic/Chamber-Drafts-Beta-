@@ -24,6 +24,7 @@ import {
 } from '../types/legal';
 import { fetchBillingBootstrap } from '../billing/billingApiClient';
 import type { BillingBill, BillingClient } from '../billing/types';
+import { ChamberBadge, EmptyState } from './ui/ChamberPrimitives';
 
 export type SearchFilterCategory =
   | 'all'
@@ -314,7 +315,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-start justify-center pt-[8vh] px-4 pb-6"
+      className="chamber-backdrop-enter fixed inset-0 z-50 bg-slate-950/65 dark:bg-black/80 backdrop-blur-sm flex items-start justify-center pt-[8vh] px-4 pb-6"
       role="dialog"
       aria-modal="true"
       aria-label="Search Chamber Workspace"
@@ -322,7 +323,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="chamber-stage-enter w-full max-w-2xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[78vh]">
+      <div className="chamber-modal-enter w-full max-w-2xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[78vh]">
         {/* Search Input Header */}
         <div className="px-4 py-3.5 border-b border-slate-200 dark:border-[#20232B] flex items-center gap-3">
           <Search className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA] shrink-0" />
@@ -338,7 +339,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="text-xs text-slate-400 dark:text-[#71717A] hover:text-slate-700 dark:hover:text-white px-1.5"
+              className="text-xs text-slate-400 dark:text-[#71717A] hover:text-slate-700 dark:hover:text-white px-1.5 transition-colors"
             >
               Clear
             </button>
@@ -347,7 +348,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="p-1.5 rounded-xl text-slate-500 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#101010]"
+            className="p-1.5 rounded-xl text-slate-500 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#101010] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -362,10 +363,10 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setCategory(tab.id)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition-all duration-150 ${
                   active
-                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white'
-                    : 'text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-200/70 dark:hover:bg-[#101010]'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white shadow-xs'
+                    : 'text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-200/70 dark:hover:bg-[#101010] hover:text-[#0A1628] dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -377,14 +378,12 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
         {/* Results */}
         <div className="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-[#20232B]/70">
           {filtered.length === 0 ? (
-            <div className="py-12 px-6 text-center">
-              <p className="text-sm font-medium text-slate-700 dark:text-white">
-                No matching records found
-              </p>
-              <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-1">
-                Try another case number, party name, proceeding code, or switch filter tabs.
-              </p>
-            </div>
+            <EmptyState
+              compact
+              icon={Search}
+              title="No matching records found"
+              description="Try another case number, party name, proceeding code, or switch filter tabs."
+            />
           ) : (
             filtered.map((item) => {
               const Icon = getCategoryIcon(item.category);
@@ -400,7 +399,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[13px] font-medium text-slate-900 dark:text-white truncate">
+                      <div className="text-[13px] font-semibold text-[#0A1628] dark:text-white truncate">
                         {item.title}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-[#A1A1AA] truncate mt-0.5">
@@ -409,10 +408,10 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-2.5 shrink-0">
-                    <span className="text-[11px] font-medium text-slate-500 dark:text-[#71717A] tabular-nums">
+                    <ChamberBadge tone="neutral" size="sm">
                       {item.badgeText}
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-[#71717A] group-hover:text-[#0A1628] dark:group-hover:text-[#60A5FA] transition-colors" />
+                    </ChamberBadge>
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-[#71717A] group-hover:text-[#0A1628] dark:group-hover:text-[#60A5FA] group-hover:translate-x-0.5 transition-all" />
                   </div>
                 </button>
               );
@@ -421,8 +420,8 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
         </div>
 
         {/* Keyboard Hint Footer */}
-        <div className="px-4 py-2 bg-slate-50 dark:bg-[#0B0B0B] border-t border-slate-200 dark:border-[#20232B] flex items-center justify-between text-[11px] text-slate-500 dark:text-[#71717A]">
-          <span className="tabular-nums">Showing {filtered.length} matching item(s)</span>
+        <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0B0B0B] border-t border-slate-200 dark:border-[#20232B] flex items-center justify-between text-[11px] text-slate-500 dark:text-[#71717A]">
+          <span className="font-sans tabular-nums">Showing {filtered.length} matching item(s)</span>
           <span>Press Esc to close</span>
         </div>
       </div>

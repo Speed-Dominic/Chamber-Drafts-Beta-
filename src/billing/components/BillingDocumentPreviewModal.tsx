@@ -7,6 +7,7 @@ import {
   type BillingPdfPayload,
 } from '../billingPdfGenerator';
 import { amountToIndianWords, formatINR, formatIsoDateDisplay } from '../utils';
+import { ChamberButton } from '../../components/ui/ChamberPrimitives';
 
 interface BillingDocumentPreviewModalProps {
   payload: BillingPdfPayload;
@@ -139,12 +140,12 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-      <div className="bg-white dark:bg-[#0B0F17] border border-slate-200 dark:border-[#1E2533] rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 chamber-backdrop-enter">
+      <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden chamber-modal-enter">
         {/* Top Controls Bar */}
-        <div className="px-4 sm:px-6 py-3.5 bg-[#0A1628] text-white flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-6 py-3.5 bg-[#0A1628] dark:bg-[#0B0B0B] border-b border-transparent dark:border-[#20232B] text-white flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-xs uppercase tracking-wider text-[#D4AE5D] font-semibold">
+            <div className="text-[11px] uppercase tracking-wider text-[#C59B43] dark:text-[#60A5FA] font-semibold">
               2-Page Print-Ready A4 Preview
             </div>
             <div className="text-sm font-semibold truncate">
@@ -153,35 +154,35 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <ChamberButton
+              variant="gold"
+              size="sm"
               onClick={() => void handleDownload()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#C59B43] hover:bg-[#D4AE5D] text-black transition-colors"
+              icon={<Download className="w-3.5 h-3.5" />}
             >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download PDF</span>
-            </button>
-            <button
-              type="button"
+              Download PDF
+            </ChamberButton>
+            <ChamberButton
+              variant="translucent"
+              size="sm"
               onClick={() => void handlePrint()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#132644] hover:bg-[#1B3359] text-white border border-[#2A4773] transition-colors"
+              icon={<Printer className="w-3.5 h-3.5" />}
             >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print A4</span>
-            </button>
-            <button
-              type="button"
+              Print A4
+            </ChamberButton>
+            <ChamberButton
+              variant="translucent"
+              size="sm"
               onClick={() => void handleShare()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#132644] hover:bg-[#1B3359] text-white border border-[#2A4773] transition-colors"
+              icon={<Share2 className="w-3.5 h-3.5" />}
             >
-              <Share2 className="w-3.5 h-3.5" />
-              <span>Share</span>
-            </button>
+              Share
+            </ChamberButton>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close document preview"
-              className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white"
+              className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -192,8 +193,8 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
           <div
             className={`px-6 py-2 text-xs ${
               pdfError
-                ? 'bg-red-50 text-red-800 border-b border-red-200'
-                : 'bg-emerald-50 text-emerald-800 border-b border-emerald-200'
+                ? 'bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 border-b border-red-200 dark:border-red-900'
+                : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-b border-emerald-200 dark:border-emerald-900'
             }`}
           >
             {pdfError || shareNote}
@@ -201,7 +202,7 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
         )}
 
         {/* Scrollable 2-Page A4 Sheets */}
-        <div className="flex-1 overflow-y-auto bg-slate-200 dark:bg-[#05070B] p-4 sm:p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto bg-slate-200 dark:bg-[#050505] p-4 sm:p-6 space-y-6">
           {/* PAGE 1 SHEET */}
           <div className="mx-auto max-w-[794px] bg-white text-slate-900 shadow-lg border border-slate-300 overflow-hidden">
             <div className="h-2.5 bg-[#0A1628]" />
@@ -233,7 +234,7 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
                 </div>
 
                 <div className="bg-[#0A1628] text-white px-4 py-3 rounded-lg text-center min-w-[190px] shrink-0">
-                  <div className="text-[11px] font-bold tracking-wider text-[#D4AE5D]">
+                  <div className="text-[11px] font-bold tracking-wider text-[#C59B43]">
                     {docMeta.title}
                   </div>
                   <div className="text-sm font-bold font-mono-tabular mt-0.5">{docMeta.num}</div>

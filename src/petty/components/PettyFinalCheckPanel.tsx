@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Sparkles, XCircle } from 'lucide-react';
 import type { PettyDocument, PettyFinalCheckIssue, PettyLanguage } from '../types';
+import { ChamberButton, StatusNotice, SurfaceCard } from '../../components/ui/ChamberPrimitives';
 
 interface PettyFinalCheckPanelProps {
   language: PettyLanguage;
@@ -29,14 +30,13 @@ export const PettyFinalCheckPanel: React.FC<PettyFinalCheckPanelProps> = ({
   );
 
   return (
-    <div
-      className={`bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3 ${
-        isHindi ? 'petty-hindi-font' : ''
-      }`}
+    <SurfaceCard
+      padding="md"
+      className={`space-y-3 chamber-modal-enter ${isHindi ? 'petty-hindi-font' : ''}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold text-[#0A1628] dark:text-slate-100">
+          <h3 className="text-sm font-bold text-[#0A1628] dark:text-white">
             {isHindi ? 'अंतिम जाँच (Pre-Export Final Check)' : 'Pre-Export Final Check'}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -52,46 +52,45 @@ export const PettyFinalCheckPanel: React.FC<PettyFinalCheckPanelProps> = ({
 
         <div className="flex flex-wrap gap-2">
           {hasDoubledSpaces && (
-            <button
+            <ChamberButton
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={onFixDoubledSpaces}
-              className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 hover:bg-amber-100 flex items-center gap-1"
+              icon={<Sparkles className="w-3.5 h-3.5" />}
             >
-              <Sparkles className="w-3.5 h-3.5" />
               {isHindi ? 'दोहरे स्पेस ठीक करें' : 'Fix Doubled Spaces'}
-            </button>
+            </ChamberButton>
           )}
           {isHindi && hasHindiPunct && (
-            <button
+            <ChamberButton
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={onFixHindiPunctuation}
-              className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 hover:bg-amber-100 flex items-center gap-1"
+              icon={<Sparkles className="w-3.5 h-3.5" />}
             >
-              <Sparkles className="w-3.5 h-3.5" />
               पूर्ण विराम (।) सुधारें
-            </button>
+            </ChamberButton>
           )}
         </div>
       </div>
 
       {issues.length === 0 ? (
-        <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/50 text-emerald-800 dark:text-emerald-200 text-xs">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>
-            {isHindi
-              ? 'सभी प्लेसहोल्डर, परिभाषित पद, संदर्भ, पक्षकार, दिनांक, निष्पादन एवं साक्षी विवरण पूर्ण हैं।'
-              : 'All placeholders, defined terms, cross-references, dates, parties, and execution blocks verified.'}
-          </span>
-        </div>
+        <StatusNotice tone="success" icon={<CheckCircle2 className="w-4 h-4 shrink-0" />}>
+          {isHindi
+            ? 'सभी प्लेसहोल्डर, परिभाषित पद, संदर्भ, पक्षकार, दिनांक, निष्पादन एवं साक्षी विवरण पूर्ण हैं।'
+            : 'All placeholders, defined terms, cross-references, dates, parties, and execution blocks verified.'}
+        </StatusNotice>
       ) : (
         <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
           {issues.map((issue) => (
             <div
               key={issue.id}
-              className={`px-3 py-2 rounded-lg border text-xs flex items-start gap-2.5 ${
+              className={`px-3 py-2.5 rounded-xl border text-xs flex items-start gap-2.5 ${
                 issue.severity === 'error'
-                  ? 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800/50 text-red-900 dark:text-red-200'
-                  : 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/50 text-amber-900 dark:text-amber-200'
+                  ? 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/35 text-red-900 dark:text-red-200'
+                  : 'bg-amber-50 dark:bg-[#F59E0B]/10 border-amber-200 dark:border-[#F59E0B]/35 text-amber-900 dark:text-amber-200'
               }`}
             >
               {issue.severity === 'error' ? (
@@ -109,7 +108,7 @@ export const PettyFinalCheckPanel: React.FC<PettyFinalCheckPanelProps> = ({
       )}
 
       {onProceedExport && (
-        <div className="pt-2 border-t border-slate-100 dark:border-[#1A202C] flex items-center justify-between gap-2">
+        <div className="pt-3 border-t border-slate-200/80 dark:border-[#20232B] flex items-center justify-between gap-2">
           <span className="text-[11px] text-slate-500 dark:text-slate-400">
             {errors.length > 0
               ? isHindi
@@ -119,16 +118,12 @@ export const PettyFinalCheckPanel: React.FC<PettyFinalCheckPanelProps> = ({
                 ? 'निर्यात के लिए तैयार।'
                 : 'Ready to export.'}
           </span>
-          <button
-            type="button"
-            onClick={onProceedExport}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90"
-          >
+          <ChamberButton type="button" size="sm" variant="primary" onClick={onProceedExport}>
             {exportActionLabel || (isHindi ? 'निर्यात करें' : 'Proceed to Export')}
-          </button>
+          </ChamberButton>
         </div>
       )}
-    </div>
+    </SurfaceCard>
   );
 };
 

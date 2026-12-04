@@ -2,14 +2,12 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
-  CheckCircle2,
   FileSpreadsheet,
   FileText,
   FileUp,
   Plus,
   Save,
   Trash2,
-  X,
 } from 'lucide-react';
 import type {
   PettyEnglishFont,
@@ -23,6 +21,13 @@ import type {
 import { extractPettyTemplateFromBytes } from '../templateExtractor';
 import { clampPettyFontSize, getDefaultPettyPageSetup, normalizePettyLineSpacing } from '../utils';
 import { PettyField } from './PettyField';
+import {
+  ChamberButton,
+  ChamberInput,
+  ChamberSelect,
+  ModalShell,
+  StatusNotice,
+} from '../../components/ui/ChamberPrimitives';
 
 interface PettyTemplateEditorModalProps {
   initialTemplate: PettyTemplate | null;
@@ -227,168 +232,185 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-3 sm:p-5">
-      <div className="bg-white dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl">
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-bold text-[#0A1628] dark:text-slate-100">
-              {isEditing
-                ? isHindi
-                  ? `टेम्पलेट संपादित करें — ${tpl.name || tpl.defaultTitle}`
-                  : `Edit Template — ${tpl.name || tpl.defaultTitle}`
-                : 'Add / Import Petty Template (Word .docx or PDF .pdf)'}
-            </h3>
-            <p className="text-xs text-slate-500">
-              {isEditing
-                ? 'Modify format settings, parties, clauses, schedules or replace structure from a Word / PDF file.'
-                : 'Upload a Word (.docx) or PDF (.pdf) sample to auto-extract its page size, margins, headings, parties, clauses & tables, or build from scratch.'}
-            </p>
+    <ModalShell
+      open
+      onClose={onClose}
+      maxWidthClass="max-w-5xl"
+      title={
+        isEditing
+          ? isHindi
+            ? `टेम्पलेट संपादित करें — ${tpl.name || tpl.defaultTitle}`
+            : `Edit Template — ${tpl.name || tpl.defaultTitle}`
+          : 'Add / Import Petty Template (Word .docx or PDF .pdf)'
+      }
+      subtitle={
+        isEditing
+          ? 'Modify format settings, parties, clauses, schedules or replace structure from a Word / PDF file.'
+          : 'Upload a Word (.docx) or PDF (.pdf) sample to auto-extract its page size, margins, headings, parties, clauses & tables, or build from scratch.'
+      }
+      footer={
+        <div className="w-full flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-slate-500 dark:text-[#A1A1AA]">
+            Templates are stored privately in Petty SQLite storage (`petty_templates`).
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131924]"
-            aria-label="Close"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <ChamberButton variant="secondary" size="sm" onClick={onClose}>
+              Cancel
+            </ChamberButton>
+            <ChamberButton
+              variant={showStartDrafting ? 'secondary' : 'primary'}
+              size="sm"
+              disabled={saving}
+              onClick={() => void handleSave(false)}
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{saving ? 'Saving...' : 'Save Template'}</span>
+            </ChamberButton>
+            {showStartDrafting && (
+              <ChamberButton
+                variant="primary"
+                size="sm"
+                disabled={saving}
+                onClick={() => void handleSave(true)}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Save &amp; Start Drafting</span>
+              </ChamberButton>
+            )}
+          </div>
+        </div>
+      }
+    >
+      <div className="space-y-5">
+        {/* Upload / Format Extraction Box */}
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragActive(true);
+          }}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragActive(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file) void handleFileExtract(file);
+          }}
+          className={`rounded-2xl border-2 border-dashed p-4 transition-colors ${
+            dragActive
+              ? 'border-[#C59B43] dark:border-[#1677FF] bg-[#C59B43]/10 dark:bg-[#1677FF]/10'
+              : 'border-slate-300 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B]'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-xl bg-[#0A1628]/10 dark:bg-[#1677FF]/15 text-[#0A1628] dark:text-[#60A5FA]">
+                <FileUp className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                  {isEditing
+                    ? 'Optional: Re-extract Format from Word (.docx) or PDF (.pdf)'
+                    : 'Extract Format & Clauses from Word (.docx) or PDF (.pdf)'}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">
+                  100% offline parser — detects Legal/A4 size, margins, font, language (Hindi/English), title, recitals, numbered clauses, defined terms &amp; tables.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".docx,.pdf,.odt,.txt"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handleFileExtract(file);
+                  e.target.value = '';
+                }}
+              />
+              <ChamberButton
+                variant="primary"
+                size="sm"
+                disabled={extracting}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>{extracting ? 'Extracting format...' : 'Choose Word / PDF File'}</span>
+              </ChamberButton>
+            </div>
+          </div>
+
+          {extractSummary && (
+            <StatusNotice
+              tone="success"
+              message={`Extracted Format: ${extractSummary}`}
+              className="mt-3"
+            />
+          )}
+
+          {warnings.length > 0 && (
+            <StatusNotice
+              tone="warning"
+              message={warnings.join(' • ')}
+              className="mt-2"
+            />
+          )}
+
+          {errorMsg && (
+            <StatusNotice tone="error" message={errorMsg} className="mt-2" />
+          )}
         </div>
 
-        {/* Scrollable Content */}
-        <div className="p-5 overflow-y-auto space-y-5 flex-1">
-          {/* Upload / Format Extraction Box */}
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragActive(true);
-            }}
-            onDragLeave={() => setDragActive(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragActive(false);
-              const file = e.dataTransfer.files?.[0];
-              if (file) void handleFileExtract(file);
-            }}
-            className={`rounded-xl border-2 border-dashed p-4 transition-colors ${
-              dragActive
-                ? 'border-[#C59B43] bg-[#C59B43]/10'
-                : 'border-slate-300 dark:border-[#2A3346] bg-slate-50/70 dark:bg-[#0F141D]'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="p-2.5 rounded-lg bg-[#0A1628]/10 dark:bg-[#C59B43]/15 text-[#0A1628] dark:text-[#E6C885]">
-                  <FileUp className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    {isEditing
-                      ? 'Optional: Re-extract Format from Word (.docx) or PDF (.pdf)'
-                      : 'Extract Format & Clauses from Word (.docx) or PDF (.pdf)'}
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    100% offline parser — detects Legal/A4 size, margins, font, language (Hindi/English), title, recitals, numbered clauses, defined terms & tables.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".docx,.pdf,.odt,.txt"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) void handleFileExtract(file);
-                    e.target.value = '';
-                  }}
-                />
-                <button
-                  type="button"
-                  disabled={extracting}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black hover:opacity-90 flex items-center gap-1.5 disabled:opacity-60"
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>{extracting ? 'Extracting format...' : 'Choose Word / PDF File'}</span>
-                </button>
-              </div>
+        {/* Language & Basic Metadata */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808]">
+          <div>
+            <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+              Template Language
+            </label>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => handleLanguageSwitch('english')}
+                className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold border transition-colors ${
+                  tpl.language === 'english'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-transparent'
+                    : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B]'
+                }`}
+              >
+                English
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLanguageSwitch('hindi')}
+                className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold border petty-hindi-font transition-colors ${
+                  tpl.language === 'hindi'
+                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-transparent'
+                    : 'bg-slate-50 dark:bg-[#0B0B0B] text-slate-700 dark:text-[#A1A1AA] border-slate-200 dark:border-[#20232B]'
+                }`}
+              >
+                हिंदी (Devanagari / Mangal)
+              </button>
             </div>
-
-            {extractSummary && (
-              <div className="mt-3 px-3 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>
-                  <strong>Extracted Format:</strong> {extractSummary}
-                </span>
-              </div>
-            )}
-
-            {warnings.length > 0 && (
-              <div className="mt-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-800 dark:text-amber-200 space-y-0.5">
-                {warnings.map((w, i) => (
-                  <div key={i}>• {w}</div>
-                ))}
-              </div>
-            )}
-
-            {errorMsg && (
-              <div className="mt-2 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-300">
-                {errorMsg}
-              </div>
-            )}
           </div>
 
-          {/* Language & Basic Metadata */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-xl border border-slate-200 dark:border-[#1E2533]">
-            <div>
-              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
-                Template Language
-              </label>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleLanguageSwitch('english')}
-                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold border ${
-                    tpl.language === 'english'
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                      : 'bg-slate-50 dark:bg-[#131924] border-slate-200 dark:border-[#232B3A]'
-                  }`}
-                >
-                  English
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleLanguageSwitch('hindi')}
-                  className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold border petty-hindi-font ${
-                    tpl.language === 'hindi'
-                      ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                      : 'bg-slate-50 dark:bg-[#131924] border-slate-200 dark:border-[#232B3A]'
-                  }`}
-                >
-                  हिंदी (Devanagari / Mangal)
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
-                Category
-              </label>
-              <select
-                value={tpl.category}
-                onChange={(e) => setTpl((p) => ({ ...p, category: e.target.value as PettyTemplateCategory }))}
-                className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-sm"
-              >
-                {categories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
+              Category
+            </label>
+            <ChamberSelect
+              selectSize="sm"
+              value={tpl.category}
+              onChange={(e) => setTpl((p) => ({ ...p, category: e.target.value as PettyTemplateCategory }))}
+            >
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </ChamberSelect>
+          </div>
 
             <div>
               <label className="block text-xs font-semibold mb-1 text-slate-600 dark:text-slate-300">
@@ -479,49 +501,51 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Extracted / Default Page Format */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] space-y-3">
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              Page Format & Typography Defaults
+              Page Format &amp; Typography Defaults
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
-                <label className="block text-[11px] text-slate-500 mb-1">Paper Size</label>
-                <select
+                <label className="block text-[11px] text-slate-500 dark:text-[#A1A1AA] mb-1">Paper Size</label>
+                <ChamberSelect
+                  selectSize="sm"
                   value={pageSetup.paperSize}
                   onChange={(e) => updatePageSetup({ paperSize: e.target.value as PettyPaperSize })}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
                 >
                   <option value="A4">A4 (8.27" × 11.69")</option>
                   <option value="LEGAL">Legal (8.5" × 14")</option>
-                </select>
+                </ChamberSelect>
               </div>
 
               <div>
-                <label className="block text-[11px] text-slate-500 mb-1">Font</label>
+                <label className="block text-[11px] text-slate-500 dark:text-[#A1A1AA] mb-1">Font</label>
                 {isHindi ? (
-                  <input
+                  <ChamberInput
                     readOnly
+                    inputSize="sm"
                     value="Mangal (Noto fallback)"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#232B3A] bg-slate-100 dark:bg-[#131924] text-xs"
+                    className="bg-slate-100 dark:bg-[#101010]"
                   />
                 ) : (
-                  <select
+                  <ChamberSelect
+                    selectSize="sm"
                     value={pageSetup.englishFont}
                     onChange={(e) => updatePageSetup({ englishFont: e.target.value as PettyEnglishFont })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
                   >
                     <option value="Times New Roman">Times New Roman</option>
                     <option value="Calibri">Calibri</option>
                     <option value="Arial">Arial</option>
                     <option value="Cambria">Cambria</option>
-                  </select>
+                  </ChamberSelect>
                 )}
               </div>
 
               <div>
-                <label className="block text-[11px] text-slate-500 mb-1">Font Size (pt)</label>
-                <input
+                <label className="block text-[11px] text-slate-500 dark:text-[#A1A1AA] mb-1">Font Size (pt)</label>
+                <ChamberInput
                   type="number"
+                  inputSize="sm"
                   min={10}
                   max={18}
                   value={pageSetup.fontSizePt}
@@ -530,34 +554,34 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                       fontSizePt: clampPettyFontSize(Number(e.target.value), tpl.language),
                     })
                   }
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] text-slate-500 mb-1">Line Spacing</label>
-                <select
+                <label className="block text-[11px] text-slate-500 dark:text-[#A1A1AA] mb-1">Line Spacing</label>
+                <ChamberSelect
+                  selectSize="sm"
                   value={pageSetup.lineSpacing}
                   onChange={(e) =>
                     updatePageSetup({
                       lineSpacing: normalizePettyLineSpacing(Number(e.target.value)) as PettyLineSpacing,
                     })
                   }
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
                 >
                   <option value={1.15}>1.15</option>
                   <option value={1.5}>1.5</option>
                   <option value={2.0}>2.0</option>
-                </select>
+                </ChamberSelect>
               </div>
 
               {(['left', 'right', 'top', 'bottom'] as const).map((side) => (
                 <div key={side}>
-                  <label className="block text-[11px] text-slate-500 mb-1 capitalize">
+                  <label className="block text-[11px] text-slate-500 dark:text-[#A1A1AA] mb-1 capitalize">
                     {side} Margin (in)
                   </label>
-                  <input
+                  <ChamberInput
                     type="number"
+                    inputSize="sm"
                     step={0.1}
                     min={0.4}
                     max={2.5}
@@ -570,7 +594,6 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                         },
                       })
                     }
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
                   />
                 </div>
               ))}
@@ -578,13 +601,14 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Parties Intro & Party Roles */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] space-y-3">
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                Parties & Intro
+                Parties &amp; Intro
               </h4>
-              <button
-                type="button"
+              <ChamberButton
+                variant="secondary"
+                size="sm"
                 onClick={() =>
                   setTpl((p) => ({
                     ...p,
@@ -599,10 +623,9 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                     ],
                   }))
                 }
-                className="text-xs px-2.5 py-1 rounded bg-slate-100 dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A] flex items-center gap-1"
               >
                 <Plus className="w-3 h-3" /> Add Party Role
-              </button>
+              </ChamberButton>
             </div>
 
             <PettyField
@@ -618,7 +641,8 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
               {tpl.defaultParties.map((pt, idx) => (
                 <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                   <div className="md:col-span-2">
-                    <select
+                    <ChamberSelect
+                      selectSize="sm"
                       value={pt.entityType}
                       onChange={(e) => {
                         const val = e.target.value as PettyPartyEntityType;
@@ -627,13 +651,12 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                           defaultParties: p.defaultParties.map((x, i) => (i === idx ? { ...x, entityType: val } : x)),
                         }));
                       }}
-                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
                     >
                       <option value="individual">Individual</option>
                       <option value="firm">Firm</option>
                       <option value="company">Company</option>
                       <option value="society">Society</option>
-                    </select>
+                    </ChamberSelect>
                   </div>
                   <div className="md:col-span-4">
                     <PettyField
@@ -670,7 +693,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                           defaultParties: p.defaultParties.filter((_, i) => i !== idx),
                         }))
                       }
-                      className="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded"
+                      className="p-1.5 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -681,18 +704,18 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Recitals */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] space-y-2.5">
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] space-y-2.5">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 Recitals ({tpl.recitals.length})
               </h4>
-              <button
-                type="button"
+              <ChamberButton
+                variant="secondary"
+                size="sm"
                 onClick={() => setTpl((p) => ({ ...p, recitals: [...p.recitals, ''] }))}
-                className="text-xs px-2.5 py-1 rounded bg-slate-100 dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A] flex items-center gap-1"
               >
                 <Plus className="w-3 h-3" /> Add Recital
-              </button>
+              </ChamberButton>
             </div>
             {tpl.recitals.map((rec, idx) => (
               <div key={idx} className="flex gap-2 items-start">
@@ -716,7 +739,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                   onClick={() =>
                     setTpl((p) => ({ ...p, recitals: p.recitals.filter((_, i) => i !== idx) }))
                   }
-                  className="p-1.5 text-red-600 mt-1"
+                  className="p-1.5 text-red-600 dark:text-red-400 mt-1"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -725,35 +748,36 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Operative Clauses & Chapters */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] space-y-3">
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                Clauses & Chapters ({tpl.clauses.length})
+                Clauses &amp; Chapters ({tpl.clauses.length})
               </h4>
-              <button
-                type="button"
+              <ChamberButton
+                variant="primary"
+                size="sm"
                 onClick={() =>
                   setTpl((p) => ({
                     ...p,
                     clauses: [...p.clauses, { level: 1, heading: '', text: '' }],
                   }))
                 }
-                className="text-xs px-2.5 py-1 rounded bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black font-semibold flex items-center gap-1"
               >
                 <Plus className="w-3 h-3" /> Add Clause
-              </button>
+              </ChamberButton>
             </div>
 
             <div className="space-y-2.5">
               {tpl.clauses.map((cl, idx) => (
                 <div
                   key={idx}
-                  className="p-3 rounded-lg bg-slate-50/70 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2"
+                  className="p-3 rounded-xl bg-slate-50/70 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2"
                 >
                   <div className="flex flex-wrap items-center gap-2 justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-bold text-slate-500">#{idx + 1}</span>
-                      <select
+                      <span className="text-[11px] font-bold text-slate-500 dark:text-[#A1A1AA]">#{idx + 1}</span>
+                      <ChamberSelect
+                        selectSize="sm"
                         value={cl.level}
                         onChange={(e) => {
                           const lvl = Number(e.target.value) as 1 | 2 | 3;
@@ -762,12 +786,12 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                             clauses: p.clauses.map((x, i) => (i === idx ? { ...x, level: lvl } : x)),
                           }));
                         }}
-                        className="px-2 py-1 rounded border border-slate-300 dark:border-[#263042] bg-white dark:bg-[#0D1119] text-xs"
+                        className="w-auto"
                       >
                         <option value={1}>Level 1 (Main Clause)</option>
                         <option value={2}>Level 2 (Sub-clause)</option>
                         <option value={3}>Level 3 (Item)</option>
-                      </select>
+                      </ChamberSelect>
                     </div>
                     <div className="flex items-center gap-1">
                       <button
@@ -780,7 +804,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                             return { ...p, clauses: next };
                           })
                         }
-                        className="p-1 rounded hover:bg-slate-200 dark:hover:bg-[#1B2230] disabled:opacity-40"
+                        className="p-1.5 rounded-xl hover:bg-slate-200 dark:hover:bg-[#16181E] disabled:opacity-40 transition-colors"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
@@ -794,7 +818,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                             return { ...p, clauses: next };
                           })
                         }
-                        className="p-1 rounded hover:bg-slate-200 dark:hover:bg-[#1B2230] disabled:opacity-40"
+                        className="p-1.5 rounded-xl hover:bg-slate-200 dark:hover:bg-[#16181E] disabled:opacity-40 transition-colors"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
@@ -806,7 +830,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                             clauses: p.clauses.filter((_, i) => i !== idx),
                           }))
                         }
-                        className="p-1 rounded text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                        className="p-1.5 rounded-xl text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -859,13 +883,14 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Schedule Tables */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] space-y-2.5">
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] space-y-2.5">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                 <FileSpreadsheet className="w-3.5 h-3.5" /> Schedules / Tables ({tpl.schedules.length})
               </h4>
-              <button
-                type="button"
+              <ChamberButton
+                variant="secondary"
+                size="sm"
                 onClick={() =>
                   setTpl((p) => ({
                     ...p,
@@ -879,14 +904,13 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                     ],
                   }))
                 }
-                className="text-xs px-2.5 py-1 rounded bg-slate-100 dark:bg-[#131924] border border-slate-200 dark:border-[#232B3A] flex items-center gap-1"
               >
                 <Plus className="w-3 h-3" /> Add Schedule Table
-              </button>
+              </ChamberButton>
             </div>
 
             {tpl.schedules.map((sch, sIdx) => (
-              <div key={sIdx} className="p-3 rounded-lg bg-slate-50/70 dark:bg-[#0F141D] border border-slate-200 dark:border-[#232B3A] space-y-2">
+              <div key={sIdx} className="p-3 rounded-xl bg-slate-50/70 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex-1">
                     <PettyField
@@ -909,12 +933,12 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
                         schedules: p.schedules.filter((_, i) => i !== sIdx),
                       }))
                     }
-                    className="p-1.5 text-red-600"
+                    className="p-1.5 text-red-600 dark:text-red-400"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <div className="text-[11px] text-slate-500">
+                <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
                   Columns: {sch.columns.join(' | ')} · {sch.rows.length} row(s)
                 </div>
               </div>
@@ -922,9 +946,9 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
           </div>
 
           {/* Execution Note */}
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-[#1E2533] space-y-2">
+          <div className="p-4 rounded-2xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#080808] space-y-2">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              Execution & Closing Block
+              Execution &amp; Closing Block
             </h4>
             <PettyField
               language={tpl.language}
@@ -941,48 +965,7 @@ export const PettyTemplateEditorModal: React.FC<PettyTemplateEditorModalProps> =
               placeholder="IN WITNESS WHEREOF..."
             />
           </div>
-        </div>
-
-        {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-[#1E2533] flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-slate-500">
-            Templates are stored privately in Petty SQLite storage (`petty_templates`).
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-2 rounded-lg text-xs border border-slate-300 dark:border-[#263042]"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleSave(false)}
-              className={`px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 disabled:opacity-60 ${
-                showStartDrafting
-                  ? 'border border-[#0A1628] dark:border-[#C59B43] text-[#0A1628] dark:text-[#E6C885]'
-                  : 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black'
-              }`}
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>{saving ? 'Saving...' : 'Save Template'}</span>
-            </button>
-            {showStartDrafting && (
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => void handleSave(true)}
-                className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black flex items-center gap-1.5 disabled:opacity-60"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Save & Start Drafting</span>
-              </button>
-            )}
-          </div>
-        </div>
       </div>
-    </div>
+    </ModalShell>
   );
 };

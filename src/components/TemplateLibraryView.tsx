@@ -30,6 +30,19 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  ChamberBadge,
+  ChamberButton,
+  ChamberHeroBanner,
+  ChamberInput,
+  ChamberSelect,
+  EmptyState,
+  ModalShell,
+  SectionHeader,
+  SegmentedTabs,
+  StatusNotice,
+  SurfaceCard,
+} from './ui/ChamberPrimitives';
+import {
   CourtFontFamily,
   CourtFormattingProfile,
   CourtPaperSize,
@@ -756,184 +769,172 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 chamber-stage-enter">
+      <ChamberHeroBanner
+        compact
+        icon={FileCode2}
+        title="Master Templates & Word Format Studio"
+        subtitle="Manage byte-exact .docx/.odt masters, LibreOffice multi-part blueprints, District Court formats, and Petty Case templates."
+        contextChips={
+          <>
+            <span className="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-white font-sans tabular-nums">
+              {templates.length} High Court
+            </span>
+            <span className="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-white font-sans tabular-nums">
+              {districtCount} District Courts
+            </span>
+            <span className="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-white font-sans tabular-nums">
+              {pettyCount} Petty
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/35 text-emerald-100">
+              <Database className="w-3 h-3" />
+              Store:{' '}
+              <code className="font-mono">
+                {domainTab === 'high_court'
+                  ? 'templates'
+                  : domainTab === 'district_court'
+                    ? 'district_templates'
+                    : 'petty_templates'}
+              </code>
+            </span>
+          </>
+        }
+        actions={
+          !readOnly && domainTab === 'high_court' ? (
+            <>
+              <ChamberButton
+                variant="translucent"
+                size="sm"
+                onClick={() => setActiveTab('upload')}
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload .docx / .odt</span>
+              </ChamberButton>
+              <ChamberButton
+                variant="gold"
+                size="sm"
+                onClick={handleStartBlankBuilder}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Multi-Part Format</span>
+              </ChamberButton>
+            </>
+          ) : undefined
+        }
+      />
+
       {/* Combined Master Template Domain Switcher (Strictly Isolated Backends) */}
-      <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setDomainTab('high_court')}
-            className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors inline-flex items-center gap-2 ${
-              domainTab === 'high_court'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                : 'bg-slate-50 dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#232B3A] hover:bg-slate-100 dark:hover:bg-[#131926]'
-            }`}
-          >
-            <Scale className="w-3.5 h-3.5" />
-            <span>High Court Case Templates</span>
-            <span className="text-[11px] font-mono-tabular opacity-80">({templates.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setDomainTab('district_court')}
-            className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors inline-flex items-center gap-2 ${
-              domainTab === 'district_court'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                : 'bg-slate-50 dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#232B3A] hover:bg-slate-100 dark:hover:bg-[#131926]'
-            }`}
-          >
-            <Landmark className="w-3.5 h-3.5" />
-            <span>District Court Case Templates</span>
-            <span className="text-[11px] font-mono-tabular opacity-80">({districtCount})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setDomainTab('petty')}
-            className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors inline-flex items-center gap-2 ${
-              domainTab === 'petty'
-                ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-transparent'
-                : 'bg-slate-50 dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#232B3A] hover:bg-slate-100 dark:hover:bg-[#131926]'
-            }`}
-          >
-            <Briefcase className="w-3.5 h-3.5" />
-            <span>Petty Case Templates</span>
-            <span className="text-[11px] font-mono-tabular opacity-80">({pettyCount})</span>
-          </button>
-        </div>
-
-        <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
-          <Database className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-          <span>
-            Active Store:{' '}
-            <code className="font-mono-tabular text-slate-700 dark:text-slate-200">
-              {domainTab === 'high_court'
-                ? 'templates'
-                : domainTab === 'district_court'
-                  ? 'district_templates'
-                  : 'petty_templates'}
-            </code>
-          </span>
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedTabs
+          value={domainTab}
+          onChange={setDomainTab}
+          items={[
+            {
+              id: 'high_court',
+              label: 'High Court Case Templates',
+              count: templates.length,
+              icon: Scale,
+            },
+            {
+              id: 'district_court',
+              label: 'District Court Case Templates',
+              count: districtCount,
+              icon: Landmark,
+            },
+            {
+              id: 'petty',
+              label: 'Petty Case Templates',
+              count: pettyCount,
+              icon: Briefcase,
+            },
+          ]}
+        />
       </div>
 
       {domainTab === 'district_court' && (
-        <DistrictTemplatesManager
-          readOnly={readOnly}
-          onLogAudit={onLogAudit}
-          onCountChange={setDistrictCount}
-        />
+        <div className="chamber-stage-enter">
+          <DistrictTemplatesManager
+            readOnly={readOnly}
+            onLogAudit={onLogAudit}
+            onCountChange={setDistrictCount}
+          />
+        </div>
       )}
 
       {domainTab === 'petty' && (
-        <PettyTemplatesManager
-          readOnly={readOnly}
-          onLogAudit={onLogAudit}
-          onCountChange={setPettyCount}
-        />
+        <div className="chamber-stage-enter">
+          <PettyTemplatesManager
+            readOnly={readOnly}
+            onLogAudit={onLogAudit}
+            onCountChange={setPettyCount}
+          />
+        </div>
       )}
 
       {domainTab === 'high_court' && (
-        <>
+        <div className="space-y-4 chamber-stage-enter">
           {/* Top Mode Navigation (High Court) */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-lg">
-          {!readOnly && (
-            <>
-              <button
-                type="button"
-                onClick={() => setActiveTab('builder')}
-                className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === 'builder'
-                    ? 'bg-white dark:bg-[#131926] text-[#0A1628] dark:text-slate-100 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-slate-200'
-                }`}
-              >
-                LibreOffice-Style Builder
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('upload')}
-                className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === 'upload'
-                    ? 'bg-white dark:bg-[#131926] text-[#0A1628] dark:text-slate-100 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-slate-200'
-                }`}
-              >
-                Upload .docx / .odt
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('word_studio')}
-                className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === 'word_studio'
-                    ? 'bg-white dark:bg-[#131926] text-[#0A1628] dark:text-slate-100 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-slate-200'
-                }`}
-              >
-                Word Format Studio
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => setActiveTab('saved')}
-            className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 tabular-nums ${
-              activeTab === 'saved'
-                ? 'bg-white dark:bg-[#131926] text-[#0A1628] dark:text-slate-100 shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-slate-200'
-            }`}
-          >
-            Saved Formats ({templates.length})
-          </button>
-        </div>
+            <SegmentedTabs
+              value={activeTab}
+              onChange={setActiveTab}
+              items={[
+                ...(!readOnly
+                  ? [
+                      { id: 'builder' as const, label: 'LibreOffice-Style Builder' },
+                      { id: 'upload' as const, label: 'Upload .docx / .odt' },
+                      { id: 'word_studio' as const, label: 'Word Format Studio' },
+                    ]
+                  : []),
+                { id: 'saved' as const, label: 'Saved Formats', count: templates.length },
+              ]}
+            />
 
-        {readOnly ? (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-300">
-            <Lock className="w-3.5 h-3.5" />
-            Master Templates are Read-Only for Remote Users
-          </span>
-        ) : (
-          <button
-            type="button"
-            onClick={handleStartBlankBuilder}
-            className="h-9 px-3.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            New Blank Multi-Part Format
-          </button>
-        )}
-      </div>
+            {readOnly ? (
+              <ChamberBadge tone="warning" size="md">
+                <Lock className="w-3.5 h-3.5" />
+                Master Templates are Read-Only for Remote Users
+              </ChamberBadge>
+            ) : (
+              <ChamberButton
+                variant="secondary"
+                size="sm"
+                onClick={handleStartBlankBuilder}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                New Blank Multi-Part Format
+              </ChamberButton>
+            )}
+          </div>
 
       {/* TAB 1: LIBREOFFICE-STYLE VISUAL TEMPLATE BUILDER */}
       {!readOnly && activeTab === 'builder' && (
         <form onSubmit={handleSaveBuilderTemplate} className="space-y-4">
           {/* Template Association Strip */}
-          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-4 space-y-3.5">
+          <SurfaceCard padding="sm" className="space-y-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
               <div className="lg:col-span-4">
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                   Format / Template Name
                 </label>
-                <input
+                <ChamberInput
+                  inputSize="sm"
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., MP High Court Regular Bail Format"
-                  className="w-full h-9 px-3 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
 
               <div className="lg:col-span-3">
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                   Proceeding Category / Type
                 </label>
-                <select
+                <ChamberSelect
+                  selectSize="sm"
                   value={proceedingTypeId}
                   onChange={(e) => setProceedingTypeId(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
                 >
                   {proceedings.map((cat) => (
                     <optgroup key={cat.id} label={cat.name}>
@@ -944,75 +945,70 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                       ))}
                     </optgroup>
                   ))}
-                </select>
+                </ChamberSelect>
               </div>
 
               <div className="lg:col-span-3">
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                   Court
                 </label>
-                <select
+                <ChamberSelect
+                  selectSize="sm"
                   value={court}
                   onChange={(e) => setCourt(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
                 >
                   {MADHYA_PRADESH_COURTS.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
                   ))}
-                </select>
+                </ChamberSelect>
               </div>
 
               <div className="lg:col-span-2">
-                <label className="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">
+                <label className="block text-[11px] font-medium text-slate-600 dark:text-[#A1A1AA] mb-1">
                   Language
                 </label>
-                <select
+                <ChamberSelect
+                  selectSize="sm"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value as DraftLanguage)}
-                  className="w-full h-9 px-2.5 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
                 >
                   <option value="English">English</option>
                   <option value="Hindi">Hindi</option>
-                </select>
+                </ChamberSelect>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100 dark:border-[#1A202C] flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="pt-3 border-t border-slate-100 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
                 Save this multi-part blueprint to your Chamber Formats or export a preview directly as a Word document.
               </p>
               <div className="flex items-center gap-2.5 ml-auto shrink-0">
-                <button
-                  type="button"
+                <ChamberButton
+                  variant="secondary"
+                  size="sm"
                   onClick={handleTestExportDocx}
                   title="Download .docx preview to open in LibreOffice Writer"
-                  className="h-9 px-3.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#131926] text-slate-700 dark:text-slate-200 rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download .docx</span>
-                </button>
-                <button
-                  type="submit"
-                  className="h-9 px-4 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-                >
+                </ChamberButton>
+                <ChamberButton type="submit" variant="primary" size="sm">
                   <Save className="w-3.5 h-3.5" />
                   <span>Save Format</span>
-                </button>
+                </ChamberButton>
               </div>
             </div>
-          </div>
+          </SurfaceCard>
 
           {builderNotice && (
-            <div className="px-4 py-2.5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-xl text-xs text-emerald-900 dark:text-emerald-300">
-              {builderNotice}
-            </div>
+            <StatusNotice tone="success" message={builderNotice} />
           )}
 
           {/* Petition Multi-Part Manager (Part 1 Index, Part 2 Chronology [Optional], Part 3 Memo, + Custom) */}
-          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-            <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0B0E14] border-b border-slate-200 dark:border-[#1E2533] flex flex-wrap items-center justify-between gap-3">
+          <SurfaceCard padding="none" className="overflow-hidden">
+            <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 {parts.map((part, idx) => {
                   const isActive = part.id === activePart.id;
@@ -1021,15 +1017,15 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                       key={part.id}
                       type="button"
                       onClick={() => setActivePartId(part.id)}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 text-xs font-medium rounded-xl border transition-colors flex items-center gap-1.5 ${
                         isActive
-                          ? 'bg-[#0A1628] dark:bg-[#C59B43] text-white dark:text-black border-[#0A1628] dark:border-[#C59B43]'
-                          : 'bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 border-slate-300 dark:border-[#232B3A] hover:bg-slate-100 dark:hover:bg-[#131926]'
+                          ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white border-[#0A1628] dark:border-[#1677FF]'
+                          : 'bg-white dark:bg-[#101010] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#20232B] hover:bg-slate-100 dark:hover:bg-[#16181E]'
                       }`}
                     >
                       <span>{part.title || `Part ${idx + 1}`}</span>
                       {part.isOptional && (
-                        <span className={`text-[10px] ${isActive ? 'text-[#E6C885] dark:text-black/70' : 'text-slate-400 dark:text-slate-500'}`}>
+                        <span className={`text-[10px] ${isActive ? 'text-blue-100' : 'text-slate-400 dark:text-[#71717A]'}`}>
                           (Optional)
                         </span>
                       )}
@@ -1039,25 +1035,26 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                 <button
                   type="button"
                   onClick={handleAddCustomPart}
-                  className="px-2.5 py-1.5 text-xs font-medium border border-dashed border-slate-400 dark:border-[#2D384D] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#131926] rounded-lg flex items-center gap-1 transition-colors"
+                  className="px-2.5 py-1.5 text-xs font-medium border border-dashed border-slate-400 dark:border-[#2D384D] text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#16181E] rounded-xl flex items-center gap-1 transition-colors"
                 >
                   <Plus className="w-3 h-3" />
                   Add Part
                 </button>
               </div>
 
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
                 Each part can start on its own page and be marked Optional
               </div>
             </div>
 
             {/* Active Part Settings Strip */}
             {activePart && (
-              <div className="px-4 py-2.5 bg-white dark:bg-[#07090D] border-b border-slate-200 dark:border-[#1E2533] flex flex-wrap items-center justify-between gap-4 text-xs">
+              <div className="px-4 py-2.5 bg-white dark:bg-[#080808] border-b border-slate-200 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-4 text-xs">
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-1.5">
-                    <span className="text-slate-500 dark:text-slate-400">Part Title:</span>
-                    <input
+                    <span className="text-slate-500 dark:text-[#A1A1AA]">Part Title:</span>
+                    <ChamberInput
+                      inputSize="sm"
                       type="text"
                       value={activePart.title}
                       onChange={(e) =>
@@ -1067,7 +1064,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                           )
                         )
                       }
-                      className="px-2 py-1 text-xs font-medium border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 w-56"
+                      className="font-medium w-56"
                     />
                   </label>
 
@@ -1082,7 +1079,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                           )
                         )
                       }
-                      className="rounded border-slate-300 dark:border-[#232B3A]"
+                      className="rounded border-slate-300 dark:border-slate-600 accent-[#0A1628] dark:accent-[#1677FF]"
                     />
                     Optional Part (can be skipped per case)
                   </label>
@@ -1098,7 +1095,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                           )
                         )
                       }
-                      className="rounded border-slate-300 dark:border-[#232B3A]"
+                      className="rounded border-slate-300 dark:border-slate-600 accent-[#0A1628] dark:accent-[#1677FF]"
                     />
                     Included by default
                   </label>
@@ -1114,7 +1111,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                           )
                         )
                       }
-                      className="rounded border-slate-300 dark:border-[#232B3A]"
+                      className="rounded border-slate-300 dark:border-slate-600 accent-[#0A1628] dark:accent-[#1677FF]"
                     />
                     Start on New Page (Page Break)
                   </label>
@@ -1134,7 +1131,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
             )}
 
             {/* LibreOffice Writer Formatting Ribbon */}
-            <div className="px-4 py-2.5 bg-[#F3F4F6] dark:bg-[#0B0E14] border-b border-slate-300 dark:border-[#1E2533] space-y-2">
+            <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B] space-y-2">
               {/* Row 1: Typography, Alignment, Lists, Page & Margins */}
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <select
@@ -1144,7 +1141,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     setPageSetup((s) => ({ ...s, fontFamily: font }));
                   }}
                   title="Document Font"
-                  className="px-2 py-1 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg text-xs text-slate-900 dark:text-slate-100"
+                  className="px-2 py-1 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-lg text-xs text-slate-900 dark:text-slate-100"
                 >
                   <option value="Times New Roman">Times New Roman</option>
                   <option value="Liberation Serif">Liberation Serif</option>
@@ -1159,7 +1156,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     setPageSetup((s) => ({ ...s, bodyFontSizePt: Number(e.target.value) }))
                   }
                   title="Body Font Size (pt)"
-                  className="px-2 py-1 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg text-xs font-mono-tabular text-slate-900 dark:text-slate-100"
+                  className="px-2 py-1 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-lg text-xs font-mono-tabular text-slate-900 dark:text-slate-100"
                 >
                   {[10, 11, 12, 13, 14, 16, 18].map((pt) => (
                     <option key={pt} value={pt}>
@@ -1168,7 +1165,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                   ))}
                 </select>
 
-                <div className="h-5 w-px bg-slate-300 dark:bg-[#232B3A] mx-0.5" />
+                <div className="h-5 w-px bg-slate-300 dark:bg-[#20232B] mx-0.5" />
 
                 <button
                   type="button"
@@ -1177,7 +1174,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     execEditorCommand('bold');
                   }}
                   title="Bold"
-                  className="p-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131926]"
+                  className="p-1.5 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                 >
                   <Bold className="w-3.5 h-3.5" />
                 </button>
@@ -1188,7 +1185,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     execEditorCommand('italic');
                   }}
                   title="Italic"
-                  className="p-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131926]"
+                  className="p-1.5 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                 >
                   <Italic className="w-3.5 h-3.5" />
                 </button>
@@ -1199,12 +1196,12 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     execEditorCommand('underline');
                   }}
                   title="Underline"
-                  className="p-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131926]"
+                  className="p-1.5 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                 >
                   <Underline className="w-3.5 h-3.5" />
                 </button>
 
-                <div className="h-5 w-px bg-slate-300 dark:bg-[#232B3A] mx-0.5" />
+                <div className="h-5 w-px bg-slate-300 dark:bg-[#20232B] mx-0.5" />
 
                 <button
                   type="button"
@@ -1213,7 +1210,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     execEditorCommand('justifyLeft');
                   }}
                   title="Align Left"
-                  className="p-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131926]"
+                  className="p-1.5 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                 >
                   <AlignLeft className="w-3.5 h-3.5" />
                 </button>
@@ -1224,7 +1221,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     execEditorCommand('justifyCenter');
                   }}
                   title="Align Center"
-                  className="p-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131926]"
+                  className="p-1.5 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                 >
                   <AlignCenter className="w-3.5 h-3.5" />
                 </button>
@@ -1235,7 +1232,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     execEditorCommand('justifyRight');
                   }}
                   title="Align Right"
-                  className="p-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131926]"
+                  className="p-1.5 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                 >
                   <AlignRight className="w-3.5 h-3.5" />
                 </button>
@@ -1246,12 +1243,12 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     execEditorCommand('justifyFull');
                   }}
                   title="Justify"
-                  className="p-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131926]"
+                  className="p-1.5 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                 >
                   <AlignJustify className="w-3.5 h-3.5" />
                 </button>
 
-                <div className="h-5 w-px bg-slate-300 dark:bg-[#232B3A] mx-0.5" />
+                <div className="h-5 w-px bg-slate-300 dark:bg-[#20232B] mx-0.5" />
 
                 <button
                   type="button"
@@ -1260,7 +1257,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     execEditorCommand('insertOrderedList');
                   }}
                   title="Numbered Paragraphs"
-                  className="p-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131926]"
+                  className="p-1.5 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                 >
                   <ListOrdered className="w-3.5 h-3.5" />
                 </button>
@@ -1271,12 +1268,12 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     execEditorCommand('insertUnorderedList');
                   }}
                   title="Bullet List"
-                  className="p-1.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-[#131926]"
+                  className="p-1.5 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-[#16181E]"
                 >
                   <List className="w-3.5 h-3.5" />
                 </button>
 
-                <div className="h-5 w-px bg-slate-300 dark:bg-[#232B3A] mx-0.5" />
+                <div className="h-5 w-px bg-slate-300 dark:bg-[#20232B] mx-0.5" />
 
                 <label className="flex items-center gap-1 text-[11px] text-slate-700 dark:text-slate-300">
                   Line:
@@ -1285,7 +1282,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     onChange={(e) =>
                       setPageSetup((s) => ({ ...s, lineSpacing: Number(e.target.value) }))
                     }
-                    className="px-1.5 py-1 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg text-xs font-mono-tabular text-slate-900 dark:text-slate-100"
+                    className="px-1.5 py-1 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-lg text-xs font-mono-tabular text-slate-900 dark:text-slate-100"
                   >
                     <option value={1.0}>1.0</option>
                     <option value={1.15}>1.15</option>
@@ -1301,7 +1298,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     onChange={(e) =>
                       setPageSetup((s) => ({ ...s, paragraphAfterPt: Number(e.target.value) }))
                     }
-                    className="px-1.5 py-1 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg text-xs font-mono-tabular text-slate-900 dark:text-slate-100"
+                    className="px-1.5 py-1 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-lg text-xs font-mono-tabular text-slate-900 dark:text-slate-100"
                   >
                     {[0, 4, 6, 8, 10, 12, 16].map((pt) => (
                       <option key={pt} value={pt}>
@@ -1318,7 +1315,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                     onChange={(e) =>
                       setPageSetup((s) => ({ ...s, paperSize: e.target.value as CourtPaperSize }))
                     }
-                    className="px-1.5 py-1 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg text-xs text-slate-900 dark:text-slate-100"
+                    className="px-1.5 py-1 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-lg text-xs text-slate-900 dark:text-slate-100"
                   >
                     <option value="A4">A4</option>
                     <option value="LEGAL">Legal (8.5&quot;×14&quot;)</option>
@@ -1327,7 +1324,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
               </div>
 
               {/* Row 2: Exact Page Margins (Inches) + Field Token & Table Inserters */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1.5 border-t border-slate-200 dark:border-[#1E2533] text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1.5 border-t border-slate-200 dark:border-[#20232B] text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                     Margins (in · 1.38&quot;=35mm, 0.98&quot;=25mm):
@@ -1348,7 +1345,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                             margins: { ...s.margins, [side]: val },
                           }));
                         }}
-                        className="w-14 px-1.5 py-0.5 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg text-xs font-mono-tabular text-slate-900 dark:text-slate-100"
+                        className="w-14 px-1.5 py-0.5 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-lg text-xs font-mono-tabular text-slate-900 dark:text-slate-100"
                       />
                     </label>
                   ))}
@@ -1363,7 +1360,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                           includeRunningHeaderFooter: e.target.checked,
                         }))
                       }
-                      className="rounded border-slate-300 dark:border-[#232B3A]"
+                      className="rounded border-slate-300 dark:border-[#20232B]"
                     />
                     Page X of Y Footer
                   </label>
@@ -1374,7 +1371,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                   <select
                     value={selectedFieldToken}
                     onChange={(e) => setSelectedFieldToken(e.target.value)}
-                    className="px-2 py-1 bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] rounded-lg text-xs text-slate-900 dark:text-slate-100"
+                    className="px-2 py-1 bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] rounded-lg text-xs text-slate-900 dark:text-slate-100"
                   >
                     {TEMPLATE_FIELD_TOKENS.map((f) => (
                       <option key={f.token} value={f.token}>
@@ -1388,7 +1385,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                       e.preventDefault();
                       insertHtmlAtCursor(`<span>${selectedFieldToken}</span>`);
                     }}
-                    className="px-2.5 py-1 text-xs font-medium bg-[#B4882E] dark:bg-[#C59B43] text-white dark:text-black rounded-lg hover:bg-[#9C7322] dark:hover:bg-[#D4AE5D] transition-colors"
+                    className="px-2.5 py-1 text-xs font-semibold bg-[#C59B43] hover:bg-[#D4AE5D] text-[#0A1628] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white rounded-xl transition-colors"
                   >
                     Insert Field
                   </button>
@@ -1398,7 +1395,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                       e.preventDefault();
                       handleInsertIndexTable();
                     }}
-                    className="px-2.5 py-1 text-xs font-medium bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-1 text-xs font-medium bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-50 dark:hover:bg-[#16181E] flex items-center gap-1 transition-colors"
                   >
                     <Table2 className="w-3.5 h-3.5" />
                     Index Table
@@ -1409,7 +1406,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                       e.preventDefault();
                       handleInsertPartyTable();
                     }}
-                    className="px-2.5 py-1 text-xs font-medium bg-white dark:bg-[#0D1119] border border-slate-300 dark:border-[#232B3A] text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-50 dark:hover:bg-[#131926] flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-1 text-xs font-medium bg-white dark:bg-[#101010] border border-slate-300 dark:border-[#20232B] text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-50 dark:hover:bg-[#16181E] flex items-center gap-1 transition-colors"
                   >
                     <Table2 className="w-3.5 h-3.5" />
                     Party Block
@@ -1419,10 +1416,10 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
             </div>
 
             {/* LibreOffice Desk Canvas + Live Page Sheet */}
-            <div className="bg-[#D1D5DB] dark:bg-[#05070A] p-6 overflow-x-auto">
+            <div className="bg-slate-200/80 dark:bg-[#050505] p-6 overflow-x-auto">
               {/* Visual Inch Ruler */}
               <div
-                className="mx-auto bg-[#F9FAFB] border border-slate-300 border-b-0 px-2 py-1 flex justify-between text-[10px] font-mono-tabular text-slate-500 select-none"
+                className="mx-auto bg-[#F9FAFB] border border-slate-300 border-b-0 px-2 py-1 flex justify-between text-[10px] font-mono text-slate-500 select-none"
                 style={{ width: pageSetup.paperSize === 'LEGAL' ? '215.9mm' : '210mm' }}
               >
                 <span>0&quot;</span>
@@ -1462,28 +1459,23 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                 />
               </div>
             </div>
-          </div>
+          </SurfaceCard>
         </form>
       )}
 
       {/* TAB 2: UPLOAD EXISTING .DOCX / .ODT */}
       {activeTab === 'upload' && (
-        <section className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-6 space-y-5">
-          <div className="border-b border-slate-100 dark:border-[#1E2533] pb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
-                Upload Real Case Word (.docx) or LibreOffice Writer (.odt) Master Template
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Chamber Draft clones your uploaded archive byte-for-byte on export—preserving 100% of margins, fonts, styles, borders, and page finishing—and alters, repeats, or deletes only mapped content blocks.
-              </p>
-            </div>
-          </div>
+        <SurfaceCard padding="lg" className="space-y-5 chamber-stage-enter">
+          <SectionHeader
+            title="Upload Real Case Word (.docx) or LibreOffice Writer (.odt) Master Template"
+            subtitle="Chamber Draft clones your uploaded archive byte-for-byte on export—preserving 100% of margins, fonts, styles, borders, and page finishing—and alters, repeats, or deletes only mapped content blocks."
+            className="border-b border-slate-100 dark:border-[#20232B] pb-3.5"
+          />
 
           <form onSubmit={handleSaveUploadedTemplate} className="space-y-4">
-            <label className="flex flex-col items-center justify-center px-4 py-8 border border-dashed border-slate-300 dark:border-[#232B3A] rounded-xl bg-slate-50/70 dark:bg-[#0B0E14] hover:bg-slate-50 dark:hover:bg-[#111622] cursor-pointer text-center transition-colors">
-              <Upload className="w-6 h-6 text-[#B4882E] dark:text-[#D4AE5D] mb-2" />
-              <span className="text-xs font-medium text-[#0A1628] dark:text-slate-200">
+            <label className="flex flex-col items-center justify-center px-4 py-8 border border-dashed border-slate-300 dark:border-[#20232B] rounded-2xl bg-slate-50/70 dark:bg-[#0B0B0B] hover:bg-slate-50 dark:hover:bg-[#101010] cursor-pointer text-center transition-colors">
+              <Upload className="w-6 h-6 text-[#9A7020] dark:text-[#60A5FA] mb-2" />
+              <span className="text-xs font-medium text-[#0A1628] dark:text-white">
                 {isInspectingUpload
                   ? 'Inspecting template XML & classifying slots...'
                   : uploadedFileMeta
@@ -1500,9 +1492,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
             </label>
 
             {uploadStatus && (
-              <div className="p-3 text-xs bg-slate-50 dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-lg text-slate-700 dark:text-slate-300">
-                {uploadStatus}
-              </div>
+              <StatusNotice tone="info" message={uploadStatus} />
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -1510,23 +1500,23 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Template Name
                 </label>
-                <input
+                <ChamberInput
+                  inputSize="sm"
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., My High Court Bail Master (.odt)"
-                  className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Proceeding Type
                 </label>
-                <select
+                <ChamberSelect
+                  selectSize="sm"
                   value={proceedingTypeId}
                   onChange={(e) => setProceedingTypeId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
                 >
                   {proceedings.map((cat) => (
                     <optgroup key={cat.id} label={cat.name}>
@@ -1537,64 +1527,65 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                       ))}
                     </optgroup>
                   ))}
-                </select>
+                </ChamberSelect>
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
                   Court / Language
                 </label>
                 <div className="flex gap-1.5">
-                  <select
+                  <ChamberSelect
+                    selectSize="sm"
                     value={language}
                     onChange={(e) => setLanguage(e.target.value as DraftLanguage)}
-                    className="w-full px-2.5 py-2 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
                   >
                     <option value="English">English</option>
                     <option value="Hindi">Hindi</option>
-                  </select>
+                  </ChamberSelect>
                 </div>
               </div>
             </div>
 
             {uploadedFileMeta?.blueprint && (
-              <div className="border border-slate-200 dark:border-[#1E2533] rounded-xl overflow-hidden">
-                <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0B0E14] border-b border-slate-200 dark:border-[#1E2533] flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-[#0A1628] dark:text-slate-100">
+              <div className="border border-slate-200 dark:border-[#20232B] rounded-2xl overflow-hidden">
+                <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-semibold text-[#0A1628] dark:text-white">
                     Detected Template Blueprint ({uploadedFileMeta.blueprint.archiveFormat.toUpperCase()} · {uploadedFileMeta.blueprint.inspectionSource})
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono-tabular text-slate-600 dark:text-slate-400">
-                    <span>Blocks: {uploadedFileMeta.blueprint.summary.totalNodes}</span>
-                    <span>1. Constant: {uploadedFileMeta.blueprint.summary.constantCount ?? 0}</span>
-                    <span>2. Changeable: {uploadedFileMeta.blueprint.summary.changeableCount ?? 0}</span>
-                    <span>3. Replaceable: {uploadedFileMeta.blueprint.summary.replaceableCount ?? 0}</span>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-sans tabular-nums">
+                    <ChamberBadge tone="neutral">Blocks: {uploadedFileMeta.blueprint.summary.totalNodes}</ChamberBadge>
+                    <ChamberBadge tone="neutral">1. Const: {uploadedFileMeta.blueprint.summary.constantCount ?? 0}</ChamberBadge>
+                    <ChamberBadge tone="gold">2. Change: {uploadedFileMeta.blueprint.summary.changeableCount ?? 0}</ChamberBadge>
+                    <ChamberBadge tone="success">3. Replace: {uploadedFileMeta.blueprint.summary.replaceableCount ?? 0}</ChamberBadge>
                   </div>
                 </div>
-                <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-[#1E2533]">
+                <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-[#20232B]">
                   {uploadedFileMeta.blueprint.nodes.map((node, idx) => (
                     <div
                       key={node.nodeId}
-                      className="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50/70 dark:hover:bg-[#0B0E14]"
+                      className="px-3.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50/70 dark:hover:bg-[#0B0B0B] transition-colors"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono-tabular text-[11px] text-slate-400 dark:text-slate-500">
+                          <span className="font-sans tabular-nums text-[11px] text-slate-400 dark:text-[#71717A]">
                             #{idx + 1}
                           </span>
-                          <span className="text-[10px] uppercase font-mono-tabular px-1.5 py-0.5 bg-slate-100 dark:bg-[#0D1119] text-slate-600 dark:text-slate-300 border border-transparent dark:border-[#232B3A] rounded">
+                          <ChamberBadge tone="neutral" className="text-[10px] uppercase">
                             {node.kind === 'table_row' ? 'Table Row' : node.isListItem ? 'List Item' : 'Para'}
-                          </span>
+                          </ChamberBadge>
                           <span className="text-slate-800 dark:text-slate-200 truncate">{node.text}</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <select
+                        <ChamberSelect
+                          selectSize="sm"
                           value={node.role}
                           onChange={(e) =>
                             handleUpdateUploadBlueprintNode(node.nodeId, {
                               role: e.target.value as TemplateSlotRole,
                             })
                           }
-                          className="px-2 py-1 text-[11px] border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
+                          className="w-auto text-[11px]"
                         >
                           <option value="court_heading">Court Heading</option>
                           <option value="case_number">Case No.</option>
@@ -1625,20 +1616,21 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                           <option value="placeholder_token">Token Slot</option>
                           <option value="keep_verbatim">Keep Verbatim</option>
                           <option value="optional_deletable">Optional / Delete</option>
-                        </select>
-                        <select
+                        </ChamberSelect>
+                        <ChamberSelect
+                          selectSize="sm"
                           value={node.lockMode}
                           onChange={(e) =>
                             handleUpdateUploadBlueprintNode(node.nodeId, {
                               lockMode: e.target.value as TemplateNodeLockMode,
                             })
                           }
-                          className="px-2 py-1 text-[11px] border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
+                          className="w-auto text-[11px]"
                         >
                           <option value="auto">Auto Map</option>
                           <option value="keep_verbatim">Lock Verbatim</option>
                           <option value="delete_if_unused">Delete in Clones</option>
-                        </select>
+                        </ChamberSelect>
                       </div>
                     </div>
                   ))}
@@ -1646,15 +1638,15 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
               </div>
             )}
 
-            <button
+            <ChamberButton
               type="submit"
+              variant="primary"
               disabled={!uploadedFileMeta || isInspectingUpload}
-              className="px-4 py-2 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] disabled:opacity-50 text-white dark:text-black rounded-lg transition-colors"
             >
               Register Clone-Ready Master Template
-            </button>
+            </ChamberButton>
           </form>
-        </section>
+        </SurfaceCard>
       )}
 
       {/* TAB 2B: INTERACTIVE MS-WORD FORMAT STUDIO */}
@@ -1681,93 +1673,62 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
         const builderCount = templates.length - uploadedCount;
 
         return (
-          <section className="space-y-4">
+          <section className="space-y-4 chamber-stage-enter">
             {/* Section Header + Search & Filter Toolbar */}
-            <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-base font-semibold text-[#0A1628] dark:text-slate-100 tabular-nums">
-                    Saved Chamber Formats ({templates.length})
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Manage uploaded .docx/.odt court masters and multi-part builder templates used in Drafting Studio.
-                  </p>
-                </div>
-
-                {!readOnly && (
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('upload')}
-                      className="h-9 px-3.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#131926] text-slate-700 dark:text-slate-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>Upload .docx / .odt</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleStartBlankBuilder}
-                      className="h-9 px-3.5 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Create in Builder</span>
-                    </button>
-                  </div>
-                )}
-              </div>
+            <SurfaceCard className="space-y-4">
+              <SectionHeader
+                title={`Saved Chamber Formats (${templates.length})`}
+                subtitle="Manage uploaded .docx/.odt court masters and multi-part builder templates used in Drafting Studio."
+                action={
+                  !readOnly ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ChamberButton
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setActiveTab('upload')}
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Upload .docx / .odt</span>
+                      </ChamberButton>
+                      <ChamberButton
+                        variant="primary"
+                        size="sm"
+                        onClick={handleStartBlankBuilder}
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Create in Builder</span>
+                      </ChamberButton>
+                    </div>
+                  ) : undefined
+                }
+              />
 
               {templates.length > 0 && (
-                <div className="pt-3 border-t border-slate-100 dark:border-[#161B26] flex flex-col md:flex-row md:items-center justify-between gap-3">
-                  <div className="relative flex-1 max-w-md">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
+                <div className="pt-3 border-t border-slate-100 dark:border-[#20232B] flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="flex-1 max-w-md">
+                    <ChamberInput
+                      inputSize="sm"
                       type="text"
                       value={savedSearchQuery}
                       onChange={(e) => setSavedSearchQuery(e.target.value)}
                       placeholder="Search by format name, proceeding, court, or file..."
                       aria-label="Search saved formats"
-                      className="w-full h-9 pl-9 pr-3 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                      leftIcon={<Search className="w-3.5 h-3.5" />}
                     />
                   </div>
 
-                  <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0B0E14] border border-slate-200 dark:border-[#1E2533] rounded-lg self-start md:self-auto">
-                    <button
-                      type="button"
-                      onClick={() => setSavedSourceFilter('all')}
-                      className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap tabular-nums ${
-                        savedSourceFilter === 'all'
-                          ? 'bg-white dark:bg-[#131926] text-[#0A1628] dark:text-slate-100 shadow-sm'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-slate-200'
-                      }`}
-                    >
-                      All ({templates.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSavedSourceFilter('uploaded')}
-                      className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap tabular-nums ${
-                        savedSourceFilter === 'uploaded'
-                          ? 'bg-white dark:bg-[#131926] text-[#0A1628] dark:text-slate-100 shadow-sm'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-slate-200'
-                      }`}
-                    >
-                      Uploaded ({uploadedCount})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSavedSourceFilter('builder')}
-                      className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap tabular-nums ${
-                        savedSourceFilter === 'builder'
-                          ? 'bg-white dark:bg-[#131926] text-[#0A1628] dark:text-slate-100 shadow-sm'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-[#0A1628] dark:hover:text-slate-200'
-                      }`}
-                    >
-                      Builder ({builderCount})
-                    </button>
-                  </div>
+                  <SegmentedTabs
+                    value={savedSourceFilter}
+                    onChange={setSavedSourceFilter}
+                    items={[
+                      { id: 'all', label: 'All', count: templates.length },
+                      { id: 'uploaded', label: 'Uploaded', count: uploadedCount },
+                      { id: 'builder', label: 'Builder', count: builderCount },
+                    ]}
+                  />
                 </div>
               )}
-            </div>
+            </SurfaceCard>
 
             <input
               ref={replaceArchiveInputRef}
@@ -1778,52 +1739,54 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
             />
 
             {templates.length === 0 ? (
-              <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-10 text-center space-y-3">
-                <FileCode2 className="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto" />
-                <div className="text-sm font-semibold text-[#0A1628] dark:text-slate-100">
-                  No formats created yet — clean slate ready for your instructions
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-                  Upload a real filed .docx or .odt case template for exact archive cloning, or build a multi-part format in the LibreOffice-style Template Builder.
-                </p>
-                <div className="pt-1 flex items-center justify-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('upload')}
-                    className="h-9 px-4 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#131926] text-slate-700 dark:text-slate-200 rounded-lg transition-colors"
-                  >
-                    Upload .docx / .odt
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleStartBlankBuilder}
-                    className="h-9 px-4 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-colors"
-                  >
-                    Open Template Builder
-                  </button>
-                </div>
-              </div>
+              <SurfaceCard className="p-8">
+                <EmptyState
+                  icon={FileCode2}
+                  title="No formats created yet — clean slate ready for your instructions"
+                  description="Upload a real filed .docx or .odt case template for exact archive cloning, or build a multi-part format in the LibreOffice-style Template Builder."
+                  action={
+                    <div className="flex items-center justify-center gap-2.5">
+                      <ChamberButton
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setActiveTab('upload')}
+                      >
+                        Upload .docx / .odt
+                      </ChamberButton>
+                      <ChamberButton
+                        variant="primary"
+                        size="sm"
+                        onClick={handleStartBlankBuilder}
+                      >
+                        Open Template Builder
+                      </ChamberButton>
+                    </div>
+                  }
+                />
+              </SurfaceCard>
             ) : filteredTemplates.length === 0 ? (
-              <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-8 text-center space-y-2.5">
-                <p className="text-sm font-medium text-[#0A1628] dark:text-slate-100">
-                  No saved formats match your current filter
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Clear the search query or switch back to All Formats.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSavedSearchQuery('');
-                    setSavedSourceFilter('all');
-                  }}
-                  className="h-8 px-3.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#131926] text-slate-700 dark:text-slate-200 rounded-lg transition-colors"
-                >
-                  Reset Filters
-                </button>
-              </div>
+              <SurfaceCard className="p-8">
+                <EmptyState
+                  compact
+                  icon={Search}
+                  title="No saved formats match your current filter"
+                  description="Clear the search query or switch back to All Formats."
+                  action={
+                    <ChamberButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setSavedSearchQuery('');
+                        setSavedSourceFilter('all');
+                      }}
+                    >
+                      Reset Filters
+                    </ChamberButton>
+                  }
+                />
+              </SurfaceCard>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3 chamber-stagger">
                 {filteredTemplates.map((tpl) => {
                   const isBinaryArchive = Boolean(tpl.docxBinaryBase64);
                   const isOdt = tpl.fileName.toLowerCase().endsWith('.odt');
@@ -1834,46 +1797,38 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                   const isConfirmingDelete = confirmDeleteId === tpl.id;
 
                   return (
-                    <article
+                    <SurfaceCard
                       key={tpl.id}
-                      className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#1E2533] rounded-xl p-5 space-y-4 transition-colors hover:border-slate-300 dark:hover:border-[#2B3548]"
+                      interactive
+                      className="space-y-4"
                     >
                       {/* Tier 1: Format Title, Quiet Metadata & Primary Actions */}
                       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                         <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                          <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-[#0D1119] border border-slate-200 dark:border-[#1E2533] flex items-center justify-center shrink-0 mt-0.5">
+                          <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] flex items-center justify-center shrink-0 mt-0.5">
                             {isBinaryArchive ? (
                               <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                             ) : (
-                              <FileCode2 className="w-4 h-4 text-[#9A7020] dark:text-[#D4AE5D]" />
+                              <FileCode2 className="w-4 h-4 text-[#9A7020] dark:text-[#60A5FA]" />
                             )}
                           </div>
 
                           <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                              <h4 className="text-[15px] font-semibold text-[#0A1628] dark:text-slate-100 leading-snug">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="text-[15px] font-semibold text-[#0A1628] dark:text-white leading-snug">
                                 {tpl.name}
                               </h4>
-                              <span className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
+                              <ChamberBadge tone="neutral" className="font-sans tabular-nums">
                                 v{tpl.version || 1}
-                              </span>
-                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
-                                ·
-                              </span>
-                              <span
-                                className={`text-xs font-medium ${
-                                  isBinaryArchive
-                                    ? 'text-emerald-700 dark:text-emerald-400'
-                                    : 'text-[#8C6419] dark:text-[#D4AE5D]'
-                                }`}
-                              >
+                              </ChamberBadge>
+                              <ChamberBadge tone={isBinaryArchive ? 'success' : 'gold'}>
                                 {isBinaryArchive
                                   ? `${isOdt ? 'ODT' : 'DOCX'} Clone-Ready`
                                   : 'Builder Format'}
-                              </span>
+                              </ChamberBadge>
                             </div>
 
-                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600 dark:text-slate-400">
+                            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-600 dark:text-[#A1A1AA]">
                               <span>{tpl.proceedingName}</span>
                               <span aria-hidden="true">·</span>
                               <span>{tpl.court}</span>
@@ -1886,30 +1841,30 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <button
-                            type="button"
+                          <ChamberButton
+                            variant="secondary"
+                            size="sm"
                             onClick={() => handlePreviewTemplate(tpl)}
-                            className="h-9 px-3.5 text-xs font-medium border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#131926] text-[#0A1628] dark:text-slate-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>Preview</span>
-                          </button>
+                          </ChamberButton>
                           {!readOnly && (
-                            <button
-                              type="button"
+                            <ChamberButton
+                              variant="primary"
+                              size="sm"
                               onClick={() => handleOpenInWordStudio(tpl.id)}
-                              className="h-9 px-4 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
                             >
                               <span>Edit as Word Format</span>
-                            </button>
+                            </ChamberButton>
                           )}
                         </div>
                       </div>
 
                       {/* Tier 2: Clean 4-Column Specification Strip */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 py-3 px-4 rounded-lg bg-slate-50/80 dark:bg-[#0B0E14] border border-slate-100 dark:border-[#161B26]">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 py-3 px-4 rounded-xl bg-slate-50/80 dark:bg-[#0B0B0B] border border-slate-100 dark:border-[#20232B]">
                         <div className="min-w-0">
-                          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          <div className="text-[11px] font-medium text-slate-500 dark:text-[#A1A1AA]">
                             Source Archive
                           </div>
                           <div
@@ -1921,7 +1876,7 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                         </div>
 
                         <div className="min-w-0">
-                          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          <div className="text-[11px] font-medium text-slate-500 dark:text-[#A1A1AA]">
                             Typography &amp; Paper
                           </div>
                           <div className="text-xs font-medium text-[#0A1628] dark:text-slate-200 mt-0.5 leading-snug tabular-nums">
@@ -1931,21 +1886,21 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                         </div>
 
                         <div className="min-w-0">
-                          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          <div className="text-[11px] font-medium text-slate-500 dark:text-[#A1A1AA]">
                             Page Margins
                           </div>
-                          <div className="text-xs font-mono-tabular text-[#0A1628] dark:text-slate-200 mt-0.5 leading-snug">
+                          <div className="text-xs font-mono text-[#0A1628] dark:text-slate-200 mt-0.5 leading-snug">
                             {marginSummary}
                           </div>
                         </div>
 
                         <div className="min-w-0">
-                          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          <div className="text-[11px] font-medium text-slate-500 dark:text-[#A1A1AA]">
                             {tpl.blueprint ? 'Blueprint Slots' : 'Document Structure'}
                           </div>
                           <div className="text-xs text-[#0A1628] dark:text-slate-200 mt-0.5 leading-snug tabular-nums">
                             <span className="font-medium">{bpSummary.primary}</span>
-                            <span className="text-slate-500 dark:text-slate-400"> · {bpSummary.detail}</span>
+                            <span className="text-slate-500 dark:text-[#A1A1AA]"> · {bpSummary.detail}</span>
                           </div>
                         </div>
                       </div>
@@ -1955,50 +1910,51 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                         <div className="flex flex-wrap items-center gap-2">
                           {!readOnly && (
                             <>
-                              <button
-                                type="button"
+                              <ChamberButton
+                                variant="secondary"
+                                size="sm"
                                 onClick={() => handleOpenRenameModal(tpl)}
-                                className="h-8 px-3 text-xs font-medium border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#131926] text-slate-700 dark:text-slate-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                               >
-                                <Edit3 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                                <Edit3 className="w-3.5 h-3.5 text-slate-500 dark:text-[#A1A1AA]" />
                                 <span>Rename / Category</span>
-                              </button>
+                              </ChamberButton>
 
                               {isBinaryArchive ? (
-                                <button
-                                  type="button"
+                                <ChamberButton
+                                  variant="secondary"
+                                  size="sm"
                                   onClick={() => handleOpenSavedBlueprintInspector(tpl)}
-                                  className="h-8 px-3 text-xs font-medium border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#131926] text-slate-700 dark:text-slate-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                                 >
-                                  <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                                  <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 dark:text-[#A1A1AA]" />
                                   <span>Inspect / Tag Slots</span>
-                                </button>
+                                </ChamberButton>
                               ) : (
-                                <button
-                                  type="button"
+                                <ChamberButton
+                                  variant="secondary"
+                                  size="sm"
                                   onClick={() => handleLoadTemplateIntoBuilder(tpl)}
-                                  className="h-8 px-3 text-xs font-medium border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#131926] text-slate-700 dark:text-slate-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                                 >
-                                  <Edit3 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                                  <Edit3 className="w-3.5 h-3.5 text-slate-500 dark:text-[#A1A1AA]" />
                                   <span>Edit in Builder</span>
-                                </button>
+                                </ChamberButton>
                               )}
 
-                              <button
-                                type="button"
+                              <ChamberButton
+                                variant="secondary"
+                                size="sm"
                                 onClick={() => handleTriggerReplaceArchive(tpl)}
                                 title="Upload a new .docx/.odt file for this template (increments version)"
-                                className="h-8 px-3 text-xs font-medium border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#131926] text-slate-700 dark:text-slate-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                               >
-                                <RefreshCw className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                                <RefreshCw className="w-3.5 h-3.5 text-slate-500 dark:text-[#A1A1AA]" />
                                 <span>Replace File</span>
-                              </button>
+                              </ChamberButton>
                             </>
                           )}
 
                           {tpl.docxBinaryBase64 && (
-                            <button
-                              type="button"
+                            <ChamberButton
+                              variant="secondary"
+                              size="sm"
                               onClick={() =>
                                 triggerDownloadBytes(
                                   base64ToUint8Array(tpl.docxBinaryBase64!),
@@ -2008,62 +1964,62 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
                                     : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                                 )
                               }
-                              className="h-8 px-3 text-xs font-medium font-mono-tabular border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#131926] text-slate-700 dark:text-slate-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                             >
-                              <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                              <Download className="w-3.5 h-3.5 text-slate-500 dark:text-[#A1A1AA]" />
                               <span>{isOdt ? 'Download .odt' : 'Download .docx'}</span>
-                            </button>
+                            </ChamberButton>
                           )}
                         </div>
 
                         {!readOnly && (
                           <div className="flex items-center gap-2 ml-auto">
-                            <button
-                              type="button"
+                            <ChamberButton
+                              variant="secondary"
+                              size="sm"
                               onClick={() => handleDuplicateTemplate(tpl)}
-                              className="h-8 px-3 text-xs font-medium border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] hover:bg-slate-50 dark:hover:bg-[#131926] text-slate-600 dark:text-slate-300 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                               title="Duplicate Template"
                             >
                               <Copy className="w-3.5 h-3.5" />
                               <span>Duplicate</span>
-                            </button>
+                            </ChamberButton>
 
                             {isConfirmingDelete ? (
                               <div className="flex items-center gap-1.5">
-                                <button
-                                  type="button"
+                                <ChamberButton
+                                  variant="danger"
+                                  size="sm"
                                   onClick={() => {
                                     setConfirmDeleteId(null);
                                     void onDeleteTemplate(tpl.id);
                                   }}
-                                  className="h-8 px-3 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg whitespace-nowrap transition-colors"
                                 >
                                   Confirm Delete
-                                </button>
-                                <button
-                                  type="button"
+                                </ChamberButton>
+                                <ChamberButton
+                                  variant="secondary"
+                                  size="sm"
                                   onClick={() => setConfirmDeleteId(null)}
-                                  className="h-8 px-2.5 text-xs font-medium border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-600 dark:text-slate-300 rounded-lg whitespace-nowrap transition-colors"
                                 >
                                   Cancel
-                                </button>
+                                </ChamberButton>
                               </div>
                             ) : (
-                              <button
-                                type="button"
+                              <ChamberButton
+                                variant="secondary"
+                                size="sm"
                                 onClick={() => setConfirmDeleteId(tpl.id)}
-                                className="h-8 px-2.5 text-xs font-medium border border-slate-200 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] hover:border-red-300 dark:hover:border-red-900/60 hover:text-red-600 dark:hover:text-red-400 text-slate-500 dark:text-slate-400 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                                className="hover:border-red-300 dark:hover:border-red-500/50 hover:text-red-600 dark:hover:text-red-400"
                                 title={`Delete ${tpl.name}`}
                                 aria-label={`Delete ${tpl.name}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                                 <span>Delete</span>
-                              </button>
+                              </ChamberButton>
                             )}
                           </div>
                         )}
                       </div>
-                    </article>
+                    </SurfaceCard>
                   );
                 })}
               </div>
@@ -2073,321 +2029,302 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
       })()}
 
       {/* Modal: Saved Template Blueprint Slot Inspector */}
-      {inspectingSavedTpl && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#232B3A] rounded-xl max-w-4xl w-full max-h-[88vh] flex flex-col">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
-                  Template Slot Blueprint — {inspectingSavedTpl.name}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Adjust which paragraphs or table rows get replaced, repeated, locked verbatim, or deleted during backend cloning.
-                </p>
+      <ModalShell
+        open={Boolean(inspectingSavedTpl)}
+        onClose={() => setInspectingSavedTpl(null)}
+        title={`Template Slot Blueprint — ${inspectingSavedTpl?.name || ''}`}
+        subtitle="Adjust which paragraphs or table rows get replaced, repeated, locked verbatim, or deleted during backend cloning."
+        maxWidthClass="max-w-4xl"
+        footer={
+          <>
+            <ChamberButton
+              variant="secondary"
+              size="sm"
+              onClick={() => setInspectingSavedTpl(null)}
+            >
+              Cancel
+            </ChamberButton>
+            <ChamberButton
+              variant="primary"
+              size="sm"
+              onClick={handleSaveSavedBlueprintChanges}
+            >
+              Save Slot Blueprint
+            </ChamberButton>
+          </>
+        }
+      >
+        <div className="divide-y divide-slate-100 dark:divide-[#20232B]">
+          {(inspectingSavedTpl?.blueprint?.nodes || []).map((node, idx) => (
+            <div
+              key={node.nodeId}
+              className="px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50 dark:hover:bg-[#0B0B0B] rounded-xl transition-colors"
+            >
+              <div className="min-w-0 flex-1 flex items-center gap-2">
+                <span className="font-sans tabular-nums text-[11px] text-slate-400 dark:text-[#71717A]">
+                  #{idx + 1}
+                </span>
+                <ChamberBadge tone="neutral" className="text-[10px] uppercase">
+                  {node.kind === 'table_row' ? 'Row' : node.isListItem ? 'List' : 'Para'}
+                </ChamberBadge>
+                <span className="text-[11px] font-medium text-[#0A1628] dark:text-[#60A5FA] whitespace-nowrap shrink-0">
+                  {(node.category || inferSlotCategory(node.role, node.lockMode)) === 'constant'
+                    ? '1. Constant'
+                    : (node.category || inferSlotCategory(node.role, node.lockMode)) === 'changeable'
+                      ? '2. Changeable'
+                      : '3. Replaceable'}
+                </span>
+                <span className="text-slate-800 dark:text-slate-200 truncate">{node.text}</span>
               </div>
-              <button
-                type="button"
-                onClick={() => setInspectingSavedTpl(null)}
-                className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 px-2 py-1"
-              >
-                Close
-              </button>
-            </div>
-            <div className="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-[#1E2533] p-2">
-              {(inspectingSavedTpl.blueprint?.nodes || []).map((node, idx) => (
-                <div
-                  key={node.nodeId}
-                  className="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50 dark:hover:bg-[#0B0E14] rounded-lg"
+              <div className="flex items-center gap-1.5 shrink-0">
+                <ChamberSelect
+                  selectSize="sm"
+                  value={node.role}
+                  onChange={(e) => {
+                    const role = e.target.value as TemplateSlotRole;
+                    setInspectingSavedTpl((prev) => {
+                      if (!prev?.blueprint) return prev;
+                      const nextNodes = prev.blueprint.nodes.map((n) =>
+                        n.nodeId === node.nodeId
+                          ? { ...n, role, category: inferSlotCategory(role, n.lockMode) }
+                          : n
+                      );
+                      return {
+                        ...prev,
+                        blueprint: {
+                          ...prev.blueprint,
+                          nodes: nextNodes,
+                          summary: {
+                            totalNodes: nextNodes.length,
+                            factsCount: nextNodes.filter((n) => n.role === 'fact_paragraph').length,
+                            groundsCount: nextNodes.filter((n) => n.role === 'ground_paragraph').length,
+                            chronologyRowsCount: nextNodes.filter((n) => n.role === 'chronology_row').length,
+                            annexureRowsCount: nextNodes.filter((n) => n.role === 'annexure_row').length,
+                            hasTokens: nextNodes.some((n) => (n.detectedTokens?.length || 0) > 0),
+                            constantCount: nextNodes.filter((n) => (n.category || inferSlotCategory(n.role, n.lockMode)) === 'constant').length,
+                            changeableCount: nextNodes.filter((n) => (n.category || inferSlotCategory(n.role, n.lockMode)) === 'changeable').length,
+                            replaceableCount: nextNodes.filter((n) => (n.category || inferSlotCategory(n.role, n.lockMode)) === 'replaceable').length,
+                          },
+                        },
+                      };
+                    });
+                  }}
+                  className="w-auto text-[11px]"
                 >
-                  <div className="min-w-0 flex-1 flex items-center gap-2">
-                    <span className="font-mono-tabular text-[11px] text-slate-400 dark:text-slate-500">
-                      #{idx + 1}
-                    </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase">
-                      {node.kind === 'table_row' ? 'Row' : node.isListItem ? 'List' : 'Para'}
-                    </span>
-                    <span className="text-[11px] font-medium text-[#0A1628] dark:text-[#D4AE5D] whitespace-nowrap shrink-0">
-                      · {(node.category || inferSlotCategory(node.role, node.lockMode)) === 'constant'
-                        ? '1. Constant'
-                        : (node.category || inferSlotCategory(node.role, node.lockMode)) === 'changeable'
-                          ? '2. Changeable'
-                          : '3. Replaceable'}
-                    </span>
-                    <span className="text-slate-800 dark:text-slate-200 truncate">{node.text}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <select
-                      value={node.role}
-                      onChange={(e) => {
-                        const role = e.target.value as TemplateSlotRole;
-                        setInspectingSavedTpl((prev) => {
-                          if (!prev?.blueprint) return prev;
-                          const nextNodes = prev.blueprint.nodes.map((n) =>
-                            n.nodeId === node.nodeId
-                              ? { ...n, role, category: inferSlotCategory(role, n.lockMode) }
-                              : n
-                          );
-                          return {
-                            ...prev,
-                            blueprint: {
-                              ...prev.blueprint,
-                              nodes: nextNodes,
-                              summary: {
-                                totalNodes: nextNodes.length,
-                                factsCount: nextNodes.filter((n) => n.role === 'fact_paragraph').length,
-                                groundsCount: nextNodes.filter((n) => n.role === 'ground_paragraph').length,
-                                chronologyRowsCount: nextNodes.filter((n) => n.role === 'chronology_row').length,
-                                annexureRowsCount: nextNodes.filter((n) => n.role === 'annexure_row').length,
-                                hasTokens: nextNodes.some((n) => (n.detectedTokens?.length || 0) > 0),
-                                constantCount: nextNodes.filter((n) => (n.category || inferSlotCategory(n.role, n.lockMode)) === 'constant').length,
-                                changeableCount: nextNodes.filter((n) => (n.category || inferSlotCategory(n.role, n.lockMode)) === 'changeable').length,
-                                replaceableCount: nextNodes.filter((n) => (n.category || inferSlotCategory(n.role, n.lockMode)) === 'replaceable').length,
-                              },
-                            },
-                          };
-                        });
-                      }}
-                      className="px-2 py-1 text-[11px] border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
-                    >
-                      <option value="court_heading">Court Heading</option>
-                      <option value="case_number">Case No.</option>
-                      <option value="police_crime_particulars">Police / Crime Particulars</option>
-                      <option value="particulars_of_cause">Particulars of Cause / Order</option>
-                      <option value="statutory_provisions">Statutory Provisions</option>
-                      <option value="standard_cause_title_petitioner">Std Petitioner</option>
-                      <option value="standard_cause_title_respondent">Std Respondent</option>
-                      <option value="cause_title_repeat">Repeated Cause Title</option>
-                      <option value="elaborate_petitioner">Elaborate Petitioner</option>
-                      <option value="elaborate_respondent">Elaborate Respondent</option>
-                      <option value="chronology_heading">Chronology Heading</option>
-                      <option value="chronology_row">Chronology Row</option>
-                      <option value="brief_heading">Brief of Case Heading</option>
-                      <option value="brief_of_case">Brief of the Case</option>
-                      <option value="facts_heading">Facts Heading</option>
-                      <option value="fact_paragraph">Fact Paragraph</option>
-                      <option value="grounds_heading">Grounds Heading</option>
-                      <option value="ground_paragraph">Ground Paragraph</option>
-                      <option value="interim_relief">Interim Relief</option>
-                      <option value="prayer">Prayer</option>
-                      <option value="counsel_signoff">Counsel / Place / Date</option>
-                      <option value="affidavit_heading">Affidavit Heading</option>
-                      <option value="affidavit_deponent">Affidavit Deponent</option>
-                      <option value="affidavit_para">Affidavit Para</option>
-                      <option value="affidavit_verification">Affidavit Verification</option>
-                      <option value="annexure_row">Annexure / Index Row</option>
-                      <option value="placeholder_token">Token Slot</option>
-                      <option value="keep_verbatim">Keep Verbatim</option>
-                      <option value="optional_deletable">Optional / Delete</option>
-                    </select>
-                    <select
-                      value={node.lockMode}
-                      onChange={(e) => {
-                        const lockMode = e.target.value as TemplateNodeLockMode;
-                        setInspectingSavedTpl((prev) => {
-                          if (!prev?.blueprint) return prev;
-                          const nextNodes = prev.blueprint.nodes.map((n) =>
-                            n.nodeId === node.nodeId
-                              ? { ...n, lockMode, category: inferSlotCategory(n.role, lockMode) }
-                              : n
-                          );
-                          return {
-                            ...prev,
-                            blueprint: {
-                              ...prev.blueprint,
-                              nodes: nextNodes,
-                              summary: {
-                                ...prev.blueprint.summary,
-                                constantCount: nextNodes.filter((n) => (n.category || inferSlotCategory(n.role, n.lockMode)) === 'constant').length,
-                                changeableCount: nextNodes.filter((n) => (n.category || inferSlotCategory(n.role, n.lockMode)) === 'changeable').length,
-                                replaceableCount: nextNodes.filter((n) => (n.category || inferSlotCategory(n.role, n.lockMode)) === 'replaceable').length,
-                              },
-                            },
-                          };
-                        });
-                      }}
-                      className="px-2 py-1 text-[11px] border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
-                    >
-                      <option value="auto">Auto Map</option>
-                      <option value="keep_verbatim">Lock Verbatim</option>
-                      <option value="delete_if_unused">Delete in Clones</option>
-                    </select>
-                  </div>
-                </div>
-              ))}
+                  <option value="court_heading">Court Heading</option>
+                  <option value="case_number">Case No.</option>
+                  <option value="police_crime_particulars">Police / Crime Particulars</option>
+                  <option value="particulars_of_cause">Particulars of Cause / Order</option>
+                  <option value="statutory_provisions">Statutory Provisions</option>
+                  <option value="standard_cause_title_petitioner">Std Petitioner</option>
+                  <option value="standard_cause_title_respondent">Std Respondent</option>
+                  <option value="cause_title_repeat">Repeated Cause Title</option>
+                  <option value="elaborate_petitioner">Elaborate Petitioner</option>
+                  <option value="elaborate_respondent">Elaborate Respondent</option>
+                  <option value="chronology_heading">Chronology Heading</option>
+                  <option value="chronology_row">Chronology Row</option>
+                  <option value="brief_heading">Brief of Case Heading</option>
+                  <option value="brief_of_case">Brief of the Case</option>
+                  <option value="facts_heading">Facts Heading</option>
+                  <option value="fact_paragraph">Fact Paragraph</option>
+                  <option value="grounds_heading">Grounds Heading</option>
+                  <option value="ground_paragraph">Ground Paragraph</option>
+                  <option value="interim_relief">Interim Relief</option>
+                  <option value="prayer">Prayer</option>
+                  <option value="counsel_signoff">Counsel / Place / Date</option>
+                  <option value="affidavit_heading">Affidavit Heading</option>
+                  <option value="affidavit_deponent">Affidavit Deponent</option>
+                  <option value="affidavit_para">Affidavit Para</option>
+                  <option value="affidavit_verification">Affidavit Verification</option>
+                  <option value="annexure_row">Annexure / Index Row</option>
+                  <option value="placeholder_token">Token Slot</option>
+                  <option value="keep_verbatim">Keep Verbatim</option>
+                  <option value="optional_deletable">Optional / Delete</option>
+                </ChamberSelect>
+                <ChamberSelect
+                  selectSize="sm"
+                  value={node.lockMode}
+                  onChange={(e) => {
+                    const lockMode = e.target.value as TemplateNodeLockMode;
+                    setInspectingSavedTpl((prev) => {
+                      if (!prev?.blueprint) return prev;
+                      const nextNodes = prev.blueprint.nodes.map((n) =>
+                        n.nodeId === node.nodeId
+                          ? { ...n, lockMode, category: inferSlotCategory(n.role, lockMode) }
+                          : n
+                      );
+                      return {
+                        ...prev,
+                        blueprint: {
+                          ...prev.blueprint,
+                          nodes: nextNodes,
+                          summary: {
+                            ...prev.blueprint.summary,
+                            constantCount: nextNodes.filter((n) => (n.category || inferSlotCategory(n.role, n.lockMode)) === 'constant').length,
+                            changeableCount: nextNodes.filter((n) => (n.category || inferSlotCategory(n.role, n.lockMode)) === 'changeable').length,
+                            replaceableCount: nextNodes.filter((n) => (n.category || inferSlotCategory(n.role, n.lockMode)) === 'replaceable').length,
+                          },
+                        },
+                      };
+                    });
+                  }}
+                  className="w-auto text-[11px]"
+                >
+                  <option value="auto">Auto Map</option>
+                  <option value="keep_verbatim">Lock Verbatim</option>
+                  <option value="delete_if_unused">Delete in Clones</option>
+                </ChamberSelect>
+              </div>
             </div>
-            <div className="px-5 py-3 border-t border-slate-200 dark:border-[#1E2533] flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setInspectingSavedTpl(null)}
-                className="px-3.5 py-1.5 text-xs border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveSavedBlueprintChanges}
-                className="px-4 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-colors"
-              >
-                Save Slot Blueprint
-              </button>
-            </div>
-          </div>
+          ))}
         </div>
-      )}
+      </ModalShell>
 
       {/* Modal: Rename & Recategorize Master Template */}
-      {renamingTpl && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSaveRenameModal}
-            className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#232B3A] rounded-xl max-w-lg w-full p-5 space-y-4"
-          >
-            <div>
-              <h3 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
-                Rename &amp; Categorize Master Template
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Assign the primary proceeding type and any compatible proceeding types for this independent template.
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Template Name</label>
-              <input
-                type="text"
-                required
-                value={renameName}
-                onChange={(e) => setRenameName(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Primary Proceeding Type
-                </label>
-                <select
-                  value={renameProcId}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    setRenameProcId(id);
-                    if (!renameCompatIds.includes(id)) {
-                      setRenameCompatIds((prev) => [id, ...prev]);
-                    }
-                  }}
-                  className="w-full px-2.5 py-2 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
-                >
-                  {proceedings.map((cat) => (
-                    <optgroup key={cat.id} label={cat.name}>
-                      {cat.items.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Language</label>
-                <select
-                  value={renameLanguage}
-                  onChange={(e) => setRenameLanguage(e.target.value as DraftLanguage)}
-                  className="w-full px-2.5 py-2 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
-                >
-                  <option value="English">English</option>
-                  <option value="Hindi">Hindi</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Court</label>
-              <select
-                value={renameCourt}
-                onChange={(e) => setRenameCourt(e.target.value)}
-                className="w-full px-2.5 py-2 text-xs border border-slate-300 dark:border-[#232B3A] rounded-lg bg-white dark:bg-[#0D1119] text-slate-900 dark:text-slate-100"
-              >
-                {MADHYA_PRADESH_COURTS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Also Compatible With (Optional)
-              </label>
-              <div className="max-h-32 overflow-y-auto border border-slate-200 dark:border-[#1E2533] rounded-lg p-2 space-y-1 text-xs bg-white dark:bg-[#0B0E14] text-slate-700 dark:text-slate-300">
-                {allProceedings.map((item) => (
-                  <label key={item.id} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={item.id === renameProcId || renameCompatIds.includes(item.id)}
-                      disabled={item.id === renameProcId}
-                      onChange={(e) => {
-                        if (e.target.checked) {
-                          setRenameCompatIds((prev) => Array.from(new Set([...prev, item.id])));
-                        } else {
-                          setRenameCompatIds((prev) => prev.filter((x) => x !== item.id));
-                        }
-                      }}
-                    />
-                    <span>{item.name}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-[#1E2533]">
-              <button
-                type="button"
-                onClick={() => setRenamingTpl(null)}
-                className="px-3.5 py-1.5 text-xs border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926] rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-1.5 text-xs font-medium bg-[#0A1628] dark:bg-[#C59B43] hover:bg-[#132644] dark:hover:bg-[#D4AE5D] text-white dark:text-black rounded-lg transition-colors"
-              >
-                Save Changes
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Modal: Template Archive Preview */}
-      {previewModalTpl && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#07090D] border border-slate-200 dark:border-[#232B3A] rounded-xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-[#1E2533] flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">{previewModalTpl.name}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{previewModalTpl.subtitle}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewModalTpl(null)}
-                className="px-3 py-1 text-xs border border-slate-300 dark:border-[#232B3A] bg-white dark:bg-[#0D1119] rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#131926]"
-              >
-                Close
-              </button>
-            </div>
-            <div
-              className="flex-1 overflow-y-auto p-6 bg-slate-50 dark:bg-[#05070A] text-sm leading-relaxed"
-              dangerouslySetInnerHTML={{
-                __html: `<div class="bg-white text-[#111827] border border-slate-200 p-8 shadow-sm max-w-3xl mx-auto">${previewModalTpl.html}</div>`,
-              }}
+      <ModalShell
+        open={Boolean(renamingTpl)}
+        onClose={() => setRenamingTpl(null)}
+        title="Rename & Categorize Master Template"
+        subtitle="Assign the primary proceeding type and any compatible proceeding types for this independent template."
+        maxWidthClass="max-w-lg"
+      >
+        <form onSubmit={handleSaveRenameModal} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Template Name
+            </label>
+            <ChamberInput
+              inputSize="sm"
+              type="text"
+              required
+              value={renameName}
+              onChange={(e) => setRenameName(e.target.value)}
             />
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Primary Proceeding Type
+              </label>
+              <ChamberSelect
+                selectSize="sm"
+                value={renameProcId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setRenameProcId(id);
+                  if (!renameCompatIds.includes(id)) {
+                    setRenameCompatIds((prev) => [id, ...prev]);
+                  }
+                }}
+              >
+                {proceedings.map((cat) => (
+                  <optgroup key={cat.id} label={cat.name}>
+                    {cat.items.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </ChamberSelect>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                Language
+              </label>
+              <ChamberSelect
+                selectSize="sm"
+                value={renameLanguage}
+                onChange={(e) => setRenameLanguage(e.target.value as DraftLanguage)}
+              >
+                <option value="English">English</option>
+                <option value="Hindi">Hindi</option>
+              </ChamberSelect>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Court
+            </label>
+            <ChamberSelect
+              selectSize="sm"
+              value={renameCourt}
+              onChange={(e) => setRenameCourt(e.target.value)}
+            >
+              {MADHYA_PRADESH_COURTS.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </ChamberSelect>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+              Also Compatible With (Optional)
+            </label>
+            <div className="max-h-32 overflow-y-auto border border-slate-200 dark:border-[#20232B] rounded-xl p-2.5 space-y-1.5 text-xs bg-white dark:bg-[#0B0B0B] text-slate-700 dark:text-slate-300">
+              {allProceedings.map((item) => (
+                <label key={item.id} className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={item.id === renameProcId || renameCompatIds.includes(item.id)}
+                    disabled={item.id === renameProcId}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setRenameCompatIds((prev) => Array.from(new Set([...prev, item.id])));
+                      } else {
+                        setRenameCompatIds((prev) => prev.filter((x) => x !== item.id));
+                      }
+                    }}
+                    className="rounded border-slate-300 dark:border-slate-600 accent-[#0A1628] dark:accent-[#1677FF]"
+                  />
+                  <span>{item.name}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-[#20232B]">
+            <ChamberButton
+              variant="secondary"
+              size="sm"
+              onClick={() => setRenamingTpl(null)}
+            >
+              Cancel
+            </ChamberButton>
+            <ChamberButton type="submit" variant="primary" size="sm">
+              Save Changes
+            </ChamberButton>
+          </div>
+        </form>
+      </ModalShell>
+
+      {/* Modal: Template Archive Preview */}
+      <ModalShell
+        open={Boolean(previewModalTpl)}
+        onClose={() => setPreviewModalTpl(null)}
+        title={previewModalTpl?.name || 'Template Preview'}
+        subtitle={previewModalTpl?.subtitle}
+        maxWidthClass="max-w-4xl"
+        footer={
+          <ChamberButton variant="secondary" size="sm" onClick={() => setPreviewModalTpl(null)}>
+            Close
+          </ChamberButton>
+        }
+      >
+        {previewModalTpl && (
+          <div
+            className="p-4 sm:p-6 bg-slate-100 dark:bg-[#050505] rounded-xl text-sm leading-relaxed"
+            dangerouslySetInnerHTML={{
+              __html: `<div class="bg-white text-[#111827] border border-slate-200 p-8 shadow-sm max-w-3xl mx-auto">${previewModalTpl.html}</div>`,
+            }}
+          />
+        )}
+      </ModalShell>
         </div>
-      )}
-        </>
       )}
     </div>
   );
