@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   AlignCenter,
@@ -111,9 +112,12 @@ import {
 import { RoughLabView } from './RoughLabView';
 import { TemplateCloneMapperModal } from './TemplateCloneMapperModal';
 import {
+  CHAMBER_DURATION,
+  CHAMBER_EASE,
   ChamberBadge,
   ChamberButton,
   ChamberInput,
+  ChamberProgressBar,
   ChamberSelect,
   ModalShell,
   SectionHeader,
@@ -2605,19 +2609,37 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
           )}
       </SurfaceCard>
 
+      <ChamberProgressBar active={isExporting || isFittingCloneAI} />
+
+      <AnimatePresence mode="wait" initial={false}>
       {workspaceView === 'rough' ? (
-        <RoughLabView
-          matter={matter}
-          isOnline={isOnline}
-          redactDefault={settings.redactBeforeCloudAI}
-          onUpdateMatter={(updater) => setMatter((prev) => updater(prev))}
-          onApplyToFinal={handleApplyRoughToFinal}
-          onSaveCaseRecord={handleSaveCaseRecord}
-          onLogAudit={onLogAudit}
-        />
+        <motion.div
+          key="rough"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+        >
+          <RoughLabView
+            matter={matter}
+            isOnline={isOnline}
+            redactDefault={settings.redactBeforeCloudAI}
+            onUpdateMatter={(updater) => setMatter((prev) => updater(prev))}
+            onApplyToFinal={handleApplyRoughToFinal}
+            onSaveCaseRecord={handleSaveCaseRecord}
+            onLogAudit={onLogAudit}
+          />
+        </motion.div>
       ) : (
       /* Main Two-Column Studio Workspace */
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <motion.div
+        key="studio"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -6 }}
+        transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+        className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start"
+      >
         {/* Left 6 Columns: Case Particulars, Multi-Party Builder, Optional Chronology, Content & Annexures */}
         <div className="xl:col-span-6 space-y-5">
           {/* Card 1: Jurisdiction, Proceeding & Master Format */}
@@ -4804,13 +4826,13 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
             </div>
           </section>
         </div>
-      </div>
+      </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Modal: Cloud AI Transmission & Redaction Guard */}
-      {showCloudGuardModal && (
-        <ModalShell
-          open={showCloudGuardModal}
+      <ModalShell
+        open={showCloudGuardModal}
           onClose={() => setShowCloudGuardModal(false)}
           title="Manual Cloud AI Control & PII Redaction Guard"
           icon={<Lock className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />}
@@ -4871,13 +4893,11 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
               </pre>
             </div>
           </div>
-        </ModalShell>
-      )}
+      </ModalShell>
 
       {/* Modal: 13 Permanent AI Drafting Rules */}
-      {showRulesModal && (
-        <ModalShell
-          open={showRulesModal}
+      <ModalShell
+        open={showRulesModal}
           onClose={() => setShowRulesModal(false)}
           title="Permanent AI Drafting Rules (Chamber Policy)"
           icon={<Shield className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA]" />}
@@ -4897,13 +4917,11 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
               </li>
             ))}
           </ol>
-        </ModalShell>
-      )}
+      </ModalShell>
 
       {/* Modal: Insert Grounds / Clauses from Knowledge Base */}
-      {showClausesDrawer && (
-        <ModalShell
-          open={showClausesDrawer}
+      <ModalShell
+        open={showClausesDrawer}
           onClose={() => setShowClausesDrawer(false)}
           title="Insert Ground or Clause from Legal Knowledge Base"
           icon={<BookOpen className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA]" />}
@@ -4942,13 +4960,28 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
               </div>
             ))}
           </div>
-        </ModalShell>
-      )}
+      </ModalShell>
 
       {/* Modal: Complete Case-File A4 Preview, Individual Section Preview & Direct Print */}
+      <AnimatePresence>
       {showCourtPreview && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 chamber-backdrop-enter">
-          <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-5xl w-full max-h-[94vh] flex flex-col shadow-2xl overflow-hidden chamber-modal-enter">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: CHAMBER_DURATION.fast, ease: CHAMBER_EASE }}
+          className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowCourtPreview(false);
+          }}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 6 }}
+            transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+            className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#7DD3FC]/25 rounded-2xl max-w-5xl w-full max-h-[94vh] flex flex-col shadow-2xl overflow-hidden"
+          >
             <div className="px-6 py-4 border-b border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-semibold text-[#0A1628] dark:text-slate-100">
@@ -5168,37 +5201,40 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 </div>
               )}
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Modal: Backend Template Clone Content Mapper */}
-      {showCloneMapper && cloneModalTemplate && clonePlan && (
-        <TemplateCloneMapperModal
-          template={cloneModalTemplate}
-          plan={clonePlan}
-          validationReport={cloneValidationReport}
-          isOnline={isOnline}
-          redactDefault={settings.redactBeforeCloudAI}
-          isFittingAI={isFittingCloneAI}
-          isExporting={isExporting}
-          onUpdatePlan={setClonePlan}
-          onResetPlan={handleResetClonePlan}
-          onRunAIFit={handleRunCloneAIFit}
-          onExportClone={(bypassGate) => handleExportClonedArchive(clonePlan, false, bypassGate)}
-          onClose={() => setShowCloneMapper(false)}
-        />
-      )}
+      <AnimatePresence>
+        {showCloneMapper && cloneModalTemplate && clonePlan && (
+          <TemplateCloneMapperModal
+            template={cloneModalTemplate}
+            plan={clonePlan}
+            validationReport={cloneValidationReport}
+            isOnline={isOnline}
+            redactDefault={settings.redactBeforeCloudAI}
+            isFittingAI={isFittingCloneAI}
+            isExporting={isExporting}
+            onUpdatePlan={setClonePlan}
+            onResetPlan={handleResetClonePlan}
+            onRunAIFit={handleRunCloneAIFit}
+            onExportClone={(bypassGate) => handleExportClonedArchive(clonePlan, false, bypassGate)}
+            onClose={() => setShowCloneMapper(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Modal: Download Exact Duplicated DOCX/ODT — Validation Warning & Download Anyhow */}
-      {downloadAnyhowPrompt && (
-        <ModalShell
-          open={Boolean(downloadAnyhowPrompt)}
-          onClose={() => setDownloadAnyhowPrompt(null)}
-          title={`Download Exact Duplicated ${downloadAnyhowPrompt.docLabel} — Validation Warnings`}
-          icon={<AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
-          maxWidth="max-w-xl"
-          footer={
+      <ModalShell
+        open={Boolean(downloadAnyhowPrompt)}
+        onClose={() => setDownloadAnyhowPrompt(null)}
+        title={`Download Exact Duplicated ${downloadAnyhowPrompt?.docLabel || ''} — Validation Warnings`}
+        icon={<AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
+        maxWidth="max-w-xl"
+        footer={
+          downloadAnyhowPrompt ? (
             <div className="flex flex-wrap items-center justify-between gap-2 w-full">
               <ChamberButton variant="secondary" size="sm" onClick={() => setDownloadAnyhowPrompt(null)}>
                 Cancel
@@ -5238,8 +5274,10 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
                 </ChamberButton>
               </div>
             </div>
-          }
-        >
+          ) : null
+        }
+      >
+        {downloadAnyhowPrompt && (
           <div className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
             <p>
               The 14-point pre-export check flagged{' '}
@@ -5257,8 +5295,8 @@ export const DraftingStudio: React.FC<DraftingStudioProps> = ({
               ))}
             </div>
           </div>
-        </ModalShell>
-      )}
+        )}
+      </ModalShell>
     </div>
   );
 };

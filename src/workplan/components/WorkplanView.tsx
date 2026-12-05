@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   Archive,
@@ -31,10 +32,13 @@ import {
 } from 'lucide-react';
 import {
   AccentStatCard,
+  CHAMBER_DURATION,
+  CHAMBER_EASE,
   ChamberBadge,
   ChamberButton,
   ChamberHeroBanner,
   ChamberInput,
+  ChamberRevealSection,
   ChamberSelect,
   ChamberTable,
   ConfirmDialog,
@@ -562,15 +566,22 @@ export const WorkplanView: React.FC<WorkplanViewProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setTopTab(tab.id)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${
+                className={`relative px-3.5 py-1.5 rounded-xl text-xs font-medium transition-colors inline-flex items-center gap-1.5 ${
                   active
-                    ? 'bg-[#0A1628] text-white dark:bg-[#1677FF] dark:text-white shadow-xs'
+                    ? 'text-white'
                     : 'text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
                 }`}
               >
-                <span>{tab.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="workplan-top-tab-pill"
+                    transition={{ duration: 0.22, ease: CHAMBER_EASE }}
+                    className="absolute inset-0 rounded-xl bg-[#0A1628] dark:bg-[#1677FF] shadow-[0_0_0_1px_rgba(125,211,252,0.28)]"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
                 <span
-                  className={`font-sans tabular-nums text-[10px] px-1.5 py-0.5 rounded-full ${
+                  className={`relative z-10 font-sans tabular-nums text-[10px] px-1.5 py-0.5 rounded-full ${
                     active
                       ? 'bg-white/20 text-white'
                       : 'bg-slate-100 dark:bg-[#14161D] text-slate-600 dark:text-slate-300'
@@ -595,19 +606,35 @@ export const WorkplanView: React.FC<WorkplanViewProps> = ({
         </div>
       </div>
 
+      <AnimatePresence mode="wait" initial={false}>
       {/* GLOBAL CITATION LIBRARY TAB */}
       {topTab === 'citations' && (
-        <CitationLibraryView
-          items={items}
-          onSelectWorkItem={openExistingItem}
-          onToggleStudyStar={(itemId, citId) =>
-            void handleToggleCitationStudyStar(itemId, citId)
-          }
-        />
+        <motion.div
+          key="citations"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+        >
+          <CitationLibraryView
+            items={items}
+            onSelectWorkItem={openExistingItem}
+            onToggleStudyStar={(itemId, citId) =>
+              void handleToggleCitationStudyStar(itemId, citId)
+            }
+          />
+        </motion.div>
       )}
 
       {/* COMPLETED RECORD ARCHIVE TAB */}
       {topTab === 'completed' && (
+        <motion.div
+          key="completed"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+        >
         <SurfaceCard padding="md" className="space-y-4">
           <SectionHeader
             title="Completed & Archived Matters Record"
@@ -621,7 +648,7 @@ export const WorkplanView: React.FC<WorkplanViewProps> = ({
               description="When a matter or work item reaches the Completed stage, its completion date and outcome notes appear here."
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div className="chamber-stagger grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {completedAndArchivedItems.map((item) => (
                 <button
                   key={item.id}
@@ -666,13 +693,22 @@ export const WorkplanView: React.FC<WorkplanViewProps> = ({
             </div>
           )}
         </SurfaceCard>
+        </motion.div>
       )}
 
       {/* MAIN WORKSPACE TAB */}
       {topTab === 'workspace' && (
-        <div className="space-y-5">
+        <motion.div
+          key="workspace"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+          className="space-y-5"
+        >
           {/* 7 Summary KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3 items-stretch">
+          <ChamberRevealSection>
+          <div className="chamber-stagger grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3 items-stretch">
             <AccentStatCard
               tone="blue"
               icon={FolderKanban}
@@ -760,6 +796,7 @@ export const WorkplanView: React.FC<WorkplanViewProps> = ({
               }}
             />
           </div>
+          </ChamberRevealSection>
 
           {/* Today and This Week Panel */}
           <SurfaceCard padding="md" className="space-y-3">
@@ -1355,8 +1392,9 @@ export const WorkplanView: React.FC<WorkplanViewProps> = ({
               onAdvanceStage={(it, nextSt) => void handleAdvanceStage(it, nextSt)}
             />
           )}
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Detail Modal */}
       <WorkItemDetailModal

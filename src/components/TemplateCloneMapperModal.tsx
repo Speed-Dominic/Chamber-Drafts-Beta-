@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { Download, Lock, Plus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
 import {
   CloneEditOperation,
@@ -9,9 +10,13 @@ import {
   TemplateSlotRole,
 } from '../types/legal';
 import {
+  CHAMBER_DURATION,
+  CHAMBER_EASE,
+  ChamberAccordion,
   ChamberBadge,
   ChamberButton,
   ChamberInput,
+  ChamberProgressBar,
   ChamberSelect,
   ChamberTextarea,
   EmptyState,
@@ -124,8 +129,12 @@ export const TemplateCloneMapperModal: React.FC<TemplateCloneMapperModalProps> =
   ];
 
   return (
-    <div
-      className="chamber-backdrop-enter fixed inset-0 z-50 bg-slate-950/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: CHAMBER_DURATION.fast, ease: CHAMBER_EASE }}
+      className="fixed inset-0 z-50 bg-slate-950/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Template Clone Content Mapper — ${template.name}`}
@@ -133,7 +142,13 @@ export const TemplateCloneMapperModal: React.FC<TemplateCloneMapperModalProps> =
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="chamber-modal-enter bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 6 }}
+        transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+        className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#7DD3FC]/25 rounded-2xl shadow-2xl max-w-6xl w-full max-h-[92vh] flex flex-col overflow-hidden"
+      >
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-[#20232B] flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -197,6 +212,8 @@ export const TemplateCloneMapperModal: React.FC<TemplateCloneMapperModalProps> =
             </ChamberButton>
           </div>
         </div>
+
+        <ChamberProgressBar active={isFittingAI || isExporting} />
 
         {/* AI Content-Fitting Comparison & Validation Summary Strip */}
         {(plan.aiComparison || validationReport) && (
@@ -271,24 +288,26 @@ export const TemplateCloneMapperModal: React.FC<TemplateCloneMapperModalProps> =
               </div>
             )}
 
-            {showAIDiff && plan.aiComparison && (
-              <div className="max-h-40 overflow-y-auto bg-white dark:bg-[#080808] border border-amber-200 dark:border-[#20232B] rounded-xl divide-y divide-slate-100 dark:divide-[#20232B]">
-                {plan.aiComparison.diffs.slice(0, 20).map((d, di) => (
-                  <div key={di} className="p-2.5 text-[11px] grid grid-cols-1 md:grid-cols-2 gap-2">
-                    <div>
-                      <div className="font-semibold text-slate-600 dark:text-[#A1A1AA]">{d.label} (Before)</div>
-                      <div className="text-slate-500 dark:text-slate-400 line-clamp-2">{d.beforeText}</div>
-                    </div>
-                    <div>
-                      <div className="font-semibold text-emerald-800 dark:text-emerald-400">
-                        After {d.warnings.length > 0 ? `· ${d.warnings.join('; ')}` : ''}
+            <ChamberAccordion open={Boolean(showAIDiff && plan.aiComparison)}>
+              {plan.aiComparison && (
+                <div className="max-h-40 overflow-y-auto bg-white dark:bg-[#080808] border border-amber-200 dark:border-[#20232B] rounded-xl divide-y divide-slate-100 dark:divide-[#20232B]">
+                  {plan.aiComparison.diffs.slice(0, 20).map((d, di) => (
+                    <div key={di} className="p-2.5 text-[11px] grid grid-cols-1 md:grid-cols-2 gap-2">
+                      <div>
+                        <div className="font-semibold text-slate-600 dark:text-[#A1A1AA]">{d.label} (Before)</div>
+                        <div className="text-slate-500 dark:text-slate-400 line-clamp-2">{d.beforeText}</div>
                       </div>
-                      <div className="text-slate-800 dark:text-slate-200 line-clamp-2">{d.afterText}</div>
+                      <div>
+                        <div className="font-semibold text-emerald-800 dark:text-emerald-400">
+                          After {d.warnings.length > 0 ? `· ${d.warnings.join('; ')}` : ''}
+                        </div>
+                        <div className="text-slate-800 dark:text-slate-200 line-clamp-2">{d.afterText}</div>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </ChamberAccordion>
           </div>
         )}
 
@@ -636,8 +655,8 @@ export const TemplateCloneMapperModal: React.FC<TemplateCloneMapperModalProps> =
             )}
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };
 

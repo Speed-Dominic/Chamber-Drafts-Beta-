@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
   BookOpen,
@@ -24,7 +25,7 @@ import {
 } from '../types/legal';
 import { fetchBillingBootstrap } from '../billing/billingApiClient';
 import type { BillingBill, BillingClient } from '../billing/types';
-import { ChamberBadge, EmptyState } from './ui/ChamberPrimitives';
+import { CHAMBER_DURATION, CHAMBER_EASE, ChamberBadge, EmptyState } from './ui/ChamberPrimitives';
 
 export type SearchFilterCategory =
   | 'all'
@@ -90,6 +91,7 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
   onNavigate,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const filterPillId = useId();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<SearchFilterCategory>(initialCategory);
   const [billingClients, setBillingClients] = useState<BillingClient[]>([]);
@@ -290,8 +292,6 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
       .slice(0, 40);
   }, [allItems, category, query]);
 
-  if (!open) return null;
-
   const getCategoryIcon = (cat: Exclude<SearchFilterCategory, 'all'>) => {
     switch (cat) {
       case 'matters':
@@ -314,117 +314,138 @@ export const UniversalSearchModal: React.FC<UniversalSearchModalProps> = ({
   };
 
   return (
-    <div
-      className="chamber-backdrop-enter fixed inset-0 z-50 bg-slate-950/65 dark:bg-black/80 backdrop-blur-sm flex items-start justify-center pt-[8vh] px-4 pb-6"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Search Chamber Workspace"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="chamber-modal-enter w-full max-w-2xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[78vh]">
-        {/* Search Input Header */}
-        <div className="px-4 py-3.5 border-b border-slate-200 dark:border-[#20232B] flex items-center gap-3">
-          <Search className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA] shrink-0" />
-          <input
-            ref={inputRef}
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search matters, case numbers, drafts, documents, templates, or clients..."
-            className="flex-1 bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A] focus:outline-none"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery('')}
-              className="text-xs text-slate-400 dark:text-[#71717A] hover:text-slate-700 dark:hover:text-white px-1.5 transition-colors"
-            >
-              Clear
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close search"
-            className="p-1.5 rounded-xl text-slate-500 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#101010] transition-colors"
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: CHAMBER_DURATION.fast, ease: CHAMBER_EASE }}
+          className="fixed inset-0 z-50 bg-slate-950/65 dark:bg-black/80 backdrop-blur-sm flex items-start justify-center pt-[8vh] px-4 pb-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search Chamber Workspace"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 6 }}
+            transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+            className="w-full max-w-2xl bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#7DD3FC]/25 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[78vh]"
           >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Category Filter Strip */}
-        <div className="px-4 py-2 bg-slate-50 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B] flex items-center gap-1.5 overflow-x-auto">
-          {FILTER_TABS.map((tab) => {
-            const active = category === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setCategory(tab.id)}
-                className={`px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition-all duration-150 ${
-                  active
-                    ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white shadow-xs'
-                    : 'text-slate-600 dark:text-[#A1A1AA] hover:bg-slate-200/70 dark:hover:bg-[#101010] hover:text-[#0A1628] dark:hover:text-white'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Results */}
-        <div className="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-[#20232B]/70">
-          {filtered.length === 0 ? (
-            <EmptyState
-              compact
-              icon={Search}
-              title="No matching records found"
-              description="Try another case number, party name, proceeding code, or switch filter tabs."
-            />
-          ) : (
-            filtered.map((item) => {
-              const Icon = getCategoryIcon(item.category);
-              return (
+            {/* Search Input Header */}
+            <div className="px-4 py-3.5 border-b border-slate-200 dark:border-[#20232B] flex items-center gap-3">
+              <Search className="w-4 h-4 text-[#B4882E] dark:text-[#7DD3FC] shrink-0" />
+              <input
+                ref={inputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search matters, case numbers, drafts, documents, templates, or clients..."
+                className="flex-1 bg-transparent text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A] focus:outline-none"
+              />
+              {query && (
                 <button
-                  key={item.id}
                   type="button"
-                  onClick={item.onSelect}
-                  className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-[#101010] transition-colors group"
+                  onClick={() => setQuery('')}
+                  className="text-xs text-slate-400 dark:text-[#71717A] hover:text-slate-700 dark:hover:text-white px-1.5 transition-colors"
                 >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1677FF]/15 border border-slate-200 dark:border-[#1677FF]/30 flex items-center justify-center text-slate-600 dark:text-[#60A5FA] shrink-0 mt-0.5">
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="text-[13px] font-semibold text-[#0A1628] dark:text-white truncate">
-                        {item.title}
-                      </div>
-                      <div className="text-xs text-slate-500 dark:text-[#A1A1AA] truncate mt-0.5">
-                        {item.meta}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    <ChamberBadge tone="neutral" size="sm">
-                      {item.badgeText}
-                    </ChamberBadge>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-[#71717A] group-hover:text-[#0A1628] dark:group-hover:text-[#60A5FA] group-hover:translate-x-0.5 transition-all" />
-                  </div>
+                  Clear
                 </button>
-              );
-            })
-          )}
-        </div>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close search"
+                className="p-1.5 rounded-xl text-slate-500 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#101010] active:scale-95 transition-all"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-        {/* Keyboard Hint Footer */}
-        <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0B0B0B] border-t border-slate-200 dark:border-[#20232B] flex items-center justify-between text-[11px] text-slate-500 dark:text-[#71717A]">
-          <span className="font-sans tabular-nums">Showing {filtered.length} matching item(s)</span>
-          <span>Press Esc to close</span>
-        </div>
-      </div>
-    </div>
+            {/* Category Filter Strip */}
+            <div className="px-4 py-2 bg-slate-50 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B] flex items-center gap-1.5 overflow-x-auto">
+              {FILTER_TABS.map((tab) => {
+                const active = category === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setCategory(tab.id)}
+                    className={`relative px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition-colors duration-150 ${
+                      active
+                        ? 'text-white'
+                        : 'text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId={`search-filter-pill-${filterPillId}`}
+                        transition={{ duration: 0.22, ease: CHAMBER_EASE }}
+                        className="absolute inset-0 rounded-xl bg-[#0A1628] dark:bg-[#1677FF] shadow-[0_0_0_1px_rgba(125,211,252,0.28)]"
+                      />
+                    )}
+                    <span className="relative z-10">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Results */}
+            <div className="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-[#20232B]/70">
+              {filtered.length === 0 ? (
+                <EmptyState
+                  compact
+                  icon={Search}
+                  title="No matching records found"
+                  description="Try another case number, party name, proceeding code, or switch filter tabs."
+                />
+              ) : (
+                filtered.map((item) => {
+                  const Icon = getCategoryIcon(item.category);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={item.onSelect}
+                      className="w-full px-4 py-3 text-left flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-[#10131C] transition-colors group"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#1677FF]/15 border border-slate-200 dark:border-[#7DD3FC]/30 flex items-center justify-center text-slate-600 dark:text-[#7DD3FC] shrink-0 mt-0.5">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold text-[#0A1628] dark:text-white truncate">
+                            {item.title}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-[#A1A1AA] truncate mt-0.5">
+                            {item.meta}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <ChamberBadge tone="neutral" size="sm">
+                          {item.badgeText}
+                        </ChamberBadge>
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-[#71717A] group-hover:text-[#0A1628] dark:group-hover:text-[#7DD3FC] group-hover:translate-x-0.5 transition-all" />
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Keyboard Hint Footer */}
+            <div className="px-4 py-2.5 bg-slate-50 dark:bg-[#0B0B0B] border-t border-slate-200 dark:border-[#20232B] flex items-center justify-between text-[11px] text-slate-500 dark:text-[#71717A]">
+              <span className="font-sans tabular-nums">Showing {filtered.length} matching item(s)</span>
+              <span>Press Esc to close</span>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

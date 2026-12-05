@@ -1,5 +1,21 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { CHAMBER_DURATION, CHAMBER_EASE } from './ChamberMotion';
+
+export {
+  CHAMBER_EASE,
+  CHAMBER_DURATION,
+  ChamberAccordion,
+  ChamberPageTransition,
+  ChamberProgressBar,
+  ChamberRevealSection,
+  ChamberScrollTopButton,
+  ChamberStaggerItem,
+  ChamberStaggerList,
+  ChamberToastViewport,
+} from './ChamberMotion';
+export type { ChamberToastItem } from './ChamberMotion';
 
 export type ChamberButtonVariant =
   | 'primary'
@@ -20,17 +36,17 @@ interface ChamberButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const BUTTON_VARIANTS: Record<ChamberButtonVariant, string> = {
   primary:
-    'bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white border border-transparent dark:border-[#3B82F6]/30 shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.35)]',
+    'bg-[#0A1628] dark:bg-[#1677FF] hover:bg-[#132644] dark:hover:bg-[#2B85FF] text-white border border-transparent dark:border-[#3B82F6]/30 shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.35)] hover:shadow-[0_6px_18px_-4px_rgba(125,211,252,0.38)] dark:hover:shadow-[0_6px_20px_-4px_rgba(125,211,252,0.32)]',
   gold:
-    'bg-[#C59B43] hover:bg-[#D4AE5D] text-[#0A1628] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white border border-transparent font-semibold shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.35)]',
+    'bg-[#C59B43] hover:bg-[#D4AE5D] text-[#0A1628] dark:bg-[#1677FF] dark:hover:bg-[#2B85FF] dark:text-white border border-transparent font-semibold shadow-xs dark:shadow-[0_2px_12px_-2px_rgba(22,119,255,0.35)] hover:shadow-[0_6px_18px_-4px_rgba(125,211,252,0.35)] dark:hover:shadow-[0_6px_20px_-4px_rgba(125,211,252,0.32)]',
   secondary:
-    'bg-white dark:bg-[#101010] hover:bg-slate-50 dark:hover:bg-[#16181E] text-slate-800 dark:text-white border border-slate-200 dark:border-[#20232B]',
+    'bg-white dark:bg-[#101010] hover:bg-slate-50 dark:hover:bg-[#16181E] text-slate-800 dark:text-white border border-slate-200 dark:border-[#20232B] hover:border-[#7DD3FC]/80 dark:hover:border-[#7DD3FC]/55 hover:shadow-[0_4px_14px_-4px_rgba(125,211,252,0.28)] dark:hover:shadow-[0_4px_16px_-4px_rgba(125,211,252,0.22)]',
   ghost:
-    'bg-transparent hover:bg-slate-100 dark:hover:bg-[#101010] text-slate-700 dark:text-[#A1A1AA] dark:hover:text-white border border-transparent',
+    'bg-transparent hover:bg-slate-100/90 dark:hover:bg-[#101010] text-slate-700 dark:text-[#A1A1AA] dark:hover:text-white border border-transparent hover:border-[#7DD3FC]/40 dark:hover:border-[#7DD3FC]/30',
   danger:
-    'bg-red-700 hover:bg-red-800 text-white border border-transparent dark:bg-red-600 dark:hover:bg-red-500',
+    'bg-red-700 hover:bg-red-800 text-white border border-transparent dark:bg-red-600 dark:hover:bg-red-500 hover:shadow-[0_6px_16px_-4px_rgba(239,68,68,0.35)]',
   translucent:
-    'bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/80 dark:hover:bg-[#16181E] text-white border border-white/25 dark:border-[#2A303D] backdrop-blur-xs',
+    'bg-white/15 hover:bg-white/25 dark:bg-[#0B0B0B]/80 dark:hover:bg-[#16181E] text-white border border-white/25 dark:border-[#2A303D] hover:border-[#7DD3FC]/65 dark:hover:border-[#7DD3FC]/55 backdrop-blur-xs hover:shadow-[0_6px_18px_-4px_rgba(125,211,252,0.28)]',
 };
 
 const BUTTON_SIZES: Record<ChamberButtonSize, string> = {
@@ -53,7 +69,7 @@ export const ChamberButton: React.FC<ChamberButtonProps> = ({
       type={type}
       className={`inline-flex items-center justify-center font-medium ${
         pill ? 'rounded-full' : 'rounded-xl'
-      } transition-all duration-150 active:scale-[0.985] whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}
+      } transition-[transform,box-shadow,background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[1px] active:scale-[0.97] active:translate-y-0 whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${className}`}
       {...rest}
     >
       {icon && <span className="shrink-0 flex items-center">{icon}</span>}
@@ -130,6 +146,7 @@ interface ChamberInputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   hasError?: boolean;
   leftIcon?: React.ReactNode;
   containerClassName?: string;
+  floatingLabel?: string;
 }
 
 export const ChamberInput = React.forwardRef<HTMLInputElement, ChamberInputProps>(
@@ -138,19 +155,76 @@ export const ChamberInput = React.forwardRef<HTMLInputElement, ChamberInputProps
       inputSize = 'md',
       hasError = false,
       leftIcon,
+      floatingLabel,
       className = '',
       containerClassName = '',
+      value,
+      defaultValue,
+      onFocus,
+      onBlur,
       ...rest
     },
     ref
   ) => {
-    const baseControl = `w-full rounded-xl border bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A] transition-colors focus:outline-none ${
+    const [focused, setFocused] = useState(false);
+    const hasValue =
+      (value !== undefined && String(value).length > 0) ||
+      (defaultValue !== undefined && String(defaultValue).length > 0);
+    const isFloated = focused || hasValue;
+
+    const baseControl = `w-full rounded-xl border bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A] transition-[border-color,box-shadow,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none ${
       hasError
-        ? 'border-red-500 dark:border-red-500 focus:border-red-600 dark:focus:border-red-400'
-        : 'border-slate-300 dark:border-[#20232B] focus:border-[#C59B43] dark:focus:border-[#1677FF]'
+        ? 'border-red-500 dark:border-red-500 focus:border-red-600 dark:focus:border-red-400 focus:shadow-[0_0_0_3px_rgba(239,68,68,0.16)]'
+        : 'border-slate-300 dark:border-[#20232B] focus:border-[#7DD3FC] dark:focus:border-[#7DD3FC] focus:shadow-[0_0_0_3px_rgba(125,211,252,0.22)] dark:focus:shadow-[0_0_0_3px_rgba(125,211,252,0.16)]'
     } ${
-      inputSize === 'sm' ? 'min-h-[34px] py-1.5 text-xs' : 'min-h-[38px] py-2 text-[13px]'
+      floatingLabel
+        ? 'min-h-[44px] pt-4 pb-1.5 text-[13px]'
+        : inputSize === 'sm'
+          ? 'min-h-[34px] py-1.5 text-xs'
+          : 'min-h-[38px] py-2 text-[13px]'
     }`;
+
+    const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+      setFocused(true);
+      onFocus?.(e);
+    };
+
+    const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+      setFocused(false);
+      onBlur?.(e);
+    };
+
+    if (floatingLabel) {
+      return (
+        <div className={`relative ${containerClassName}`}>
+          {leftIcon && (
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#71717A] flex items-center">
+              {leftIcon}
+            </span>
+          )}
+          <input
+            ref={ref}
+            value={value}
+            defaultValue={defaultValue}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
+            className={`${baseControl} ${leftIcon ? 'pl-9 pr-3' : 'px-3'} ${className}`}
+            {...rest}
+          />
+          <span
+            className={`pointer-events-none absolute transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              leftIcon ? 'left-9' : 'left-3'
+            } ${
+              isFloated
+                ? 'top-1 text-[10px] font-semibold text-[#0284C7] dark:text-[#7DD3FC]'
+                : 'top-1/2 -translate-y-1/2 text-xs text-slate-400 dark:text-[#71717A]'
+            }`}
+          >
+            {floatingLabel}
+          </span>
+        </div>
+      );
+    }
 
     if (leftIcon) {
       return (
@@ -158,12 +232,30 @@ export const ChamberInput = React.forwardRef<HTMLInputElement, ChamberInputProps
           <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-[#71717A] flex items-center">
             {leftIcon}
           </span>
-          <input ref={ref} className={`${baseControl} pl-9 pr-3 ${className}`} {...rest} />
+          <input
+            ref={ref}
+            value={value}
+            defaultValue={defaultValue}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
+            className={`${baseControl} pl-9 pr-3 ${className}`}
+            {...rest}
+          />
         </div>
       );
     }
 
-    return <input ref={ref} className={`${baseControl} px-3 ${className}`} {...rest} />;
+    return (
+      <input
+        ref={ref}
+        value={value}
+        defaultValue={defaultValue}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        className={`${baseControl} px-3 ${className}`}
+        {...rest}
+      />
+    );
   }
 );
 ChamberInput.displayName = 'ChamberInput';
@@ -178,10 +270,10 @@ export const ChamberSelect = React.forwardRef<HTMLSelectElement, ChamberSelectPr
     return (
       <select
         ref={ref}
-        className={`w-full rounded-xl border bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white transition-colors focus:outline-none px-3 ${
+        className={`w-full rounded-xl border bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white transition-[border-color,box-shadow,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none px-3 ${
           hasError
-            ? 'border-red-500 dark:border-red-500 focus:border-red-600 dark:focus:border-red-400'
-            : 'border-slate-300 dark:border-[#20232B] focus:border-[#C59B43] dark:focus:border-[#1677FF]'
+            ? 'border-red-500 dark:border-red-500 focus:border-red-600 dark:focus:border-red-400 focus:shadow-[0_0_0_3px_rgba(239,68,68,0.16)]'
+            : 'border-slate-300 dark:border-[#20232B] focus:border-[#7DD3FC] dark:focus:border-[#7DD3FC] focus:shadow-[0_0_0_3px_rgba(125,211,252,0.22)] dark:focus:shadow-[0_0_0_3px_rgba(125,211,252,0.16)]'
         } ${
           selectSize === 'sm' ? 'min-h-[34px] py-1.5 text-xs' : 'min-h-[38px] py-2 text-[13px]'
         } ${className}`}
@@ -196,18 +288,78 @@ ChamberSelect.displayName = 'ChamberSelect';
 
 interface ChamberTextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   hasError?: boolean;
+  floatingLabel?: string;
+  containerClassName?: string;
 }
 
 export const ChamberTextarea = React.forwardRef<HTMLTextAreaElement, ChamberTextareaProps>(
-  ({ hasError = false, className = '', ...rest }, ref) => {
+  (
+    {
+      hasError = false,
+      floatingLabel,
+      containerClassName = '',
+      className = '',
+      value,
+      defaultValue,
+      onFocus,
+      onBlur,
+      ...rest
+    },
+    ref
+  ) => {
+    const [focused, setFocused] = useState(false);
+    const hasValue =
+      (value !== undefined && String(value).length > 0) ||
+      (defaultValue !== undefined && String(defaultValue).length > 0);
+    const isFloated = focused || hasValue;
+
+    const baseClasses = `w-full rounded-xl border bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A] transition-[border-color,box-shadow,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none px-3 ${
+      floatingLabel ? 'pt-5 pb-2' : 'py-2'
+    } text-[13px] ${
+      hasError
+        ? 'border-red-500 dark:border-red-500 focus:border-red-600 dark:focus:border-red-400 focus:shadow-[0_0_0_3px_rgba(239,68,68,0.16)]'
+        : 'border-slate-300 dark:border-[#20232B] focus:border-[#7DD3FC] dark:focus:border-[#7DD3FC] focus:shadow-[0_0_0_3px_rgba(125,211,252,0.22)] dark:focus:shadow-[0_0_0_3px_rgba(125,211,252,0.16)]'
+    } ${className}`;
+
+    if (floatingLabel) {
+      return (
+        <div className={`relative ${containerClassName}`}>
+          <textarea
+            ref={ref}
+            value={value}
+            defaultValue={defaultValue}
+            onFocus={(e) => {
+              setFocused(true);
+              onFocus?.(e);
+            }}
+            onBlur={(e) => {
+              setFocused(false);
+              onBlur?.(e);
+            }}
+            className={baseClasses}
+            {...rest}
+          />
+          <span
+            className={`pointer-events-none absolute left-3 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isFloated
+                ? 'top-1.5 text-[10px] font-semibold text-[#0284C7] dark:text-[#7DD3FC]'
+                : 'top-3 text-xs text-slate-400 dark:text-[#71717A]'
+            }`}
+          >
+            {floatingLabel}
+          </span>
+        </div>
+      );
+    }
+
     return (
       <textarea
         ref={ref}
-        className={`w-full rounded-xl border bg-white dark:bg-[#0B0B0B] text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-[#71717A] transition-colors focus:outline-none px-3 py-2 text-[13px] ${
-          hasError
-            ? 'border-red-500 dark:border-red-500 focus:border-red-600 dark:focus:border-red-400'
-            : 'border-slate-300 dark:border-[#20232B] focus:border-[#C59B43] dark:focus:border-[#1677FF]'
-        } ${className}`}
+        value={value}
+        defaultValue={defaultValue}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        className={baseClasses}
         {...rest}
       />
     );
@@ -238,7 +390,7 @@ export const ChamberSkeleton: React.FC<ChamberSkeletonProps> = ({ className = 'h
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-xl bg-slate-200/80 dark:bg-[#14161D] ${className}`}
+      className={`chamber-skeleton-shimmer rounded-xl bg-slate-200/75 dark:bg-[#11151E] border border-slate-200/50 dark:border-[#1E293B]/60 ${className}`}
     />
   );
 };
@@ -383,9 +535,13 @@ export const StatusNotice: React.FC<StatusNoticeProps> = ({
     tone === 'success' ? CheckCircle2 : tone === 'info' ? Info : AlertCircle;
   const body = children ?? message;
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: -4, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -4, scale: 0.99 }}
+      transition={{ duration: CHAMBER_DURATION.fast, ease: CHAMBER_EASE }}
       role={tone === 'error' ? 'alert' : 'status'}
-      className={`px-4 py-3 rounded-xl border text-xs flex items-center justify-between gap-3 ${NOTICE_STYLES[tone]} ${className}`}
+      className={`px-4 py-3 rounded-xl border text-xs flex items-center justify-between gap-3 transition-colors ${NOTICE_STYLES[tone]} ${className}`}
     >
       <div className="flex items-center gap-2.5 min-w-0">
         {icon ? (
@@ -402,13 +558,13 @@ export const StatusNotice: React.FC<StatusNoticeProps> = ({
             type="button"
             onClick={onDismiss}
             aria-label="Dismiss notice"
-            className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 opacity-75 hover:opacity-100"
+            className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 opacity-75 hover:opacity-100 active:scale-95 transition-all"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 };
 
@@ -450,56 +606,68 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  if (!open) return null;
-
   return (
-    <div
-      className={`chamber-backdrop-enter fixed inset-0 ${zIndexClass} bg-slate-950/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4`}
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        className={`chamber-modal-enter w-full ${resolvedWidth} bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]`}
-      >
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-start justify-between gap-4">
-          <div className="flex items-start gap-2.5 min-w-0">
-            {icon && (
-              <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] flex items-center justify-center shrink-0 mt-0.5">
-                {icon}
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="chamber-modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: CHAMBER_DURATION.fast, ease: CHAMBER_EASE }}
+          className={`fixed inset-0 ${zIndexClass} bg-slate-950/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4`}
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          <motion.div
+            key="chamber-modal-panel"
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 6 }}
+            transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+            className={`w-full ${resolvedWidth} bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] dark:shadow-[0_24px_60px_-16px_rgba(125,211,252,0.16)] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]`}
+          >
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-start justify-between gap-4">
+              <div className="flex items-start gap-2.5 min-w-0">
+                {icon && (
+                  <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] flex items-center justify-center shrink-0 mt-0.5">
+                    {icon}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white truncate">
+                    {title}
+                  </h3>
+                  {subtitle && (
+                    <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">{subtitle}</p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close modal"
+                className="p-1.5 rounded-xl text-slate-500 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#101010] hover:text-[#0A1628] dark:hover:text-[#7DD3FC] shrink-0 transition-all active:scale-95"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto flex-1">{children}</div>
+
+            {footer && (
+              <div className="px-5 py-3.5 bg-slate-50 dark:bg-[#0B0B0B] border-t border-slate-200 dark:border-[#20232B] flex flex-wrap items-center justify-end gap-2">
+                {footer}
               </div>
             )}
-            <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white truncate">
-                {title}
-              </h3>
-              {subtitle && (
-                <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-0.5">{subtitle}</p>
-              )}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="p-1.5 rounded-xl text-slate-500 dark:text-[#A1A1AA] hover:bg-slate-100 dark:hover:bg-[#101010] shrink-0 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-5 overflow-y-auto flex-1">{children}</div>
-
-        {footer && (
-          <div className="px-5 py-3.5 bg-slate-50 dark:bg-[#0B0B0B] border-t border-slate-200 dark:border-[#20232B] flex flex-wrap items-center justify-end gap-2">
-            {footer}
-          </div>
-        )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 
@@ -861,7 +1029,7 @@ export const AccentStatCard: React.FC<AccentStatCardProps> = ({
 
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={baseClass}>
+      <button type="button" onClick={onClick} className={`${baseClass} active:scale-[0.985]`}>
         {content}
       </button>
     );
@@ -898,7 +1066,7 @@ export const QuickActionTile: React.FC<QuickActionTileProps> = ({
       onClick={onClick}
       className={`chamber-card-interactive group rounded-2xl border ${styles.card} ${
         active ? styles.activeRing : ''
-      } p-4 text-left flex flex-col justify-between min-h-[104px] h-full transition-all ${className}`}
+      } p-4 text-left flex flex-col justify-between min-h-[104px] h-full active:scale-[0.985] ${className}`}
     >
       <div className="flex items-center justify-between gap-2 w-full">
         <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${styles.circle}`}>
@@ -923,7 +1091,7 @@ export const QuickActionTile: React.FC<QuickActionTileProps> = ({
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className={`w-3.5 h-3.5 shrink-0 group-hover:translate-x-0.5 transition-transform ${styles.arrow}`}
+          className={`w-3.5 h-3.5 shrink-0 group-hover:translate-x-0.5 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${styles.arrow}`}
         >
           <path d="M5 12h14" />
           <path d="m12 5 7 7-7 7" />
@@ -939,6 +1107,7 @@ export interface SegmentedTabItem<T extends string> {
   label: string;
   count?: number | string;
   badge?: number | string;
+  disabled?: boolean;
   icon?: React.ComponentType<{ className?: string }> | React.ReactNode;
 }
 
@@ -959,6 +1128,7 @@ export function SegmentedTabs<T extends string>({
   size = 'md',
   className = '',
 }: SegmentedTabsProps<T>) {
+  const tabGroupId = useId();
   const tabList = items ?? options ?? [];
   const btnPadding = size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3.5 py-1.5 text-xs';
   return (
@@ -982,26 +1152,36 @@ export function SegmentedTabs<T extends string>({
           <button
             key={String(tabKey)}
             type="button"
+            disabled={tab.disabled}
             onClick={() => onChange(tabKey)}
-            className={`${btnPadding} rounded-xl font-medium transition-all duration-150 inline-flex items-center gap-1.5 ${
+            className={`relative ${btnPadding} rounded-xl font-medium transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] inline-flex items-center justify-center gap-1.5 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none ${
               active
-                ? 'bg-[#0A1628] text-white dark:bg-[#1677FF] dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white hover:bg-slate-50 dark:hover:bg-[#101010]'
+                ? 'text-white'
+                : 'text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
             }`}
           >
-            {renderedIcon}
-            <span>{tab.label}</span>
-            {badgeVal !== undefined && (
-              <span
-                className={`font-sans tabular-nums text-[10px] px-1.5 py-0.5 rounded-full ${
-                  active
-                    ? 'bg-white/20 text-white'
-                    : 'bg-slate-100 dark:bg-[#14161D] text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                {badgeVal}
-              </span>
+            {active && (
+              <motion.span
+                layoutId={`chamber-tab-pill-${tabGroupId}`}
+                transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+                className="absolute inset-0 rounded-xl bg-[#0A1628] dark:bg-[#1677FF] shadow-[0_2px_10px_-2px_rgba(125,211,252,0.35)] border border-[#7DD3FC]/25"
+              />
             )}
+            <span className="relative z-10 inline-flex items-center gap-1.5">
+              {renderedIcon}
+              <span>{tab.label}</span>
+              {badgeVal !== undefined && (
+                <span
+                  className={`font-sans tabular-nums text-[10px] px-1.5 py-0.5 rounded-full transition-colors ${
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 dark:bg-[#14161D] text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  {badgeVal}
+                </span>
+              )}
+            </span>
           </button>
         );
       })}

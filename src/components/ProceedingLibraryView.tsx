@@ -1,13 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, FolderPlus, Layers, Plus, Scale, Search } from 'lucide-react';
+import { ChevronDown, FolderPlus, Layers, Plus, Scale, Search } from 'lucide-react';
 import { ProceedingCategory, ProceedingTypeItem, StatutoryRegime } from '../types/legal';
 import { MADHYA_PRADESH_COURTS } from '../data/seedData';
 import {
   AccentStatCard,
+  ChamberAccordion,
   ChamberBadge,
   ChamberButton,
   ChamberHeroBanner,
   ChamberInput,
+  ChamberRevealSection,
   ChamberSelect,
   EmptyState,
   SectionHeader,
@@ -241,46 +243,48 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
           const isExpanded = expandedIds[cat.id] ?? true;
 
           return (
-            <SurfaceCard key={cat.id} padding="none" className="overflow-hidden">
-              <div className="px-5 py-4 flex items-center justify-between gap-4 bg-slate-50/70 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B]">
-                <button
-                  type="button"
-                  onClick={() => toggleCategory(cat.id)}
-                  className="flex items-center gap-3 text-left min-w-0 flex-1"
-                >
-                  {isExpanded ? (
-                    <ChevronDown className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA] shrink-0" />
-                  ) : (
-                    <ChevronRight className="w-4 h-4 text-[#0A1628] dark:text-[#60A5FA] shrink-0" />
-                  )}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white">{cat.name}</h3>
-                      <ChamberBadge tone="neutral" size="sm">
-                        {filteredItems.length}
-                      </ChamberBadge>
-                    </div>
-                    <p className="text-xs text-slate-500 dark:text-[#A1A1AA] truncate mt-0.5">{cat.description}</p>
-                  </div>
-                </button>
-
-                {!readOnly && (
-                  <ChamberButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      setAddingToCatId(cat.id);
-                      setExpandedIds((prev) => ({ ...prev, [cat.id]: true }));
-                    }}
+            <ChamberRevealSection key={cat.id}>
+              <SurfaceCard padding="none" className="overflow-hidden">
+                <div className="px-5 py-4 flex items-center justify-between gap-4 bg-slate-50/70 dark:bg-[#0B0B0B] border-b border-slate-200 dark:border-[#20232B]">
+                  <button
+                    type="button"
+                    onClick={() => toggleCategory(cat.id)}
+                    aria-expanded={isExpanded}
+                    className="flex items-center gap-3 text-left min-w-0 flex-1"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Proceeding Type</span>
-                  </ChamberButton>
-                )}
-              </div>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#0A1628] dark:text-[#7DD3FC] shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isExpanded ? 'rotate-0' : '-rotate-90'
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-semibold text-[#0A1628] dark:text-white">{cat.name}</h3>
+                        <ChamberBadge tone="neutral" size="sm">
+                          {filteredItems.length}
+                        </ChamberBadge>
+                      </div>
+                      <p className="text-xs text-slate-500 dark:text-[#A1A1AA] truncate mt-0.5">{cat.description}</p>
+                    </div>
+                  </button>
 
-              {isExpanded && (
-                <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
+                  {!readOnly && (
+                    <ChamberButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setAddingToCatId(cat.id);
+                        setExpandedIds((prev) => ({ ...prev, [cat.id]: true }));
+                      }}
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Proceeding Type</span>
+                    </ChamberButton>
+                  )}
+                </div>
+
+                <ChamberAccordion open={isExpanded}>
+                  <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70">
                   {addingToCatId === cat.id && (
                     <form
                       onSubmit={handleAddProceedingType}
@@ -398,9 +402,10 @@ export const ProceedingLibraryView: React.FC<ProceedingLibraryViewProps> = ({
                       </div>
                     ))
                   )}
-                </div>
-              )}
-            </SurfaceCard>
+                  </div>
+                </ChamberAccordion>
+              </SurfaceCard>
+            </ChamberRevealSection>
           );
         })}
       </div>

@@ -12,10 +12,12 @@ import {
 import { KnowledgeItemType, KnowledgeNote, ProceedingCategory } from '../types/legal';
 import {
   AccentStatCard,
+  ChamberAccordion,
   ChamberBadge,
   ChamberButton,
   ChamberHeroBanner,
   ChamberInput,
+  ChamberRevealSection,
   ChamberSelect,
   ChamberTextarea,
   EmptyState,
@@ -322,8 +324,8 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
       </SurfaceCard>
 
       {/* Add Form */}
-      {showAddForm && (
-        <SurfaceCard padding="md" className="chamber-stage-enter border-[#C59B43]/60 dark:border-[#1677FF]/50">
+      <ChamberAccordion open={showAddForm}>
+        <SurfaceCard padding="md" className="border-[#7DD3FC]/50 dark:border-[#7DD3FC]/35">
           <form onSubmit={handleAddNote} className="space-y-4">
             <SectionHeader
               title="Add Entry to Legal Knowledge Base"
@@ -433,9 +435,10 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
             </div>
           </form>
         </SurfaceCard>
-      )}
+      </ChamberAccordion>
 
       {/* Notes Grid */}
+      <ChamberRevealSection>
       {filteredNotes.length === 0 ? (
         <SurfaceCard padding="md">
           <EmptyState
@@ -446,7 +449,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
           />
         </SurfaceCard>
       ) : (
-        <div className="space-y-4">
+        <div className="chamber-stagger space-y-4">
           {filteredNotes.map((note) => (
             <SurfaceCard key={note.id} interactive padding="md" className="space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -507,6 +510,7 @@ export const KnowledgeBaseView: React.FC<KnowledgeBaseViewProps> = ({
           ))}
         </div>
       )}
+      </ChamberRevealSection>
 
       {knowledge.length > 0 && unverifiedCount > 0 && (
         <StatusNotice

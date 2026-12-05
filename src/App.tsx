@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   Bell,
   CalendarDays,
@@ -21,7 +22,17 @@ import {
   SearchFilterCategory,
   UniversalSearchModal,
 } from './components/UniversalSearchModal';
-import { ChamberButton, ChamberInput, StatusNotice } from './components/ui/ChamberPrimitives';
+import {
+  CHAMBER_DURATION,
+  CHAMBER_EASE,
+  ChamberButton,
+  ChamberInput,
+  ChamberProgressBar,
+  ChamberScrollTopButton,
+  ChamberToastItem,
+  ChamberToastViewport,
+  StatusNotice,
+} from './components/ui/ChamberPrimitives';
 import {
   AuditLogEntry,
   AuthSessionState,
@@ -217,6 +228,39 @@ export default function App() {
     reachable: false,
     aiConfigured: false,
   });
+  const [toasts, setToasts] = useState<ChamberToastItem[]>([]);
+  const toastTimersRef = useRef<Map<string, number>>(new Map());
+
+  const dismissToast = useCallback((id: string) => {
+    const timer = toastTimersRef.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      toastTimersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const pushToast = useCallback(
+    (input: Omit<ChamberToastItem, 'id'>) => {
+      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const durationMs = input.durationMs ?? 4500;
+      setToasts((prev) => [...prev.slice(-3), { ...input, id, durationMs }]);
+      const timer = window.setTimeout(() => {
+        toastTimersRef.current.delete(id);
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, durationMs);
+      toastTimersRef.current.set(id, timer);
+    },
+    []
+  );
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      timers.clear();
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -432,6 +476,7 @@ export default function App() {
   const handleApiError = (err: unknown, fallback: string) => {
     const msg = err instanceof Error ? err.message : fallback;
     setActionError(msg);
+    pushToast({ tone: 'error', title: 'Action Failed', description: msg });
     throw err instanceof Error ? err : new Error(msg);
   };
 
@@ -460,6 +505,7 @@ export default function App() {
           : [saved, ...prev.cases];
         return { ...prev, cases: nextCases };
       });
+      pushToast({ tone: 'success', title: 'Case Saved', description: saved.title });
     } catch (err) {
       handleApiError(err, 'Unable to save case matter.');
     }
@@ -477,6 +523,7 @@ export default function App() {
           : [saved, ...prev.drafts];
         return { ...prev, drafts: nextDrafts };
       });
+      pushToast({ tone: 'success', title: 'Draft Saved', description: `${saved.matterTitle} (v${saved.version})` });
     } catch (err) {
       handleApiError(err, 'Unable to save draft.');
     }
@@ -494,6 +541,7 @@ export default function App() {
           : [saved, ...prev.templates];
         return { ...prev, templates: nextTemplates };
       });
+      pushToast({ tone: 'success', title: 'Master Format Saved', description: saved.name });
     } catch (err) {
       handleApiError(err, 'Unable to save master template.');
     }
@@ -524,6 +572,7 @@ export default function App() {
           : [saved, ...prev.documents];
         return { ...prev, documents: nextDocs };
       });
+      pushToast({ tone: 'success', title: 'Document Archived', description: saved.fileName || saved.matterTitle });
     } catch (err) {
       handleApiError(err, 'Unable to save document.');
     }
@@ -723,6 +772,7 @@ export default function App() {
       setUnlockInput('');
       setUnlockError('');
       await handleLogAudit('Unlocked Chamber Vault', 'Security', 'Private advocate login succeeded');
+      pushToast({ tone: 'info', title: 'Chamber Unlocked', description: 'Private advocate session resumed.' });
     } else {
       setUnlockError('Invalid chamber passcode.');
     }
@@ -797,6 +847,10 @@ export default function App() {
       'Security',
       nextTheme === 'amoled' ? 'AMOLED Black Dark Mode' : 'Parchment Light Mode'
     );
+    pushToast({
+      tone: 'info',
+      title: nextTheme === 'amoled' ? 'AMOLED Obsidian Active' : 'Parchment Light Active',
+    });
   };
 
   const introReady =
@@ -805,39 +859,71 @@ export default function App() {
     Boolean(bootError);
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <ChamberIntroOverlay vaultReady={introReady} />
+      <ChamberToastViewport toasts={toasts} onDismiss={dismissToast} />
 
+      <AnimatePresence mode="wait">
       {bootError ? (
-        <div className="min-h-screen bg-black text-white flex items-center justify-center p-6">
+        <motion.div
+          key="root-boot-error"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+          className="min-h-screen bg-black text-white flex items-center justify-center p-6"
+        >
           <div className="max-w-md w-full bg-[#080808] border border-red-500/40 rounded-2xl p-6 text-center space-y-4">
             <AdvocateBandIcon className="w-11 h-11 mx-auto" />
             <div className="font-serif-legal text-xl font-bold tracking-wide">CHAMBER DRAFT</div>
             <p className="text-xs text-red-300 leading-relaxed">{bootError}</p>
-            <button
-              type="button"
+            <ChamberButton
+              variant="primary"
+              size="md"
               onClick={() => void refreshSessionAndVault()}
-              className="px-4 py-2 text-xs font-medium bg-[#1677FF] hover:bg-[#2B85FF] text-white rounded-xl transition-colors"
             >
               Retry Connection
-            </button>
+            </ChamberButton>
           </div>
-        </div>
+        </motion.div>
       ) : sessionState && !sessionState.authenticated ? (
-        <AuthGateView
-          sessionState={sessionState}
-          onAuthenticated={refreshSessionAndVault}
-        />
+        <motion.div
+          key="root-auth-gate"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+        >
+          <AuthGateView
+            sessionState={sessionState}
+            onAuthenticated={refreshSessionAndVault}
+          />
+        </motion.div>
       ) : !vault ? (
-        <div className="min-h-screen bg-black text-white flex items-center justify-center p-6">
-          <div className="text-center space-y-2">
+        <motion.div
+          key="root-connecting"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+          className="min-h-screen bg-black text-white flex items-center justify-center p-6"
+        >
+          <div className="text-center space-y-3 w-64">
             <AdvocateBandIcon className="w-12 h-12 mx-auto" />
             <div className="font-serif-legal text-2xl font-bold tracking-wide">CHAMBER DRAFT</div>
             <p className="text-xs text-[#A1A1AA]">Connecting to Chamber Vault...</p>
+            <ChamberProgressBar active />
           </div>
-        </div>
+        </motion.div>
       ) : isLocked ? (
-        <div className="min-h-screen bg-[#0A1628] dark:bg-black flex items-center justify-center p-6">
+        <motion.div
+          key="root-locked"
+          initial={{ opacity: 0, scale: 0.98 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.98 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+          className="min-h-screen bg-[#0A1628] dark:bg-black flex items-center justify-center p-6"
+        >
           <div className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-md w-full p-8 space-y-5 shadow-2xl">
             <div className="flex items-center gap-3">
               <AdvocateBandIcon className="w-10 h-10 shrink-0" />
@@ -853,7 +939,7 @@ export default function App() {
             </div>
 
             <form onSubmit={handleUnlock} className="space-y-4">
-              <div>
+              <div className="chamber-field-group">
                 <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                   Chamber Passcode
                 </label>
@@ -872,9 +958,15 @@ export default function App() {
               </ChamberButton>
             </form>
           </div>
-        </div>
+        </motion.div>
       ) : (
-        <div className="min-h-screen flex flex-col lg:flex-row bg-[#F6F7F9] dark:bg-black text-[#0F172A] dark:text-white transition-colors">
+        <motion.div
+          key="root-workspace"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+          className="min-h-screen flex flex-col lg:flex-row bg-[#F6F7F9] dark:bg-black text-[#0F172A] dark:text-white transition-colors"
+        >
           <Sidebar
             activeSection={activeSection}
             onSelectSection={setActiveSection}
@@ -1004,55 +1096,63 @@ export default function App() {
                   )}
                 </button>
 
-                {notificationsOpen &&
-                  typeof document !== 'undefined' &&
+                {typeof document !== 'undefined' &&
                   createPortal(
-                    <div
-                      ref={notifPanelRef}
-                      style={{ top: popoverCoords.top, right: popoverCoords.right }}
-                      className="chamber-popover-enter fixed w-80 max-w-[90vw] bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden z-40"
-                    >
-                      <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[#0A1628] dark:text-white">
-                          Chamber Alerts
-                        </span>
-                        <span className="text-[11px] font-sans tabular-nums text-slate-500 dark:text-[#71717A]">
-                          {notificationItems.length} items
-                        </span>
-                      </div>
-                      {notificationItems.length === 0 ? (
-                        <div className="p-5 text-center text-xs text-slate-500 dark:text-[#A1A1AA]">
-                          No pending draft reviews or upcoming hearings right now.
-                        </div>
-                      ) : (
-                        <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70 max-h-72 overflow-y-auto">
-                          {notificationItems.map((item) => (
-                            <button
-                              key={item.id}
-                              type="button"
-                              onClick={item.onClick}
-                              className="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-[#101010] transition-colors flex items-start gap-2.5"
-                            >
-                              <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#1677FF]/15 text-[#0A1628] dark:text-[#60A5FA] flex items-center justify-center shrink-0 mt-0.5">
-                                {item.kind === 'Hearing' ? (
-                                  <CalendarDays className="w-3.5 h-3.5" />
-                                ) : (
-                                  <FileText className="w-3.5 h-3.5" />
-                                )}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <div className="text-xs font-semibold text-[#0A1628] dark:text-white truncate">
-                                  {item.title}
-                                </div>
-                                <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] truncate mt-0.5">
-                                  {item.kind} · {item.meta}
-                                </div>
-                              </div>
-                            </button>
-                          ))}
-                        </div>
+                    <AnimatePresence>
+                      {notificationsOpen && (
+                        <motion.div
+                          key="header-notif-popover"
+                          ref={notifPanelRef}
+                          initial={{ opacity: 0, scale: 0.96, y: -4 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.96, y: -4 }}
+                          transition={{ duration: CHAMBER_DURATION.fast, ease: CHAMBER_EASE }}
+                          style={{ top: popoverCoords.top, right: popoverCoords.right, transformOrigin: 'top right' }}
+                          className="fixed w-80 max-w-[90vw] bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] dark:shadow-[0_20px_50px_-14px_rgba(125,211,252,0.18)] rounded-2xl shadow-2xl overflow-hidden z-40"
+                        >
+                          <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
+                            <span className="text-xs font-semibold text-[#0A1628] dark:text-white">
+                              Chamber Alerts
+                            </span>
+                            <span className="text-[11px] font-sans tabular-nums text-slate-500 dark:text-[#71717A]">
+                              {notificationItems.length} items
+                            </span>
+                          </div>
+                          {notificationItems.length === 0 ? (
+                            <div className="p-5 text-center text-xs text-slate-500 dark:text-[#A1A1AA]">
+                              No pending draft reviews or upcoming hearings right now.
+                            </div>
+                          ) : (
+                            <div className="divide-y divide-slate-100 dark:divide-[#20232B]/70 max-h-72 overflow-y-auto">
+                              {notificationItems.map((item) => (
+                                <button
+                                  key={item.id}
+                                  type="button"
+                                  onClick={item.onClick}
+                                  className="w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-[#101010] transition-colors flex items-start gap-2.5"
+                                >
+                                  <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-[#1677FF]/15 text-[#0A1628] dark:text-[#60A5FA] flex items-center justify-center shrink-0 mt-0.5">
+                                    {item.kind === 'Hearing' ? (
+                                      <CalendarDays className="w-3.5 h-3.5" />
+                                    ) : (
+                                      <FileText className="w-3.5 h-3.5" />
+                                    )}
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="text-xs font-semibold text-[#0A1628] dark:text-white truncate">
+                                      {item.title}
+                                    </div>
+                                    <div className="text-[11px] text-slate-500 dark:text-[#A1A1AA] truncate mt-0.5">
+                                      {item.kind} · {item.meta}
+                                    </div>
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </motion.div>
                       )}
-                    </div>,
+                    </AnimatePresence>,
                     document.body
                   )}
 
@@ -1074,94 +1174,106 @@ export default function App() {
                   title={displayAdvocateName}
                   aria-label="Chamber Profile Menu"
                   aria-expanded={profileMenuOpen}
-                  className="h-10 flex items-center gap-1.5 px-2 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] hover:bg-slate-100 dark:hover:bg-[#101010] border border-slate-200 dark:border-[#20232B] transition-colors"
+                  className="h-10 flex items-center gap-1.5 px-2 rounded-xl bg-slate-50 dark:bg-[#0B0B0B] hover:bg-slate-100 dark:hover:bg-[#101010] border border-slate-200 dark:border-[#20232B] hover:border-[#7DD3FC]/60 transition-all active:scale-[0.97]"
                 >
                   <span className="w-7 h-7 rounded-lg bg-[#0A1628] dark:bg-[#1677FF] text-white text-[11px] font-semibold flex items-center justify-center shrink-0">
                     {avatarInitials}
                   </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-500 dark:text-[#A1A1AA]" />
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-slate-500 dark:text-[#A1A1AA] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      profileMenuOpen ? 'rotate-180' : 'rotate-0'
+                    }`}
+                  />
                 </button>
 
-                {profileMenuOpen &&
-                  typeof document !== 'undefined' &&
+                {typeof document !== 'undefined' &&
                   createPortal(
-                    <div
-                      ref={profilePanelRef}
-                      style={{ top: popoverCoords.top, right: popoverCoords.right }}
-                      className="chamber-popover-enter fixed w-60 bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden z-40"
-                    >
-                      <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B]">
-                        <div className="text-xs font-semibold text-[#0A1628] dark:text-white truncate">
-                          {displayAdvocateName}
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-[#71717A] truncate mt-0.5">
-                          {vault.settings.chamberLocation}
-                        </div>
-                      </div>
-                      <div className="p-1.5 space-y-0.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCustomizeTab('theme');
-                            setProfileMenuOpen(false);
-                          }}
-                          className="w-full px-3 py-2 rounded-xl text-left text-xs text-slate-700 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#101010] flex items-center gap-2"
+                    <AnimatePresence>
+                      {profileMenuOpen && (
+                        <motion.div
+                          key="header-profile-popover"
+                          ref={profilePanelRef}
+                          initial={{ opacity: 0, scale: 0.96, y: -4 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.96, y: -4 }}
+                          transition={{ duration: CHAMBER_DURATION.fast, ease: CHAMBER_EASE }}
+                          style={{ top: popoverCoords.top, right: popoverCoords.right, transformOrigin: 'top right' }}
+                          className="fixed w-60 bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] dark:shadow-[0_20px_50px_-14px_rgba(125,211,252,0.18)] rounded-2xl shadow-2xl overflow-hidden z-40"
                         >
-                          <SlidersHorizontal className="w-3.5 h-3.5 text-[#1677FF]" />
-                          <span>Appearance &amp; Display</span>
-                        </button>
-                        {!isReadOnlyRemote && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCustomizeTab('ai');
-                              setProfileMenuOpen(false);
-                            }}
-                            className="w-full px-3 py-2 rounded-xl text-left text-xs text-slate-700 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#101010] flex items-center gap-2"
-                          >
-                            <Cpu className="w-3.5 h-3.5 text-[#9333EA]" />
-                            <span>AI Engine &amp; API Setup</span>
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveSection('vault');
-                            setProfileMenuOpen(false);
-                          }}
-                          className="w-full px-3 py-2 rounded-xl text-left text-xs text-slate-700 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#101010] flex items-center gap-2"
-                        >
-                          <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A]" />
-                          <span>Vault &amp; Security</span>
-                        </button>
-                        {(sessionState && !sessionState.standaloneLocalMode) || vault.settings.lockEnabled ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setProfileMenuOpen(false);
-                              if (sessionState && !sessionState.standaloneLocalMode) {
-                                void handleLogout();
-                              } else {
-                                setIsLocked(true);
-                              }
-                            }}
-                            className="w-full px-3 py-2 rounded-xl text-left text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center gap-2"
-                          >
-                            {sessionState && !sessionState.standaloneLocalMode ? (
-                              <>
-                                <LogOut className="w-3.5 h-3.5" />
-                                <span>Sign Out</span>
-                              </>
-                            ) : (
-                              <>
-                                <Lock className="w-3.5 h-3.5" />
-                                <span>Lock Chamber Vault</span>
-                              </>
+                          <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B]">
+                            <div className="text-xs font-semibold text-[#0A1628] dark:text-white truncate">
+                              {displayAdvocateName}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-[#71717A] truncate mt-0.5">
+                              {vault.settings.chamberLocation}
+                            </div>
+                          </div>
+                          <div className="p-1.5 space-y-0.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCustomizeTab('theme');
+                                setProfileMenuOpen(false);
+                              }}
+                              className="w-full px-3 py-2 rounded-xl text-left text-xs text-slate-700 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#101010] flex items-center gap-2 transition-colors"
+                            >
+                              <SlidersHorizontal className="w-3.5 h-3.5 text-[#1677FF]" />
+                              <span>Appearance &amp; Display</span>
+                            </button>
+                            {!isReadOnlyRemote && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCustomizeTab('ai');
+                                  setProfileMenuOpen(false);
+                                }}
+                                className="w-full px-3 py-2 rounded-xl text-left text-xs text-slate-700 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#101010] flex items-center gap-2 transition-colors"
+                              >
+                                <Cpu className="w-3.5 h-3.5 text-[#9333EA]" />
+                                <span>AI Engine &amp; API Setup</span>
+                              </button>
                             )}
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>,
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveSection('vault');
+                                setProfileMenuOpen(false);
+                              }}
+                              className="w-full px-3 py-2 rounded-xl text-left text-xs text-slate-700 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#101010] flex items-center gap-2 transition-colors"
+                            >
+                              <ShieldCheck className="w-3.5 h-3.5 text-[#16A34A]" />
+                              <span>Vault &amp; Security</span>
+                            </button>
+                            {(sessionState && !sessionState.standaloneLocalMode) || vault.settings.lockEnabled ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setProfileMenuOpen(false);
+                                  if (sessionState && !sessionState.standaloneLocalMode) {
+                                    void handleLogout();
+                                  } else {
+                                    setIsLocked(true);
+                                  }
+                                }}
+                                className="w-full px-3 py-2 rounded-xl text-left text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center gap-2 transition-colors"
+                              >
+                                {sessionState && !sessionState.standaloneLocalMode ? (
+                                  <>
+                                    <LogOut className="w-3.5 h-3.5" />
+                                    <span>Sign Out</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Lock className="w-3.5 h-3.5" />
+                                    <span>Lock Chamber Vault</span>
+                                  </>
+                                )}
+                              </button>
+                            ) : null}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>,
                     document.body
                   )}
 
@@ -1184,16 +1296,25 @@ export default function App() {
                 isCompact ? 'px-4 sm:px-5 lg:px-6 py-4' : 'px-4 sm:px-6 lg:px-8 py-6'
               }`}
             >
-              {actionError && (
-                <StatusNotice
-                  tone="error"
-                  message={actionError}
-                  onDismiss={() => setActionError(null)}
-                  className="mb-4"
-                />
-              )}
+              <AnimatePresence>
+                {actionError && (
+                  <StatusNotice
+                    tone="error"
+                    message={actionError}
+                    onDismiss={() => setActionError(null)}
+                    className="mb-4"
+                  />
+                )}
+              </AnimatePresence>
 
-              <div key={activeSection} className="chamber-stage-enter">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={activeSection}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+                >
               {activeSection === 'dashboard' && (
                 <DashboardView
                   cases={vault.cases}
@@ -1383,21 +1504,21 @@ export default function App() {
                   onLogAudit={handleLogAudit}
                 />
               )}
-              </div>
+                </motion.div>
+              </AnimatePresence>
             </main>
           </div>
 
-          {customizeTab && (
-            <CustomizeChamberModal
-              initialTab={customizeTab}
-              settings={vault.settings}
-              aiServerStatus={aiServerStatus}
-              onRefreshAiStatus={refreshAiHealth}
-              onUpdateSettings={handleUpdateSettings}
-              onLogAudit={handleLogAudit}
-              onClose={() => setCustomizeTab(null)}
-            />
-          )}
+          <CustomizeChamberModal
+            open={Boolean(customizeTab)}
+            initialTab={customizeTab || 'theme'}
+            settings={vault.settings}
+            aiServerStatus={aiServerStatus}
+            onRefreshAiStatus={refreshAiHealth}
+            onUpdateSettings={handleUpdateSettings}
+            onLogAudit={handleLogAudit}
+            onClose={() => setCustomizeTab(null)}
+          />
 
           <UniversalSearchModal
             open={searchOpen}
@@ -1420,6 +1541,7 @@ export default function App() {
             onNavigate={setActiveSection}
           />
 
+          <ChamberScrollTopButton />
           <QuickCaptureFab onClick={() => setQuickCaptureOpen(true)} />
           <QuickCaptureModal
             open={quickCaptureOpen}
@@ -1427,11 +1549,13 @@ export default function App() {
             onClose={() => setQuickCaptureOpen(false)}
             onSaveItem={(item) => {
               void handleSaveWorkplanItem(item);
+              pushToast({ tone: 'success', title: 'Workplan Item Saved', description: item.title });
               setActiveSection('workplan');
             }}
           />
-        </div>
+        </motion.div>
       )}
-    </>
+      </AnimatePresence>
+    </MotionConfig>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   CheckCircle2,
   CopyPlus,
@@ -25,6 +26,8 @@ import {
 } from '../services/documentEngine';
 import {
   AccentStatCard,
+  CHAMBER_DURATION,
+  CHAMBER_EASE,
   ChamberBadge,
   ChamberButton,
   ChamberHeroBanner,
@@ -614,64 +617,76 @@ export const DocumentCentreView: React.FC<DocumentCentreViewProps> = ({
       </div>
 
       {/* Document Preview Modal (Preserves White Judicial A4 Paper) */}
-      {previewDoc && (
-        <div
-          className="chamber-backdrop-enter fixed inset-0 z-50 bg-slate-950/65 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={previewDoc.fileName}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onSetPreviewDoc(null);
-          }}
-        >
-          <div className="chamber-modal-enter bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <h3 className="text-base font-semibold text-[#0A1628] dark:text-white truncate">
-                  {previewDoc.fileName}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-[#A1A1AA] truncate">
-                  {previewDoc.folderPath} · {previewDoc.format} · {previewDoc.approvalStatus}
-                </p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <ChamberButton variant="secondary" size="sm" onClick={() => window.print()}>
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print</span>
-                </ChamberButton>
-                <ChamberButton variant="primary" size="sm" onClick={() => handleDownload(previewDoc)}>
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download {previewDoc.format}</span>
-                </ChamberButton>
-                <button
-                  type="button"
-                  onClick={() => onSetPreviewDoc(null)}
-                  aria-label="Close document preview"
-                  className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#101010] rounded-xl transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div className="p-6 bg-slate-100 dark:bg-[#050505] overflow-y-auto flex-1">
-              {previewDoc.htmlPreview ? (
-                <div
-                  id="printable-court-document"
-                  className="court-sheet bg-white text-[#111827] max-w-[210mm] mx-auto px-14 py-12 border border-slate-300 shadow-sm text-[15px]"
-                  dangerouslySetInnerHTML={{ __html: previewDoc.htmlPreview }}
-                />
-              ) : (
-                <div
-                  id="printable-court-document"
-                  className="court-sheet bg-white text-[#111827] max-w-[210mm] mx-auto px-14 py-12 border border-slate-300 shadow-sm whitespace-pre-wrap text-[15px]"
-                >
-                  {previewDoc.textPreview}
+      <AnimatePresence>
+        {previewDoc && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: CHAMBER_DURATION.fast, ease: CHAMBER_EASE }}
+            className="fixed inset-0 z-50 bg-slate-950/65 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label={previewDoc.fileName}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) onSetPreviewDoc(null);
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 6 }}
+              transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+              className="bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#7DD3FC]/25 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl"
+            >
+              <div className="px-6 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <h3 className="text-base font-semibold text-[#0A1628] dark:text-white truncate">
+                    {previewDoc.fileName}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-[#A1A1AA] truncate">
+                    {previewDoc.folderPath} · {previewDoc.format} · {previewDoc.approvalStatus}
+                  </p>
                 </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+                <div className="flex items-center gap-2 shrink-0">
+                  <ChamberButton variant="secondary" size="sm" onClick={() => window.print()}>
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Print</span>
+                  </ChamberButton>
+                  <ChamberButton variant="primary" size="sm" onClick={() => handleDownload(previewDoc)}>
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download {previewDoc.format}</span>
+                  </ChamberButton>
+                  <button
+                    type="button"
+                    onClick={() => onSetPreviewDoc(null)}
+                    aria-label="Close document preview"
+                    className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#101010] rounded-xl active:scale-95 transition-all"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="p-6 bg-slate-100 dark:bg-[#050505] overflow-y-auto flex-1">
+                {previewDoc.htmlPreview ? (
+                  <div
+                    id="printable-court-document"
+                    className="court-sheet bg-white text-[#111827] max-w-[210mm] mx-auto px-14 py-12 border border-slate-300 shadow-sm text-[15px]"
+                    dangerouslySetInnerHTML={{ __html: previewDoc.htmlPreview }}
+                  />
+                ) : (
+                  <div
+                    id="printable-court-document"
+                    className="court-sheet bg-white text-[#111827] max-w-[210mm] mx-auto px-14 py-12 border border-slate-300 shadow-sm whitespace-pre-wrap text-[15px]"
+                  >
+                    {previewDoc.textPreview}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

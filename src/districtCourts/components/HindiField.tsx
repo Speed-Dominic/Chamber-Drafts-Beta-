@@ -76,7 +76,7 @@ export const HindiField: React.FC<HindiFieldProps> = (props) => {
     }
   };
 
-  const sharedClasses = `district-hindi-font ${className}`.trim();
+  const sharedClasses = `district-hindi-font transition-[border-color,box-shadow] duration-200 focus:outline-none focus:border-[#7DD3FC] focus:shadow-[0_0_0_3px_rgba(125,211,252,0.22)] ${className}`.trim();
 
   if (multiline) {
     return (

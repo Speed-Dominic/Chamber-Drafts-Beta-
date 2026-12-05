@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   BookOpen,
   Briefcase,
@@ -28,6 +29,7 @@ import {
 } from 'lucide-react';
 import { AuthSessionState, NavSection, SecuritySettings } from '../types/legal';
 import { AdvocateBandIcon } from './AdvocateBandIcon';
+import { CHAMBER_DURATION, CHAMBER_EASE, ChamberAccordion } from './ui/ChamberMotion';
 
 interface SidebarProps {
   activeSection: NavSection;
@@ -301,73 +303,89 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     )}
                   </span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+                    className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isGroupOpen ? 'rotate-0' : '-rotate-90'
                     }`}
                   />
                 </button>
               )}
 
-              <div
-                id={groupPanelId}
-                className={
-                  collapsed
-                    ? 'space-y-1'
-                    : `grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-                        isGroupOpen
-                          ? 'grid-rows-[1fr] opacity-100 mt-1'
-                          : 'grid-rows-[0fr] opacity-0 pointer-events-none'
-                      }`
-                }
-              >
-                <div className={collapsed ? 'space-y-1' : 'overflow-hidden space-y-1'}>
+              {collapsed ? (
+                <div id={groupPanelId} className="space-y-1">
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     const isActive = activeSection === item.id;
-                    const countNum = getCountForSection(item.id);
-
                     return (
                       <button
                         key={item.id}
                         type="button"
-                        tabIndex={isGroupOpen ? undefined : -1}
                         onClick={() => handleNavClick(item.id)}
-                        title={collapsed ? item.label : undefined}
+                        title={item.label}
                         aria-current={isActive ? 'page' : undefined}
-                        className={`w-full flex items-center ${
-                          collapsed ? 'justify-center px-2 py-2.5' : 'justify-between gap-2 px-3 py-2'
-                        } rounded-xl text-[13px] font-medium transition-all duration-150 text-left min-h-[40px] ${
+                        className={`w-full flex items-center justify-center px-2 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] text-left min-h-[40px] ${
                           isActive
-                            ? 'bg-[#132644] text-amber-200 border border-[#C59B43]/40 dark:bg-gradient-to-r dark:from-[#1677FF] dark:to-[#0F52BA] dark:text-white dark:border-[#3B82F6]/45 dark:shadow-[0_6px_22px_-6px_rgba(22,119,255,0.6)]'
-                            : 'text-slate-300 dark:text-white/90 hover:text-white hover:bg-[#102038] dark:hover:bg-[#101010] hover:translate-x-0.5 border border-transparent'
+                            ? 'bg-[#132644] text-amber-200 border border-[#C59B43]/40 dark:bg-gradient-to-r dark:from-[#1677FF] dark:to-[#0F52BA] dark:text-white dark:border-[#7DD3FC]/45 dark:shadow-[0_6px_22px_-6px_rgba(125,211,252,0.42)]'
+                            : 'text-slate-300 dark:text-white/90 hover:text-white hover:bg-[#102038] dark:hover:bg-[#101010] hover:border-[#7DD3FC]/25 border border-transparent'
                         }`}
                       >
-                        <span className={`flex items-center ${collapsed ? '' : 'gap-2.5 min-w-0'}`}>
-                          <Icon
-                            className={`w-4 h-4 shrink-0 ${
-                              isActive
-                                ? 'text-[#C59B43] dark:text-white'
-                                : 'text-slate-400 dark:text-[#60A5FA]/80'
-                            }`}
-                          />
-                          {!collapsed && <span className="block truncate">{item.label}</span>}
-                        </span>
-                        {!collapsed && countNum !== undefined && (
-                          <span
-                            className={`text-[11px] font-sans tabular-nums shrink-0 ${
-                              isActive
-                                ? 'text-amber-200 dark:text-white/90'
-                                : 'text-slate-400 dark:text-[#71717A]'
-                            }`}
-                          >
-                            {countNum}
-                          </span>
-                        )}
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${
+                            isActive
+                              ? 'text-[#C59B43] dark:text-white'
+                              : 'text-slate-400 dark:text-[#60A5FA]/80'
+                          }`}
+                        />
                       </button>
                     );
                   })}
                 </div>
-              </div>
+              ) : (
+                <ChamberAccordion open={isGroupOpen} id={groupPanelId}>
+                  <div className="space-y-1 mt-1">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = activeSection === item.id;
+                      const countNum = getCountForSection(item.id);
+
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleNavClick(item.id)}
+                          aria-current={isActive ? 'page' : undefined}
+                          className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] font-medium transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] text-left min-h-[40px] ${
+                            isActive
+                              ? 'bg-[#132644] text-amber-200 border border-[#C59B43]/40 dark:bg-gradient-to-r dark:from-[#1677FF] dark:to-[#0F52BA] dark:text-white dark:border-[#7DD3FC]/45 dark:shadow-[0_6px_22px_-6px_rgba(125,211,252,0.42)]'
+                              : 'text-slate-300 dark:text-white/90 hover:text-white hover:bg-[#102038] dark:hover:bg-[#101010] hover:translate-x-0.5 hover:border-[#7DD3FC]/25 border border-transparent'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <Icon
+                              className={`w-4 h-4 shrink-0 ${
+                                isActive
+                                  ? 'text-[#C59B43] dark:text-white'
+                                  : 'text-slate-400 dark:text-[#60A5FA]/80'
+                              }`}
+                            />
+                            <span className="block truncate">{item.label}</span>
+                          </span>
+                          {countNum !== undefined && (
+                            <span
+                              className={`text-[11px] font-sans tabular-nums shrink-0 ${
+                                isActive
+                                  ? 'text-amber-200 dark:text-white/90'
+                                  : 'text-slate-400 dark:text-[#71717A]'
+                              }`}
+                            >
+                              {countNum}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </ChamberAccordion>
+              )}
             </div>
           );
         })}
@@ -505,22 +523,36 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Mobile Slide-Over Drawer */}
-      {mobileMenuOpen && (
-        <div
-          className="lg:hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-[2px] flex"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setMobileMenuOpen(false);
-          }}
-        >
-          <aside className="w-[280px] max-w-[85vw] h-full bg-[#0A1628] dark:bg-[#050505] text-slate-100 border-r border-[#182B49] dark:border-[#20232B] select-none shadow-2xl">
-            {renderSidebarBody(false, true)}
-          </aside>
-        </div>
-      )}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            key="mobile-drawer-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: CHAMBER_DURATION.fast, ease: CHAMBER_EASE }}
+            className="lg:hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-[2px] flex"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setMobileMenuOpen(false);
+            }}
+          >
+            <motion.aside
+              key="mobile-drawer-panel"
+              initial={{ x: '-100%', opacity: 0.7 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: '-100%', opacity: 0.4 }}
+              transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+              className="w-[280px] max-w-[85vw] h-full bg-[#0A1628] dark:bg-[#050505] text-slate-100 border-r border-[#182B49] dark:border-[#20232B] select-none shadow-2xl"
+            >
+              {renderSidebarBody(false, true)}
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Desktop Fixed Rail (>= lg) */}
       <aside
-        className={`hidden lg:flex shrink-0 bg-[#0A1628] dark:bg-[#050505] text-slate-100 flex-col border-r border-[#182B49] dark:border-[#20232B] min-h-screen sticky top-0 h-screen select-none transition-[width] duration-200 ${
+        className={`hidden lg:flex shrink-0 bg-[#0A1628] dark:bg-[#050505] text-slate-100 flex-col border-r border-[#182B49] dark:border-[#20232B] min-h-screen sticky top-0 h-screen select-none transition-[width] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           desktopCollapsed ? 'w-[70px]' : 'w-[258px]'
         }`}
       >

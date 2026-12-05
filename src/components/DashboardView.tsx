@@ -34,6 +34,7 @@ import {
   ChamberButton,
   ChamberHeroBanner,
   ChamberInput,
+  ChamberRevealSection,
   ChamberSelect,
   ChamberTable,
   EmptyState,
@@ -303,47 +304,50 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </section>
 
       {/* Summary Metrics Row */}
-      <section aria-label="Chamber Metrics Overview" className="chamber-stagger grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
-        <AccentStatCard
-          tone="blue"
-          icon={Scale}
-          label="Total Cases"
-          value={cases.length}
-          delta={`${highCourtMattersCount} High Court`}
-          onClick={() => onNavigate('calendar')}
-        />
-        <AccentStatCard
-          tone="green"
-          icon={ScrollText}
-          label="Active Matters"
-          value={activeMatters.length}
-          delta={`${approvedDraftsCount} Approved`}
-          onClick={() => onNavigate('studio')}
-        />
-        <AccentStatCard
-          tone="purple"
-          icon={FileCode2}
-          label="Template Library"
-          value={templates.length}
-          delta="Manage"
-          onClick={() => onNavigate('templates')}
-        />
-        <AccentStatCard
-          tone="amber"
-          icon={FolderOpen}
-          label="Document Centre"
-          value={documents.length}
-          delta="Folders"
-          onClick={() => onNavigate('documents')}
-        />
-      </section>
+      <ChamberRevealSection>
+        <section aria-label="Chamber Metrics Overview" className="chamber-stagger grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
+          <AccentStatCard
+            tone="blue"
+            icon={Scale}
+            label="Total Cases"
+            value={cases.length}
+            delta={`${highCourtMattersCount} High Court`}
+            onClick={() => onNavigate('calendar')}
+          />
+          <AccentStatCard
+            tone="green"
+            icon={ScrollText}
+            label="Active Matters"
+            value={activeMatters.length}
+            delta={`${approvedDraftsCount} Approved`}
+            onClick={() => onNavigate('studio')}
+          />
+          <AccentStatCard
+            tone="purple"
+            icon={FileCode2}
+            label="Template Library"
+            value={templates.length}
+            delta="Manage"
+            onClick={() => onNavigate('templates')}
+          />
+          <AccentStatCard
+            tone="amber"
+            icon={FolderOpen}
+            label="Document Centre"
+            value={documents.length}
+            delta="Folders"
+            onClick={() => onNavigate('documents')}
+          />
+        </section>
+      </ChamberRevealSection>
 
       {/* Main Split: Active Matters + Quick Drafting */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Active Matters & Recent Drafts (8 cols) */}
         <div className="lg:col-span-8 space-y-5">
           {/* Active Matters List */}
-          <SurfaceCard padding="none" className="overflow-hidden">
+          <ChamberRevealSection>
+            <SurfaceCard padding="none" className="overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-4">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-[#1677FF]/15 border border-blue-200/80 dark:border-[#1677FF]/30 flex items-center justify-center text-[#1677FF] dark:text-[#60A5FA] shrink-0">
@@ -421,9 +425,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             )}
           </SurfaceCard>
+          </ChamberRevealSection>
 
           {/* Recent Drafts */}
-          <SurfaceCard padding="none" className="overflow-hidden">
+          <ChamberRevealSection delay={0.05}>
+            <SurfaceCard padding="none" className="overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-4">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-[#16A34A]/15 border border-emerald-200/80 dark:border-[#16A34A]/30 flex items-center justify-center text-[#16A34A] dark:text-emerald-400 shrink-0">
@@ -509,13 +515,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </table>
               </ChamberTable>
             )}
-          </SurfaceCard>
+            </SurfaceCard>
+          </ChamberRevealSection>
         </div>
 
         {/* Right Column (4 cols): Quick Drafting + Recently Accessed Documents + Approved Templates */}
         <div className="lg:col-span-4 space-y-5">
           {/* Quick Drafting */}
-          <SurfaceCard padding="md">
+          <ChamberRevealSection>
+            <SurfaceCard padding="md">
             <SectionHeader
               title="Quick Drafting"
               subtitle="Start a structured petition in English or Hindi using chamber formats."
@@ -589,10 +597,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <ArrowRight className="w-3.5 h-3.5" />
               </ChamberButton>
             </form>
-          </SurfaceCard>
+            </SurfaceCard>
+          </ChamberRevealSection>
 
           {/* Recently Accessed Documents */}
-          <SurfaceCard padding="none" className="overflow-hidden">
+          <ChamberRevealSection delay={0.05}>
+            <SurfaceCard padding="none" className="overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <FolderOpen className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA] shrink-0" />
@@ -650,10 +660,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 ))}
               </div>
             )}
-          </SurfaceCard>
+            </SurfaceCard>
+          </ChamberRevealSection>
 
           {/* Approved Templates Snapshot */}
-          <SurfaceCard padding="none" className="overflow-hidden">
+          <ChamberRevealSection delay={0.08}>
+            <SurfaceCard padding="none" className="overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <FileCode2 className="w-4 h-4 text-[#B4882E] dark:text-[#60A5FA] shrink-0" />
@@ -694,7 +706,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 ))}
               </div>
             )}
-          </SurfaceCard>
+            </SurfaceCard>
+          </ChamberRevealSection>
         </div>
       </div>
     </div>

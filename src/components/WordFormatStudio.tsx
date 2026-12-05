@@ -18,8 +18,11 @@ import {
   ChamberBadge,
   ChamberButton,
   ChamberInput,
+  ChamberProgressBar,
   ChamberSelect,
+  ChamberSkeleton,
   EmptyState,
+  SegmentedTabs,
   StatusNotice,
   SurfaceCard,
 } from './ui/ChamberPrimitives';
@@ -884,6 +887,8 @@ export const WordFormatStudio: React.FC<WordFormatStudioProps> = ({
         </div>
       </SurfaceCard>
 
+      <ChamberProgressBar active={isLoadingTemplate || isSaving} />
+
       {studioError && (
         <StatusNotice tone="error" message={studioError} />
       )}
@@ -1041,31 +1046,18 @@ export const WordFormatStudio: React.FC<WordFormatStudioProps> = ({
 
               {/* Scope Switch + Original Format Indicator */}
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <div className="flex items-center bg-slate-200/80 dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] p-0.5 rounded-xl">
-                  <button
-                    type="button"
-                    onClick={() => setSpacingScope('global')}
-                    className={`px-2.5 py-1 text-[11px] font-medium rounded-lg whitespace-nowrap shrink-0 transition-colors ${
-                      spacingScope === 'global'
-                        ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white shadow-xs'
-                        : 'text-slate-600 dark:text-[#A1A1AA]'
-                    }`}
-                  >
-                    Whole Document
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!selectedNode}
-                    onClick={() => setSpacingScope('block')}
-                    className={`px-2.5 py-1 text-[11px] font-medium rounded-lg whitespace-nowrap shrink-0 disabled:opacity-40 transition-colors ${
-                      spacingScope === 'block'
-                        ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white shadow-xs'
-                        : 'text-slate-600 dark:text-[#A1A1AA]'
-                    }`}
-                  >
-                    Selected Block
-                  </button>
-                </div>
+                <SegmentedTabs
+                  size="sm"
+                  value={spacingScope}
+                  onChange={(id) => {
+                    if (id === 'block' && !selectedNode) return;
+                    setSpacingScope(id);
+                  }}
+                  options={[
+                    { id: 'global', label: 'Whole Document' },
+                    { id: 'block', label: 'Selected Block', disabled: !selectedNode },
+                  ]}
+                />
 
                 <ChamberButton
                   variant="secondary"
@@ -1243,8 +1235,13 @@ export const WordFormatStudio: React.FC<WordFormatStudioProps> = ({
               {/* Scrollable Desk + Ruler + Paper Sheet */}
               <div className="p-5 overflow-auto max-h-[760px] flex-1">
                 {isLoadingTemplate ? (
-                  <div className="bg-white border border-slate-300 p-10 mx-auto max-w-[210mm] text-center text-xs text-slate-500">
-                    Loading document layout, spacing rules, and structural classification...
+                  <div className="bg-white dark:bg-[#0B0B0B] border border-slate-300 dark:border-[#20232B] rounded-xl p-10 mx-auto max-w-[210mm] space-y-3 text-center text-xs text-slate-500">
+                    <ChamberSkeleton className="h-5 w-2/3 mx-auto" />
+                    <ChamberSkeleton className="h-4 w-full" />
+                    <ChamberSkeleton className="h-4 w-11/12" />
+                    <ChamberSkeleton className="h-4 w-4/5" />
+                    <ChamberSkeleton className="h-4 w-full" />
+                    <div className="pt-2">Loading document layout, spacing rules, and structural classification...</div>
                   </div>
                 ) : (
                   <>
@@ -1454,29 +1451,18 @@ export const WordFormatStudio: React.FC<WordFormatStudioProps> = ({
                 </div>
 
                 {/* Single-line Category Filter Tabs */}
-                <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 dark:bg-[#0B0B0B] border border-slate-200 dark:border-[#20232B] rounded-xl text-[11px]">
-                  {(
-                    [
-                      { id: 'all', label: `All (${categoryCounts.all})` },
-                      { id: 'constant', label: `1. Const (${categoryCounts.constant})` },
-                      { id: 'changeable', label: `2. Change (${categoryCounts.changeable})` },
-                      { id: 'replaceable', label: `3. Replace (${categoryCounts.replaceable})` },
-                    ] as const
-                  ).map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setCategoryFilter(tab.id)}
-                      className={`py-1.5 px-1.5 font-medium rounded-lg truncate whitespace-nowrap shrink-0 transition-colors ${
-                        categoryFilter === tab.id
-                          ? 'bg-[#0A1628] dark:bg-[#1677FF] text-white shadow-xs'
-                          : 'text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedTabs
+                  size="sm"
+                  value={categoryFilter}
+                  onChange={(id) => setCategoryFilter(id)}
+                  className="w-full"
+                  options={[
+                    { id: 'all', label: `All (${categoryCounts.all})` },
+                    { id: 'constant', label: `1. Const (${categoryCounts.constant})` },
+                    { id: 'changeable', label: `2. Change (${categoryCounts.changeable})` },
+                    { id: 'replaceable', label: `3. Replace (${categoryCounts.replaceable})` },
+                  ]}
+                />
 
                 {categoryFilter !== 'all' ? (
                   <p className="text-[11px] text-slate-600 dark:text-[#A1A1AA] leading-relaxed">

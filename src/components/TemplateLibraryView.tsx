@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlignCenter,
   AlignJustify,
@@ -30,6 +31,8 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  CHAMBER_DURATION,
+  CHAMBER_EASE,
   ChamberBadge,
   ChamberButton,
   ChamberHeroBanner,
@@ -851,28 +854,48 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
         />
       </div>
 
+      <AnimatePresence mode="wait" initial={false}>
       {domainTab === 'district_court' && (
-        <div className="chamber-stage-enter">
+        <motion.div
+          key="domain-district"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+        >
           <DistrictTemplatesManager
             readOnly={readOnly}
             onLogAudit={onLogAudit}
             onCountChange={setDistrictCount}
           />
-        </div>
+        </motion.div>
       )}
 
       {domainTab === 'petty' && (
-        <div className="chamber-stage-enter">
+        <motion.div
+          key="domain-petty"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+        >
           <PettyTemplatesManager
             readOnly={readOnly}
             onLogAudit={onLogAudit}
             onCountChange={setPettyCount}
           />
-        </div>
+        </motion.div>
       )}
 
       {domainTab === 'high_court' && (
-        <div className="space-y-4 chamber-stage-enter">
+        <motion.div
+          key="domain-hc"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+          className="space-y-4"
+        >
           {/* Top Mode Navigation (High Court) */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <SegmentedTabs
@@ -2324,8 +2347,9 @@ export const TemplateLibraryView: React.FC<TemplateLibraryViewProps> = ({
           />
         )}
       </ModalShell>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };

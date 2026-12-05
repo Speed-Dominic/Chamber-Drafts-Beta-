@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowDown,
   ArrowUp,
@@ -24,8 +25,12 @@ import {
 } from 'lucide-react';
 import '../styles.css';
 import {
+  CHAMBER_DURATION,
+  CHAMBER_EASE,
   ChamberBadge,
   ChamberButton,
+  ChamberProgressBar,
+  ChamberSkeleton,
   ModalShell,
   SegmentedTabs,
   StatusNotice,
@@ -411,8 +416,12 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
 
   if (loading) {
     return (
-      <SurfaceCard padding="lg" className="text-center text-sm text-slate-600 dark:text-slate-300 chamber-stage-enter">
-        Loading Petty Workspace (विविध / पेटी कार्य)...
+      <SurfaceCard padding="lg" className="space-y-4">
+        <ChamberProgressBar active label="Loading Petty Workspace (विविध / पेटी कार्य)..." />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <ChamberSkeleton className="h-28 w-full rounded-2xl" />
+          <ChamberSkeleton className="h-28 w-full rounded-2xl" />
+        </div>
       </SurfaceCard>
     );
   }
@@ -2332,38 +2341,57 @@ export const PettyDraftingView: React.FC<PettyDraftingViewProps> = ({
       </ModalShell>
 
       {/* FINAL CHECK MODAL */}
-      {showFinalCheckModal.open && (
-        <div className="fixed inset-0 z-50 bg-slate-950/60 dark:bg-black/80 backdrop-blur-sm chamber-backdrop-enter flex items-center justify-center p-4">
-          <div className="max-w-2xl w-full relative chamber-modal-enter">
-            <button
-              type="button"
-              onClick={() => setShowFinalCheckModal({ open: false })}
-              className="absolute top-3 right-3 p-1.5 rounded-xl bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-600 dark:text-slate-300 z-10"
-              aria-label="Close"
+      <AnimatePresence>
+        {showFinalCheckModal.open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: CHAMBER_DURATION.fast, ease: CHAMBER_EASE }}
+            className="fixed inset-0 z-50 bg-slate-950/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setShowFinalCheckModal({ open: false });
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 6 }}
+              transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+              className="max-w-2xl w-full relative"
             >
-              <X className="w-4 h-4" />
-            </button>
-            <PettyFinalCheckPanel
-              language={activeDoc.language}
-              issues={finalCheckIssues}
-              onFixDoubledSpaces={() => updateDoc((p) => cleanPettyDoubledSpaces(p))}
-              onFixHindiPunctuation={() => updateDoc((p) => cleanPettyHindiPunctuation(p))}
-              exportActionLabel={
-                showFinalCheckModal.pendingAction === 'docx'
-                  ? isHindi ? 'DOCX डाउनलोड करें' : 'Download DOCX'
-                  : showFinalCheckModal.pendingAction === 'pdf'
-                    ? isHindi ? 'PDF प्रिंट खोलें' : 'Open PDF Print'
+              <button
+                type="button"
+                onClick={() => setShowFinalCheckModal({ open: false })}
+                className="absolute top-3 right-3 p-1.5 rounded-xl bg-slate-100 dark:bg-[#101010] border border-slate-200 dark:border-[#20232B] text-slate-600 dark:text-slate-300 active:scale-95 transition-all z-10"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              <PettyFinalCheckPanel
+                language={activeDoc.language}
+                issues={finalCheckIssues}
+                onFixDoubledSpaces={() => updateDoc((p) => cleanPettyDoubledSpaces(p))}
+                onFixHindiPunctuation={() => updateDoc((p) => cleanPettyHindiPunctuation(p))}
+                exportActionLabel={
+                  showFinalCheckModal.pendingAction === 'docx'
+                    ? isHindi ? 'DOCX डाउनलोड करें' : 'Download DOCX'
+                    : showFinalCheckModal.pendingAction === 'pdf'
+                      ? isHindi ? 'PDF प्रिंट खोलें' : 'Open PDF Print'
+                      : undefined
+                }
+                onProceedExport={
+                  showFinalCheckModal.pendingAction
+                    ? () => void handleExportAction(showFinalCheckModal.pendingAction!, true)
                     : undefined
-              }
-              onProceedExport={
-                showFinalCheckModal.pendingAction
-                  ? () => void handleExportAction(showFinalCheckModal.pendingAction!, true)
-                  : undefined
-              }
-            />
-          </div>
-        </div>
-      )}
+                }
+              />
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

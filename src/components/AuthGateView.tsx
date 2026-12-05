@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   KeyRound,
   Laptop,
@@ -18,9 +19,12 @@ import {
   setupInitialAdmin,
 } from '../services/centralVaultClient';
 import {
+  CHAMBER_DURATION,
+  CHAMBER_EASE,
   ChamberBadge,
   ChamberButton,
   ChamberInput,
+  ChamberProgressBar,
   ChamberSelect,
   SegmentedTabs,
   StatusNotice,
@@ -310,10 +314,20 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
 
         {errorMsg && <StatusNotice tone="error" message={errorMsg} />}
         {infoMsg && <StatusNotice tone="success" message={infoMsg} />}
+        <ChamberProgressBar active={busy} />
 
+        <AnimatePresence mode="wait" initial={false}>
         {/* TAB 1: LOGIN */}
         {activeTab === 'login' && (
-          <form onSubmit={handleLogin} className="space-y-4 chamber-stage-enter">
+          <motion.form
+            key="login"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+            onSubmit={handleLogin}
+            className="space-y-4"
+          >
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                 Username
@@ -377,12 +391,20 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
                 using an invitation code issued by your administrator.
               </p>
             )}
-          </form>
+          </motion.form>
         )}
 
         {/* TAB 2: REGISTER DEVICE */}
         {activeTab === 'register_device' && (
-          <form onSubmit={handleRegisterDevice} className="space-y-3.5 chamber-stage-enter">
+          <motion.form
+            key="register_device"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+            onSubmit={handleRegisterDevice}
+            className="space-y-3.5"
+          >
             <div>
               <label className="block text-xs font-medium text-slate-700 dark:text-[#A1A1AA] mb-1">
                 Administrator Invitation Code
@@ -447,12 +469,20 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
               <KeyRound className="w-4 h-4" />
               <span>{busy ? 'Submitting Request...' : 'Request Device Authorization'}</span>
             </ChamberButton>
-          </form>
+          </motion.form>
         )}
 
         {/* TAB 3: INITIAL ADMIN SETUP */}
         {activeTab === 'setup_admin' && sessionState.needsInitialAdminSetup && (
-          <form onSubmit={handleSetupAdmin} className="space-y-3.5 chamber-stage-enter">
+          <motion.form
+            key="setup_admin"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+            onSubmit={handleSetupAdmin}
+            className="space-y-3.5"
+          >
             <StatusNotice
               tone="info"
               message="Create the primary Administrator account for this Windows Chamber server. Passwords are hashed locally with Argon2id."
@@ -511,8 +541,9 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
               <UserPlus className="w-4 h-4" />
               <span>Initialize Chamber Administrator &amp; Sign In</span>
             </ChamberButton>
-          </form>
+          </motion.form>
         )}
+        </AnimatePresence>
       </SurfaceCard>
     </div>
   );

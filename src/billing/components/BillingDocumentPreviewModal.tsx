@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 import { Download, Printer, Share2, X } from 'lucide-react';
 import {
   downloadBillingPdf,
@@ -7,7 +8,11 @@ import {
   type BillingPdfPayload,
 } from '../billingPdfGenerator';
 import { amountToIndianWords, formatINR, formatIsoDateDisplay } from '../utils';
-import { ChamberButton } from '../../components/ui/ChamberPrimitives';
+import {
+  CHAMBER_DURATION,
+  CHAMBER_EASE,
+  ChamberButton,
+} from '../../components/ui/ChamberPrimitives';
 
 interface BillingDocumentPreviewModalProps {
   payload: BillingPdfPayload;
@@ -140,8 +145,25 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 chamber-backdrop-enter">
-      <div className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#20232B] rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden chamber-modal-enter">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: CHAMBER_DURATION.fast, ease: CHAMBER_EASE }}
+      className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 6 }}
+        transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+        className="bg-white dark:bg-[#080808] border border-slate-200/90 dark:border-[#7DD3FC]/25 rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden"
+      >
         {/* Top Controls Bar */}
         <div className="px-4 sm:px-6 py-3.5 bg-[#0A1628] dark:bg-[#0B0B0B] border-b border-transparent dark:border-[#20232B] text-white flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
@@ -474,8 +496,8 @@ export const BillingDocumentPreviewModal: React.FC<BillingDocumentPreviewModalPr
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };
 

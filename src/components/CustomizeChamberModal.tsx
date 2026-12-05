@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
   Cpu,
   Eye,
   EyeOff,
@@ -19,9 +19,13 @@ import {
 import { SecuritySettings } from '../types/legal';
 import { buildAiRequestHeaders, maskApiKeyPreview } from '../services/aiClient';
 import {
+  CHAMBER_DURATION,
+  CHAMBER_EASE,
+  ChamberAccordion,
   ChamberBadge,
   ChamberButton,
   ChamberInput,
+  ChamberProgressBar,
   ModalShell,
   SegmentedTabs,
   StatusNotice,
@@ -37,6 +41,7 @@ export interface AiServerStatus {
 }
 
 interface CustomizeChamberModalProps {
+  open?: boolean;
   initialTab?: 'theme' | 'ai';
   settings: SecuritySettings;
   aiServerStatus: AiServerStatus;
@@ -51,6 +56,7 @@ interface CustomizeChamberModalProps {
 }
 
 export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
+  open = true,
   initialTab = 'theme',
   settings,
   aiServerStatus,
@@ -72,6 +78,12 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
     type: 'success' | 'error' | 'info';
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setActiveTab(initialTab);
+    }
+  }, [open, initialTab]);
 
   useEffect(() => {
     setApiKeyInput(settings.customGeminiApiKey || '');
@@ -238,7 +250,7 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
 
   return (
     <ModalShell
-      open
+      open={open}
       onClose={onClose}
       title="Chamber Preferences & AI Access"
       subtitle="Customize display theme, workspace density, and server-side AI configuration."
@@ -259,8 +271,18 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
           ]}
         />
 
+        <ChamberProgressBar active={isTesting || isSavingKey || isVerifyingKey} />
+
+        <AnimatePresence mode="wait" initial={false}>
         {activeTab === 'theme' ? (
-          <div className="space-y-5 chamber-stage-enter">
+          <motion.div
+            key="theme"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+            className="space-y-5"
+          >
             <div>
               <div className="text-xs font-semibold text-[#0A1628] dark:text-white mb-3">
                 Color Theme
@@ -373,9 +395,16 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                 {isCompact ? 'Compact: On' : 'Standard'}
               </ChamberButton>
             </SurfaceCard>
-          </div>
+          </motion.div>
         ) : (
-          <div className="space-y-5 chamber-stage-enter">
+          <motion.div
+            key="ai"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+            className="space-y-5"
+          >
             {/* Live Server API Status */}
             <SurfaceCard padding="sm" className="bg-slate-50/70 dark:bg-[#0B0B0B] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -523,29 +552,29 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
             </form>
 
             {/* Optional .env Fallback Note */}
-            <div className="rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B]">
+            <div className="rounded-xl border border-slate-200 dark:border-[#20232B] bg-slate-50/70 dark:bg-[#0B0B0B] overflow-hidden">
               <button
                 type="button"
                 onClick={() => setShowEnvFallback((prev) => !prev)}
                 className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white transition-colors"
               >
                 <span>Optional: Server .env Fallback Configuration</span>
-                {showEnvFallback ? (
-                  <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
-                ) : (
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                )}
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    showEnvFallback ? 'rotate-180' : ''
+                  }`}
+                />
               </button>
-              {showEnvFallback && (
+              <ChamberAccordion open={showEnvFallback}>
                 <div className="px-3.5 pb-3.5 space-y-2 border-t border-slate-200 dark:border-[#20232B] pt-2.5">
                   <p className="text-[11px] text-slate-600 dark:text-[#A1A1AA] leading-relaxed">
                     When no in-app key is entered (or after clicking <strong>Clear Key</strong>), Chamber Draft automatically falls back to <span className="font-mono-tabular">GEMINI_API_KEY</span> from your server environment variables if configured.
                   </p>
-                  <div className="p-2.5 rounded-xl bg-slate-900 dark:bg-black border border-slate-800 dark:border-[#20232B] text-[11px] font-mono-tabular text-[#C59B43] dark:text-[#60A5FA]">
+                  <div className="p-2.5 rounded-xl bg-slate-900 dark:bg-black border border-slate-800 dark:border-[#20232B] text-[11px] font-mono-tabular text-[#C59B43] dark:text-[#7DD3FC]">
                     GEMINI_API_KEY=AIzaSy_your_server_key_here
                   </div>
                 </div>
-              )}
+              </ChamberAccordion>
             </div>
 
             {/* AI Redaction & Confirmation Policy */}
@@ -585,8 +614,9 @@ export const CustomizeChamberModal: React.FC<CustomizeChamberModalProps> = ({
                 </span>
               </label>
             </div>
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </div>
     </ModalShell>
   );

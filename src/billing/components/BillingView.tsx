@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   BellRing,
@@ -65,11 +66,15 @@ import {
 import { BillingDocumentPreviewModal } from './BillingDocumentPreviewModal';
 import {
   AccentStatCard,
+  CHAMBER_DURATION,
+  CHAMBER_EASE,
   ChamberBadge,
   ChamberButton,
   ChamberHeroBanner,
   ChamberInput,
+  ChamberProgressBar,
   ChamberSelect,
+  ChamberSkeleton,
   EmptyState,
   ModalShell,
   SegmentedTabs,
@@ -404,8 +409,15 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
 
   if (loading && !data) {
     return (
-      <SurfaceCard padding="lg" className="text-center text-sm text-slate-500 dark:text-slate-400">
-        Loading Chamber Billing Module...
+      <SurfaceCard padding="lg" className="space-y-4">
+        <ChamberProgressBar active label="Loading Chamber Billing Module..." />
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <ChamberSkeleton className="h-20 w-full rounded-2xl" />
+          <ChamberSkeleton className="h-20 w-full rounded-2xl" />
+          <ChamberSkeleton className="h-20 w-full rounded-2xl" />
+          <ChamberSkeleton className="h-20 w-full rounded-2xl" />
+        </div>
+        <ChamberSkeleton className="h-44 w-full rounded-2xl" />
       </SurfaceCard>
     );
   }
@@ -475,9 +487,19 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
         </StatusNotice>
       )}
 
+      <ChamberProgressBar active={loading && Boolean(data)} />
+
+      <AnimatePresence mode="wait" initial={false}>
       {/* ==================== DASHBOARD TAB ==================== */}
       {activeTab === 'dashboard' && (
-        <div className="space-y-5">
+        <motion.div
+          key="billing-dashboard"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+          className="space-y-5"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 chamber-stagger">
             <AccentStatCard
               accent="blue"
@@ -661,12 +683,19 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
               </div>
             </SurfaceCard>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* ==================== DOCUMENTS TAB ==================== */}
       {activeTab === 'documents' && (
-        <div className="space-y-4">
+        <motion.div
+          key="billing-documents"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+          className="space-y-4"
+        >
           {/* Search & Filters Bar */}
           <SurfaceCard padding="sm" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
             <div className="lg:col-span-2 relative">
@@ -964,12 +993,19 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
               </tbody>
             </table>
           </SurfaceCard>
-        </div>
+        </motion.div>
       )}
 
       {/* ==================== CLIENTS & LEDGER TAB ==================== */}
       {activeTab === 'ledger' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <motion.div
+          key="billing-ledger"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+          className="grid grid-cols-1 lg:grid-cols-3 gap-5"
+        >
           {/* Left: Clients & Cases Directory */}
           <SurfaceCard padding="none" className="overflow-hidden flex flex-col">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between">
@@ -1166,28 +1202,39 @@ export const BillingView: React.FC<BillingViewProps> = ({ cases }) => {
               </SurfaceCard>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* ==================== SETTINGS TAB ==================== */}
       {activeTab === 'settings' && (
-        <BillingSettingsPanel
-          settings={data.settings}
-          onSave={async (patch) => {
-            await updateBillingSettings(patch);
-            await loadBilling();
-            setNotice('Billing settings and Page 2 Terms & Conditions updated.');
-          }}
-        />
+        <motion.div
+          key="billing-settings"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: CHAMBER_DURATION.base, ease: CHAMBER_EASE }}
+        >
+          <BillingSettingsPanel
+            settings={data.settings}
+            onSave={async (patch) => {
+              await updateBillingSettings(patch);
+              await loadBilling();
+              setNotice('Billing settings and Page 2 Terms & Conditions updated.');
+            }}
+          />
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* ==================== MODALS ==================== */}
-      {previewPayload && (
-        <BillingDocumentPreviewModal
-          payload={previewPayload}
-          onClose={() => setPreviewPayload(null)}
-        />
-      )}
+      <AnimatePresence>
+        {previewPayload && (
+          <BillingDocumentPreviewModal
+            payload={previewPayload}
+            onClose={() => setPreviewPayload(null)}
+          />
+        )}
+      </AnimatePresence>
 
       {showClientModal && (
         <ClientEditorModal

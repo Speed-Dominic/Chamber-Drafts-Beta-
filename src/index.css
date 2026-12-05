@@ -49,6 +49,9 @@
     --type-title-sm: 16px;
     --type-title-md: 20px;
     --type-title-lg: 24px;
+    --chamber-ice: #7DD3FC;
+    --chamber-ice-glow: rgba(125, 211, 252, 0.24);
+    --chamber-ease: cubic-bezier(0.22, 1, 0.36, 1);
     color-scheme: light;
   }
 
@@ -66,7 +69,13 @@
     --chamber-accent: #1677FF;
     --chamber-accent-hover: #2B85FF;
     --chamber-accent-text: #FFFFFF;
+    --chamber-ice: #7DD3FC;
+    --chamber-ice-glow: rgba(125, 211, 252, 0.22);
     color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
@@ -75,7 +84,7 @@
     color: var(--chamber-text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 200ms var(--chamber-ease), color 200ms var(--chamber-ease);
   }
 
   .dark body {
@@ -83,14 +92,26 @@
     color: #FFFFFF;
   }
 
-  /* Optical legibility & focus ring polish */
+  /* Optical legibility & animated icy-blue focus ring polish */
+  button,
+  input,
+  select,
+  textarea,
+  a {
+    transition:
+      box-shadow 200ms var(--chamber-ease),
+      outline-offset 180ms var(--chamber-ease),
+      border-color 200ms var(--chamber-ease);
+  }
+
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible,
   a:focus-visible {
-    outline: 2px solid #C59B43;
+    outline: 2px solid #7DD3FC;
     outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(125, 211, 252, 0.18);
   }
 
   .dark button:focus-visible,
@@ -98,8 +119,9 @@
   .dark select:focus-visible,
   .dark textarea:focus-visible,
   .dark a:focus-visible {
-    outline: 2px solid #1677FF;
+    outline: 2px solid #7DD3FC;
     outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(125, 211, 252, 0.22);
   }
 }
 
@@ -329,7 +351,7 @@
 @keyframes chamberStageEnter {
   0% {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   100% {
     opacity: 1;
@@ -338,10 +360,85 @@
 }
 
 .chamber-stage-enter {
-  animation: chamberStageEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: chamberStageEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes chamberShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes chamberProgressSlide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.chamber-skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.chamber-skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(125, 211, 252, 0.22) 50%,
+    transparent 100%
+  );
+  animation: chamberShimmer 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.dark .chamber-skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(125, 211, 252, 0.14) 50%,
+    transparent 100%
+  );
+}
+
+.chamber-progress-indeterminate {
+  animation: chamberProgressSlide 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+/* Focus-within label highlight for forms */
+.chamber-field-group label {
+  transition: color 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.chamber-field-group:focus-within label {
+  color: #0284C7;
+}
+
+.dark .chamber-field-group:focus-within label {
+  color: #7DD3FC;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+
   .chamber-intro-emblem,
   .chamber-intro-collar,
   .chamber-intro-band-left,
@@ -355,6 +452,8 @@
   .chamber-popover-enter,
   .chamber-stagger > *,
   .chamber-stat-wave,
+  .chamber-skeleton-shimmer::after,
+  .chamber-progress-indeterminate,
   .workplan-wave-front,
   .workplan-wave-back,
   .workplan-overdue-pulse {
@@ -369,7 +468,7 @@
 @keyframes chamberModalEnter {
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.982);
+    transform: translateY(8px) scale(0.96);
   }
   100% {
     opacity: 1;
@@ -389,7 +488,7 @@
 @keyframes chamberPopoverEnter {
   0% {
     opacity: 0;
-    transform: translateY(-4px) scale(0.985);
+    transform: translateY(-4px) scale(0.96);
   }
   100% {
     opacity: 1;
@@ -408,35 +507,55 @@
 }
 
 .chamber-modal-enter {
-  animation: chamberModalEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: chamberModalEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .chamber-backdrop-enter {
-  animation: chamberBackdropEnter 180ms ease-out both;
+  animation: chamberBackdropEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .chamber-popover-enter {
-  animation: chamberPopoverEnter 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: chamberPopoverEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .chamber-stagger > * {
-  animation: chamberStageEnter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: chamberStageEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .chamber-stagger > *:nth-child(2) {
-  animation-delay: 35ms;
+  animation-delay: 40ms;
 }
 
 .chamber-stagger > *:nth-child(3) {
-  animation-delay: 70ms;
+  animation-delay: 80ms;
 }
 
 .chamber-stagger > *:nth-child(4) {
-  animation-delay: 105ms;
+  animation-delay: 120ms;
 }
 
 .chamber-stagger > *:nth-child(5) {
-  animation-delay: 140ms;
+  animation-delay: 160ms;
+}
+
+.chamber-stagger > *:nth-child(6) {
+  animation-delay: 200ms;
+}
+
+.chamber-stagger > *:nth-child(7) {
+  animation-delay: 240ms;
+}
+
+.chamber-stagger > *:nth-child(8) {
+  animation-delay: 280ms;
+}
+
+.chamber-stagger > *:nth-child(9) {
+  animation-delay: 320ms;
+}
+
+.chamber-stagger > *:nth-child(10) {
+  animation-delay: 360ms;
 }
 
 .chamber-stat-wave {
@@ -445,16 +564,22 @@
 }
 
 .chamber-card-interactive {
-  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, box-shadow 220ms ease, background-color 180ms ease;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .chamber-card-interactive:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 26px -14px rgba(10, 22, 40, 0.22);
+  border-color: rgba(125, 211, 252, 0.65);
+  box-shadow: 0 10px 28px -12px rgba(14, 165, 233, 0.22), 0 0 0 1px rgba(125, 211, 252, 0.2);
 }
 
 .dark .chamber-card-interactive:hover {
-  box-shadow: 0 12px 30px -12px rgba(22, 119, 255, 0.26);
+  border-color: rgba(125, 211, 252, 0.55);
+  box-shadow: 0 14px 32px -12px rgba(125, 211, 252, 0.2), 0 0 0 1px rgba(125, 211, 252, 0.22);
 }
 
 @keyframes workplanWaveSlideFront {

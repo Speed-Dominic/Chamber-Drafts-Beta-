@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
+  ChevronDown,
   ClipboardList,
   Download,
   FileCheck2,
@@ -14,10 +15,12 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  ChamberAccordion,
   ChamberBadge,
   ChamberButton,
   ChamberHeroBanner,
   ChamberInput,
+  ChamberProgressBar,
   ChamberSelect,
   ChamberTextarea,
   EmptyState,
@@ -138,6 +141,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
 
   const [isUploadingFormat, setIsUploadingFormat] = useState(false);
   const [showSlotMapper, setShowSlotMapper] = useState(false);
+  const [showOptionalFields, setShowOptionalFields] = useState(false);
   const [isGeneratingOutput, setIsGeneratingOutput] = useState(false);
   const [isPolishingUrgency, setIsPolishingUrgency] = useState(false);
 
@@ -783,8 +787,9 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
       )}
 
       {/* Inline Field Slot Mapper for Uploaded Constant Format */}
-      {mentionMemoFormat && showSlotMapper && (
-        <SurfaceCard className="chamber-stage-enter space-y-3.5">
+      <ChamberAccordion open={Boolean(mentionMemoFormat && showSlotMapper)}>
+      {mentionMemoFormat && (
+        <SurfaceCard className="space-y-3.5">
           <SectionHeader
             title="Uploaded Format Slot Mapping"
             subtitle="Choose which lines or table cells in your uploaded file stay fixed verbatim and which ones receive the Mention Memo details."
@@ -949,6 +954,7 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
           </div>
         </SurfaceCard>
       )}
+      </ChamberAccordion>
 
       {/* Main Two-Column Generator + Single-Page Preview */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -971,6 +977,8 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
               </ChamberButton>
             }
           />
+
+          <ChamberProgressBar active={isUploadingFormat || isGeneratingOutput || isPolishingUrgency} />
 
           {/* Load from Existing Chamber Matter */}
           <div>
@@ -1382,79 +1390,91 @@ export const MentionMemoView: React.FC<MentionMemoViewProps> = ({
           </div>
 
           {/* Optional Extra Fields (for custom uploaded formats) */}
-          <details className="pt-2 border-t border-slate-100 dark:border-[#20232B]">
-            <summary className="text-xs font-medium text-slate-600 dark:text-[#A1A1AA] cursor-pointer select-none">
-              Additional Optional Fields (for custom uploaded templates)
-            </summary>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Registered Case No. (if different)
-                </label>
-                <ChamberInput
-                  inputSize="sm"
-                  type="text"
-                  value={values.caseNumber}
-                  onChange={(e) => setValues((prev) => ({ ...prev, caseNumber: e.target.value }))}
-                  placeholder="e.g. M.Cr.C. No. 4120 / 2026"
-                />
+          <div className="pt-2 border-t border-slate-100 dark:border-[#20232B]">
+            <button
+              type="button"
+              onClick={() => setShowOptionalFields((prev) => !prev)}
+              aria-expanded={showOptionalFields}
+              className="w-full flex items-center justify-between gap-2 text-xs font-medium text-slate-600 dark:text-[#A1A1AA] hover:text-[#0A1628] dark:hover:text-white transition-colors py-1"
+            >
+              <span>Additional Optional Fields (for custom uploaded templates)</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  showOptionalFields ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+            <ChamberAccordion open={showOptionalFields}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Registered Case No. (if different)
+                  </label>
+                  <ChamberInput
+                    inputSize="sm"
+                    type="text"
+                    value={values.caseNumber}
+                    onChange={(e) => setValues((prev) => ({ ...prev, caseNumber: e.target.value }))}
+                    placeholder="e.g. M.Cr.C. No. 4120 / 2026"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Place
+                  </label>
+                  <ChamberInput
+                    inputSize="sm"
+                    type="text"
+                    value={values.place}
+                    onChange={(e) => setValues((prev) => ({ ...prev, place: e.target.value }))}
+                    placeholder="Jabalpur (M.P.)"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Bench / Court Room No.
+                  </label>
+                  <ChamberInput
+                    inputSize="sm"
+                    type="text"
+                    value={values.benchOrCourtRoom}
+                    onChange={(e) =>
+                      setValues((prev) => ({ ...prev, benchOrCourtRoom: e.target.value }))
+                    }
+                    placeholder="e.g. Court Room No. 04"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Cause List / Item No.
+                  </label>
+                  <ChamberInput
+                    inputSize="sm"
+                    type="text"
+                    value={values.listTypeAndItemNo}
+                    onChange={(e) =>
+                      setValues((prev) => ({ ...prev, listTypeAndItemNo: e.target.value }))
+                    }
+                    placeholder="e.g. Motion List / Item No. 18"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Enrollment No. / Mobile
+                  </label>
+                  <ChamberInput
+                    inputSize="sm"
+                    type="text"
+                    value={values.counselContact}
+                    onChange={(e) =>
+                      setValues((prev) => ({ ...prev, counselContact: e.target.value }))
+                    }
+                    placeholder="e.g. MP/1234/2018"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Place
-                </label>
-                <ChamberInput
-                  inputSize="sm"
-                  type="text"
-                  value={values.place}
-                  onChange={(e) => setValues((prev) => ({ ...prev, place: e.target.value }))}
-                  placeholder="Jabalpur (M.P.)"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Bench / Court Room No.
-                </label>
-                <ChamberInput
-                  inputSize="sm"
-                  type="text"
-                  value={values.benchOrCourtRoom}
-                  onChange={(e) =>
-                    setValues((prev) => ({ ...prev, benchOrCourtRoom: e.target.value }))
-                  }
-                  placeholder="e.g. Court Room No. 04"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Cause List / Item No.
-                </label>
-                <ChamberInput
-                  inputSize="sm"
-                  type="text"
-                  value={values.listTypeAndItemNo}
-                  onChange={(e) =>
-                    setValues((prev) => ({ ...prev, listTypeAndItemNo: e.target.value }))
-                  }
-                  placeholder="e.g. Motion List / Item No. 18"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Enrollment No. / Mobile
-                </label>
-                <ChamberInput
-                  inputSize="sm"
-                  type="text"
-                  value={values.counselContact}
-                  onChange={(e) =>
-                    setValues((prev) => ({ ...prev, counselContact: e.target.value }))
-                  }
-                  placeholder="e.g. MP/1234/2018"
-                />
-              </div>
-            </div>
-          </details>
+            </ChamberAccordion>
+          </div>
 
           {/* Custom Mapped Fields from Uploaded Format */}
           {customSlots.length > 0 && (

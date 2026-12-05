@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   Bell,
@@ -8,7 +9,12 @@ import {
   CheckCircle2,
   Clock,
 } from 'lucide-react';
-import { ChamberBadge, ChamberButton } from '../../components/ui/ChamberPrimitives';
+import {
+  CHAMBER_DURATION,
+  CHAMBER_EASE,
+  ChamberBadge,
+  ChamberButton,
+} from '../../components/ui/ChamberPrimitives';
 import type { WorkItem } from '../types';
 import {
   formatShortDate,
@@ -218,14 +224,19 @@ export const WorkplanNotificationsBell: React.FC<WorkplanNotificationsBellProps>
         )}
       </button>
 
-      {open &&
-        typeof document !== 'undefined' &&
+      {typeof document !== 'undefined' &&
         createPortal(
-          <div
-            ref={panelRef}
-            style={{ top: coords.top, right: coords.right }}
-            className="fixed w-88 max-w-[92vw] bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#20232B] rounded-2xl shadow-2xl overflow-hidden z-50"
-          >
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                ref={panelRef}
+                initial={{ opacity: 0, scale: 0.96, y: -4 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: -4 }}
+                transition={{ duration: CHAMBER_DURATION.fast, ease: CHAMBER_EASE }}
+                style={{ top: coords.top, right: coords.right, transformOrigin: 'top right' }}
+                className="fixed w-88 max-w-[92vw] bg-white dark:bg-[#080808] border border-slate-200 dark:border-[#7DD3FC]/25 rounded-2xl shadow-2xl overflow-hidden z-50"
+              >
             <div className="px-4 py-3 border-b border-slate-200 dark:border-[#20232B] flex items-center justify-between gap-2">
               <div>
                 <div className="text-xs font-semibold text-[#0A1628] dark:text-white">
@@ -312,7 +323,9 @@ export const WorkplanNotificationsBell: React.FC<WorkplanNotificationsBellProps>
                 </ChamberButton>
               )}
             </div>
-          </div>,
+          </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
     </>

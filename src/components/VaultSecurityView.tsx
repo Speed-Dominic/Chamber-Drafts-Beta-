@@ -37,6 +37,8 @@ import {
   ChamberBadge,
   ChamberButton,
   ChamberInput,
+  ChamberProgressBar,
+  ChamberRevealSection,
   StatusNotice,
   SurfaceCard,
 } from './ui/ChamberPrimitives';
@@ -298,6 +300,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
 
   return (
     <div className="space-y-6 chamber-stage-enter">
+      <ChamberProgressBar active={isTestingApi} />
       {notice && (
         <StatusNotice
           tone={notice.type}
@@ -308,6 +311,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
 
       {/* Account Session & Self-Service Password / 2FA (for authenticated multi-device users & admins) */}
       {isAuthenticatedUser && currentUser && (
+        <ChamberRevealSection>
         <SurfaceCard className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-[#20232B] pb-3">
             <div>
@@ -426,15 +430,18 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
             </div>
           </div>
         </SurfaceCard>
+        </ChamberRevealSection>
       )}
 
       {/* PART 3: NETWORK & DEVICE ACCESS SUBSECTION (Administrator Only) */}
       {isAdmin && sessionState && onSessionRefresh && onVaultRefresh && (
-        <NetworkDeviceAccessPanel
-          sessionState={sessionState}
-          onSessionRefresh={onSessionRefresh}
-          onVaultRefresh={onVaultRefresh}
-        />
+        <ChamberRevealSection>
+          <NetworkDeviceAccessPanel
+            sessionState={sessionState}
+            onSessionRefresh={onSessionRefresh}
+            onVaultRefresh={onVaultRefresh}
+          />
+        </ChamberRevealSection>
       )}
 
       {!isAdmin && (
@@ -444,7 +451,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
       )}
 
       {isAdmin && (
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <ChamberRevealSection className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left 6 Cols: Customization, AI Access, Profile & Chamber Lock */}
         <div className="lg:col-span-6 space-y-6">
           {/* Display Theme & Server AI Setup */}
@@ -783,7 +790,7 @@ export const VaultSecurityView: React.FC<VaultSecurityViewProps> = ({
             </div>
           </SurfaceCard>
         </div>
-      </div>
+      </ChamberRevealSection>
       )}
     </div>
   );
