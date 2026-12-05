@@ -3,8 +3,8 @@ import {
   BookOpen,
   Briefcase,
   CalendarDays,
+  ChevronDown,
   ClipboardList,
-  Cpu,
   FileCheck2,
   FileCode2,
   FileText,
@@ -16,15 +16,12 @@ import {
   Lock,
   LogOut,
   Menu,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Scale,
   Search,
   Server,
   ShieldCheck,
-  SlidersHorizontal,
-  Sun,
   Wifi,
   WifiOff,
   X,
@@ -37,13 +34,10 @@ interface SidebarProps {
   onSelectSection: (section: NavSection) => void;
   onOpenSearch: () => void;
   isOnline: boolean;
-  aiConfigured: boolean;
   settings: SecuritySettings;
   sessionState?: AuthSessionState | null;
   onLogout?: () => Promise<void>;
   onLockChamber: () => void;
-  onToggleTheme: () => void;
-  onOpenCustomize: (tab: 'theme' | 'ai') => void;
   counts: {
     cases: number;
     drafts: number;
@@ -105,13 +99,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectSection,
   onOpenSearch,
   isOnline,
-  aiConfigured,
   settings,
   sessionState,
   onLogout,
   onLockChamber,
-  onToggleTheme,
-  onOpenCustomize,
   counts,
 }) => {
   const isAmoled = settings.theme === 'amoled';
@@ -123,9 +114,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
       return false;
     }
   });
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(() => {
+    const defaults: Record<string, boolean> = {};
+    NAV_GROUPS.forEach((g) => {
+      defaults[g.groupLabel] = true;
+    });
+    try {
+      const raw = localStorage.getItem('chamber-sidebar-expanded-groups');
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, boolean>;
+        return { ...defaults, ...parsed };
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return defaults;
+  });
 
   const currentUser = sessionState?.currentUser;
-  const isAdmin = !currentUser || currentUser.role === 'admin';
+
+  useEffect(() => {
+    const activeGroup = NAV_GROUPS.find((g) =>
+      g.items.some((item) => item.id === activeSection)
+    );
+    if (!activeGroup) return;
+    setExpandedGroups((prev) => {
+      if (prev[activeGroup.groupLabel] !== false) return prev;
+      const next = { ...prev, [activeGroup.groupLabel]: true };
+      try {
+        localStorage.setItem('chamber-sidebar-expanded-groups', JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, [activeSection]);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -135,6 +158,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileMenuOpen]);
+
+  const toggleGroup = (groupLabel: string) => {
+    setExpandedGroups((prev) => {
+      const next = { ...prev, [groupLabel]: prev[groupLabel] === false };
+      try {
+        localStorage.setItem('chamber-sidebar-expanded-groups', JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const toggleDesktopCollapse = () => {
     setDesktopCollapsed((prev) => {
@@ -229,152 +264,114 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       )}
 
-      {/* Primary Grouped Navigation */}
+      {/* Primary Grouped Dropdown Navigation */}
       <nav
-        className={`flex-1 overflow-y-auto py-4 space-y-5 ${collapsed ? 'px-2' : 'px-3'}`}
+        className={`flex-1 overflow-y-auto py-4 space-y-3 ${collapsed ? 'px-2' : 'px-3'}`}
         aria-label="Chamber Navigation"
       >
-        {NAV_GROUPS.map((group) => (
-          <div key={group.groupLabel}>
-            {!collapsed && (
-              <div className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-400/80 dark:text-[#71717A]">
-                {group.groupLabel}
-              </div>
-            )}
-            <div className="space-y-1">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeSection === item.id;
-                const countNum = getCountForSection(item.id);
+        {NAV_GROUPS.map((group, groupIndex) => {
+          const isGroupOpen = collapsed || expandedGroups[group.groupLabel] !== false;
+          const hasActiveItem = group.items.some((item) => item.id === activeSection);
+          const groupPanelId = `nav-group-${group.groupLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNavClick(item.id)}
-                    title={collapsed ? item.label : undefined}
-                    aria-current={isActive ? 'page' : undefined}
-                    className={`w-full flex items-center ${
-                      collapsed ? 'justify-center px-2 py-2.5' : 'justify-between gap-2 px-3 py-2'
-                    } rounded-xl text-[13px] font-medium transition-all duration-150 text-left min-h-[40px] ${
-                      isActive
-                        ? 'bg-[#132644] text-amber-200 border border-[#C59B43]/40 dark:bg-gradient-to-r dark:from-[#1677FF] dark:to-[#0F52BA] dark:text-white dark:border-[#3B82F6]/45 dark:shadow-[0_6px_22px_-6px_rgba(22,119,255,0.6)]'
-                        : 'text-slate-300 dark:text-white/90 hover:text-white hover:bg-[#102038] dark:hover:bg-[#101010] hover:translate-x-0.5 border border-transparent'
-                    }`}
-                  >
-                    <span className={`flex items-center ${collapsed ? '' : 'gap-2.5 min-w-0'}`}>
-                      <Icon
-                        className={`w-4 h-4 shrink-0 ${
-                          isActive
-                            ? 'text-[#C59B43] dark:text-white'
-                            : 'text-slate-400 dark:text-[#60A5FA]/80'
-                        }`}
-                      />
-                      {!collapsed && <span className="block truncate">{item.label}</span>}
-                    </span>
-                    {!collapsed && countNum !== undefined && (
+          return (
+            <div
+              key={group.groupLabel}
+              className={
+                collapsed && groupIndex > 0
+                  ? 'pt-2.5 border-t border-[#182B49]/70 dark:border-[#20232B]/70'
+                  : ''
+              }
+            >
+              {!collapsed && (
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.groupLabel)}
+                  aria-expanded={isGroupOpen}
+                  aria-controls={groupPanelId}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg text-[10.5px] font-semibold uppercase tracking-[0.08em] text-slate-400/90 dark:text-[#71717A] hover:text-white dark:hover:text-white hover:bg-[#102038]/70 dark:hover:bg-[#101010] transition-colors"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="truncate">{group.groupLabel}</span>
+                    {!isGroupOpen && hasActiveItem && (
                       <span
-                        className={`text-[11px] font-sans tabular-nums shrink-0 ${
+                        aria-hidden="true"
+                        className="w-1.5 h-1.5 rounded-full bg-[#C59B43] dark:bg-[#1677FF] shrink-0"
+                      />
+                    )}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+                      isGroupOpen ? 'rotate-0' : '-rotate-90'
+                    }`}
+                  />
+                </button>
+              )}
+
+              <div
+                id={groupPanelId}
+                className={
+                  collapsed
+                    ? 'space-y-1'
+                    : `grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                        isGroupOpen
+                          ? 'grid-rows-[1fr] opacity-100 mt-1'
+                          : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+                      }`
+                }
+              >
+                <div className={collapsed ? 'space-y-1' : 'overflow-hidden space-y-1'}>
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = activeSection === item.id;
+                    const countNum = getCountForSection(item.id);
+
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        tabIndex={isGroupOpen ? undefined : -1}
+                        onClick={() => handleNavClick(item.id)}
+                        title={collapsed ? item.label : undefined}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`w-full flex items-center ${
+                          collapsed ? 'justify-center px-2 py-2.5' : 'justify-between gap-2 px-3 py-2'
+                        } rounded-xl text-[13px] font-medium transition-all duration-150 text-left min-h-[40px] ${
                           isActive
-                            ? 'text-amber-200 dark:text-white/90'
-                            : 'text-slate-400 dark:text-[#71717A]'
+                            ? 'bg-[#132644] text-amber-200 border border-[#C59B43]/40 dark:bg-gradient-to-r dark:from-[#1677FF] dark:to-[#0F52BA] dark:text-white dark:border-[#3B82F6]/45 dark:shadow-[0_6px_22px_-6px_rgba(22,119,255,0.6)]'
+                            : 'text-slate-300 dark:text-white/90 hover:text-white hover:bg-[#102038] dark:hover:bg-[#101010] hover:translate-x-0.5 border border-transparent'
                         }`}
                       >
-                        {countNum}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                        <span className={`flex items-center ${collapsed ? '' : 'gap-2.5 min-w-0'}`}>
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              isActive
+                                ? 'text-[#C59B43] dark:text-white'
+                                : 'text-slate-400 dark:text-[#60A5FA]/80'
+                            }`}
+                          />
+                          {!collapsed && <span className="block truncate">{item.label}</span>}
+                        </span>
+                        {!collapsed && countNum !== undefined && (
+                          <span
+                            className={`text-[11px] font-sans tabular-nums shrink-0 ${
+                              isActive
+                                ? 'text-amber-200 dark:text-white/90'
+                                : 'text-slate-400 dark:text-[#71717A]'
+                            }`}
+                          >
+                            {countNum}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
-
-      {/* Chamber Preferences & AI Gateway Card */}
-      <div className={`${collapsed ? 'px-2' : 'px-3'} pb-3`}>
-        {collapsed ? (
-          <div className="flex flex-col items-center gap-1.5">
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              title={isAmoled ? 'Switch to Parchment Light' : 'Switch to AMOLED Black'}
-              aria-label="Toggle theme"
-              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-[#102038] dark:bg-[#0B0B0B] hover:bg-[#162C4D] dark:hover:bg-[#101010] border border-[#1E3458] dark:border-[#20232B] text-slate-200 transition-colors"
-            >
-              {isAmoled ? (
-                <Sun className="w-4 h-4 text-[#60A5FA]" />
-              ) : (
-                <Moon className="w-4 h-4 text-[#C59B43]" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenCustomize('theme')}
-              title="Customize Chamber"
-              aria-label="Customize Chamber"
-              className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-[#102038] dark:bg-[#0B0B0B] hover:bg-[#162C4D] dark:hover:bg-[#101010] border border-[#1E3458] dark:border-[#20232B] text-slate-200 transition-colors"
-            >
-              <SlidersHorizontal className="w-4 h-4 text-[#C59B43] dark:text-[#60A5FA]" />
-            </button>
-          </div>
-        ) : (
-          <div className="rounded-2xl bg-[#102038]/85 dark:bg-[#0B0B0B] border border-[#1E3458] dark:border-[#20232B] p-2.5 space-y-2">
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={onToggleTheme}
-                title={isAmoled ? 'Switch to Parchment Light' : 'Switch to AMOLED Black'}
-                className="h-9 flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-medium bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] border border-[#243E67] dark:border-[#20232B] text-slate-200 dark:text-white transition-colors whitespace-nowrap"
-              >
-                {isAmoled ? (
-                  <>
-                    <Sun className="w-3.5 h-3.5 text-[#60A5FA]" />
-                    <span>Light</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="w-3.5 h-3.5 text-[#C59B43]" />
-                    <span>AMOLED</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onOpenCustomize('theme')}
-                title="Workspace Display & Preferences"
-                className="h-9 flex items-center justify-center gap-1.5 px-2.5 rounded-xl text-xs font-medium bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] border border-[#243E67] dark:border-[#20232B] text-slate-200 dark:text-white transition-colors whitespace-nowrap"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#C59B43] dark:text-[#60A5FA]" />
-                <span>Customize</span>
-              </button>
-            </div>
-
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => onOpenCustomize('ai')}
-                className="w-full h-9 flex items-center justify-between gap-2 px-3 rounded-xl text-xs font-medium bg-[#132644] dark:bg-[#101010] hover:bg-[#1B3359] dark:hover:bg-[#16181E] border border-[#243E67] dark:border-[#20232B] text-slate-100 dark:text-white transition-colors"
-              >
-                <span className="flex items-center gap-2 min-w-0">
-                  <Cpu className="w-3.5 h-3.5 text-[#C59B43] dark:text-[#60A5FA] shrink-0" />
-                  <span className="truncate">AI API Setup</span>
-                </span>
-                <span
-                  className={`text-[11px] font-medium shrink-0 ${
-                    aiConfigured
-                      ? 'text-emerald-300 dark:text-emerald-400'
-                      : 'text-slate-300 dark:text-[#A1A1AA]'
-                  }`}
-                >
-                  {aiConfigured ? 'Active' : 'Configure →'}
-                </span>
-              </button>
-            )}
-          </div>
-        )}
-      </div>
 
       {/* Local-First Storage & Advocate Account Footer */}
       <div

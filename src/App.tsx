@@ -883,7 +883,6 @@ export default function App() {
               setSearchOpen(true);
             }}
             isOnline={isOnline}
-            aiConfigured={aiServerStatus.aiConfigured}
             settings={vault.settings}
             sessionState={sessionState}
             onLogout={handleLogout}
@@ -893,11 +892,6 @@ export default function App() {
               } else {
                 setIsLocked(true);
               }
-            }}
-            onToggleTheme={handleToggleTheme}
-            onOpenCustomize={(tab) => {
-              if (tab === 'ai' && isReadOnlyRemote) return;
-              setCustomizeTab(tab);
             }}
             counts={{
               cases: vault.cases.length,
