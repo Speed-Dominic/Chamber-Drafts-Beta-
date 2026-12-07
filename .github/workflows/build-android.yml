@@ -1,0 +1,228 @@
+name: Chamber Drafts APK
+
+# Builds the web app with Vite, wraps it with Capacitor, and produces an installable Android APK.
+# The Android app is a CLIENT: it connects to your CHAMBER DRAFT server (the Windows app with
+# network hosting turned on, a Tailscale address, or a hosted server). It does not embed the server.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      CAPACITOR_VERSION: "7"
+      # Optional signing secrets (Repo > Settings > Secrets and variables > Actions).
+      # Without them you still get an installable debug APK.
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Bun (honours bun.lock)
+        uses: oven-sh/setup-bun@v2
+        continue-on-error: true
+
+      - name: Verify project files
+        run: |
+          if [ ! -f vite.config.ts ] && [ -f vite_config.ts ]; then
+            cp vite_config.ts vite.config.ts
+          fi
+          missing=0
+          for f in package.json index.html vite.config.ts src/main.tsx src/services/androidServer.ts; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Required file missing from repository: $f"
+              missing=1
+            fi
+          done
+          [ "$missing" -eq 0 ] || exit 1
+
+      - name: Compute app version
+        run: |
+          V="1.0.${GITHUB_RUN_NUMBER}"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            T="${GITHUB_REF_NAME#v}"
+            if [[ "$T" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+              V="$T"
+            fi
+          fi
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "Building version $V (code ${GITHUB_RUN_NUMBER})"
+
+      - name: Install dependencies
+        run: |
+          installed=0
+          if command -v bun >/dev/null 2>&1 && [ -f bun.lock ]; then
+            if bun install --frozen-lockfile || bun install; then
+              installed=1
+            else
+              echo "::warning::bun install failed, falling back to npm"
+            fi
+          fi
+          if [ "$installed" -ne 1 ]; then
+            rm -rf node_modules
+            npm install --no-audit --no-fund --legacy-peer-deps
+          fi
+          if [ ! -d node_modules/vite ]; then
+            echo "::error::vite was not installed"
+            exit 1
+          fi
+
+      - name: Build frontend (vite build)
+        run: |
+          npx --no-install vite build
+          test -f dist/index.html || { echo "::error::vite build did not produce dist/index.html"; exit 1; }
+
+      - name: Install Capacitor (not saved to package.json)
+        run: |
+          npm install --no-save --no-audit --no-fund --legacy-peer-deps \
+            "@capacitor/core@^${CAPACITOR_VERSION}" \
+            "@capacitor/cli@^${CAPACITOR_VERSION}" \
+            "@capacitor/android@^${CAPACITOR_VERSION}"
+
+      - name: Write Capacitor config
+        run: |
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.chamberdraft.app",
+            "appName": "CHAMBER DRAFT",
+            "webDir": "dist",
+            "server": {
+              "androidScheme": "http",
+              "cleartext": true
+            },
+            "plugins": {
+              "CapacitorHttp": { "enabled": true },
+              "CapacitorCookies": { "enabled": true }
+            },
+            "android": {
+              "allowMixedContent": true
+            }
+          }
+          JSON
+
+      - name: Add Android platform
+        run: |
+          npx --no-install cap add android
+          test -d android || { echo "::error::Android project was not created"; exit 1; }
+
+      - name: Optional app icon
+        run: |
+          # Put a 1024x1024 PNG at resources/icon.png (or icon.png) in the repo to brand the app.
+          ICON=""
+          [ -f resources/icon.png ] && ICON="resources/icon.png"
+          [ -z "$ICON" ] && [ -f icon.png ] && { mkdir -p resources && cp icon.png resources/icon.png; ICON="resources/icon.png"; }
+          if [ -n "$ICON" ]; then
+            npm install --no-save --no-audit --no-fund --legacy-peer-deps @capacitor/assets || true
+            npx --no-install capacitor-assets generate --android --iconBackgroundColor "#0A1628" --splashBackgroundColor "#0A1628" || \
+              echo "::warning::Icon generation failed; using default icon"
+          else
+            echo "No icon provided; using default Capacitor icon."
+          fi
+
+      - name: Configure Android (cleartext for LAN servers, version)
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          if ! grep -q usesCleartextTraffic "$MANIFEST"; then
+            sed -i 's#<application#<application android:usesCleartextTraffic="true"#' "$MANIFEST"
+          fi
+          GRADLE=android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/" "$GRADLE"
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"${APP_VERSION}\"/" "$GRADLE"
+          grep -nE "versionCode|versionName" "$GRADLE"
+          grep -n "usesCleartextTraffic" "$MANIFEST"
+
+      - name: Sync web assets into Android project
+        run: npx --no-install cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          mkdir -p ../out
+          cp app/build/outputs/apk/debug/app-debug.apk "../out/CHAMBER-DRAFT-${APP_VERSION}-debug.apk"
+
+      - name: Build signed release APK and AAB (only if keystore secrets are set)
+        working-directory: android
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ]; then
+            echo "Signing secrets not set; skipping signed release build."
+            exit 0
+          fi
+          KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+
+          BT_DIR="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          UNSIGNED="$(ls app/build/outputs/apk/release/*.apk | head -n 1)"
+          "$BT_DIR/zipalign" -f -p 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BT_DIR/apksigner" sign \
+            --ks "$RUNNER_TEMP/release.keystore" \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass "pass:$ANDROID_KEYSTORE_PASSWORD" \
+            --key-pass "pass:$KEY_PASS" \
+            --out "../out/CHAMBER-DRAFT-${APP_VERSION}-release.apk" \
+            "$RUNNER_TEMP/aligned.apk"
+          "$BT_DIR/apksigner" verify "../out/CHAMBER-DRAFT-${APP_VERSION}-release.apk"
+
+          AAB="$(ls app/build/outputs/bundle/release/*.aab | head -n 1)"
+          cp "$AAB" "../out/CHAMBER-DRAFT-${APP_VERSION}-release.aab"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore "$RUNNER_TEMP/release.keystore" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$KEY_PASS" \
+            "../out/CHAMBER-DRAFT-${APP_VERSION}-release.aab" "$ANDROID_KEY_ALIAS"
+          rm -f "$RUNNER_TEMP/release.keystore"
+
+      - name: List outputs
+        run: ls -la out
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CHAMBER-DRAFT-android-${{ env.APP_VERSION }}
+          path: out/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true
