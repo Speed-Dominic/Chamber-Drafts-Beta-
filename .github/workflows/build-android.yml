@@ -65,7 +65,7 @@ jobs:
             cp vite_config.ts vite.config.ts
           fi
           missing=0
-          for f in package.json index.html vite.config.ts src/main.tsx src/services/androidServer.ts; do
+          for f in package.json index.html vite.config.ts src/main.tsx; do
             if [ ! -f "$f" ]; then
               echo "::error::Required file missing from repository: $f"
               missing=1
@@ -103,6 +103,165 @@ jobs:
           if [ ! -d node_modules/vite ]; then
             echo "::error::vite was not installed"
             exit 1
+          fi
+
+      - name: Add Android support files (server-address shim and setup screen)
+        run: |
+          mkdir -p src/services src/components
+
+          if [ ! -f src/services/androidServer.ts ]; then
+            cat > src/services/androidServer.ts <<'EOF_SHIM'
+          // Android (Capacitor) support: the packaged app has no embedded Node server,
+          // so it talks to a CHAMBER DRAFT server (the Windows app on LAN/Tailscale, or a hosted one).
+          // All existing code calls relative '/api/...' URLs; this shim prefixes them with the saved server URL.
+
+          const KEY = 'chamber-draft-server-url';
+
+          export function isNativeApp(): boolean {
+            try {
+              return Boolean((window as any).Capacitor?.isNativePlatform?.());
+            } catch {
+              return false;
+            }
+          }
+
+          export function getServerUrl(): string {
+            try {
+              return localStorage.getItem(KEY) || '';
+            } catch {
+              return '';
+            }
+          }
+
+          export function normalizeServerUrl(raw: string): string {
+            let v = raw.trim().replace(/\/+$/, '');
+            if (!v) return '';
+            if (!/^https?:\/\//i.test(v)) v = `http://${v}`;
+            return v;
+          }
+
+          export function saveServerUrl(raw: string): void {
+            localStorage.setItem(KEY, normalizeServerUrl(raw));
+          }
+
+          export function clearServerUrl(): void {
+            localStorage.removeItem(KEY);
+          }
+
+          export function installServerUrlFetchShim(): void {
+            if (!isNativeApp()) return;
+            const original = window.fetch.bind(window);
+            window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+              const base = getServerUrl();
+              if (base) {
+                if (typeof input === 'string' && input.startsWith('/api')) {
+                  input = base + input;
+                } else if (input instanceof URL && input.pathname.startsWith('/api') && input.origin === window.location.origin) {
+                  input = base + input.pathname + input.search;
+                } else if (typeof Request !== 'undefined' && input instanceof Request) {
+                  const u = new URL(input.url);
+                  if (u.origin === window.location.origin && u.pathname.startsWith('/api')) {
+                    input = new Request(base + u.pathname + u.search, input);
+                  }
+                }
+              }
+              return original(input as RequestInfo, init);
+            }) as typeof window.fetch;
+          }
+          EOF_SHIM
+          fi
+
+          if [ ! -f src/components/AndroidServerSetup.tsx ]; then
+            cat > src/components/AndroidServerSetup.tsx <<'EOF_SETUP'
+          import React, { useState } from 'react';
+          import { saveServerUrl, normalizeServerUrl } from '../services/androidServer';
+
+          /** First-run screen for the Android app: choose which CHAMBER DRAFT server to connect to. */
+          export default function AndroidServerSetup() {
+            const [url, setUrl] = useState('');
+            const [status, setStatus] = useState<'idle' | 'testing' | 'error'>('idle');
+            const [message, setMessage] = useState('');
+
+            const connect = async () => {
+              const base = normalizeServerUrl(url);
+              if (!base) {
+                setStatus('error');
+                setMessage('Enter the server address, e.g. 192.168.1.20:47831');
+                return;
+              }
+              setStatus('testing');
+              setMessage('');
+              try {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 8000);
+                const res = await fetch(`${base}/api/health`, { signal: ctrl.signal });
+                clearTimeout(timer);
+                if (!res.ok) throw new Error(`Server answered with status ${res.status}`);
+                saveServerUrl(base);
+                window.location.reload();
+              } catch (e) {
+                setStatus('error');
+                setMessage(
+                  `Could not reach ${base}. Check that the server app is running, network hosting is on, and this phone is on the same Wi-Fi (or Tailscale).`
+                );
+              }
+            };
+
+            return (
+              <div className="min-h-screen flex items-center justify-center p-6 bg-[#F6F7F9] dark:bg-black text-[#0F172A] dark:text-white">
+                <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#0B0B0B] p-6 space-y-4">
+                  <div>
+                    <h1 className="text-lg font-semibold">Connect to CHAMBER DRAFT server</h1>
+                    <p className="text-xs text-slate-600 dark:text-[#A1A1AA] mt-1">
+                      Enter the address shown in the Windows app under Device Access (for example 192.168.1.20:47831).
+                    </p>
+                  </div>
+                  <input
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && void connect()}
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    placeholder="http://192.168.1.20:47831"
+                    className="w-full px-3 py-2.5 rounded-xl text-sm border border-slate-200 dark:border-[#20232B] bg-white dark:bg-[#101010] focus:outline-none focus:border-[#C59B43] dark:focus:border-[#1677FF]"
+                  />
+                  {status === 'error' && <p className="text-xs text-red-600 dark:text-red-300">{message}</p>}
+                  <button
+                    type="button"
+                    onClick={() => void connect()}
+                    disabled={status === 'testing'}
+                    className="w-full px-4 py-2.5 rounded-xl text-sm font-medium bg-[#0A1628] dark:bg-[#1677FF] text-white hover:bg-[#132644] dark:hover:bg-[#2B85FF] disabled:opacity-50"
+                  >
+                    {status === 'testing' ? 'Testing connection…' : 'Connect'}
+                  </button>
+                </div>
+              </div>
+            );
+          }
+          EOF_SETUP
+          fi
+
+          if ! grep -q "androidServer" src/main.tsx; then
+            if grep -q "render(<App />)" src/main.tsx; then
+              cat > src/main.tsx <<'EOF_MAIN'
+          import {createRoot} from 'react-dom/client';
+          import App from './App.tsx';
+          import AndroidServerSetup from './components/AndroidServerSetup.tsx';
+          import { getServerUrl, installServerUrlFetchShim, isNativeApp } from './services/androidServer';
+          import './index.css';
+
+          // No-op in the browser / Windows app; on Android it routes '/api' calls to the chosen server.
+          installServerUrlFetchShim();
+          const needsServerSetup = isNativeApp() && !getServerUrl();
+
+          createRoot(document.getElementById('root')!).render(needsServerSetup ? <AndroidServerSetup /> : <App />);
+          EOF_MAIN
+              echo "Patched src/main.tsx"
+            else
+              echo "::error::src/main.tsx has an unexpected format; add the Android server-setup gate manually."
+              exit 1
+            fi
           fi
 
       - name: Build frontend (vite build)
@@ -229,3 +388,4 @@ jobs:
         with:
           files: out/*
           generate_release_notes: true
+
