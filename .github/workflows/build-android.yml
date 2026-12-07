@@ -1,4 +1,4 @@
-name: Chamber Drafts APK
+name: Build Android APK
 
 # Builds the web app with Vite, wraps it with Capacitor, and produces an installable Android APK.
 # The Android app is a CLIENT: it connects to your CHAMBER DRAFT server (the Windows app with
@@ -51,6 +51,9 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The old default ("tools platform-tools") fails because the 'tools' package no longer exists.
+          packages: platform-tools
 
       - name: Setup Bun (honours bun.lock)
         uses: oven-sh/setup-bun@v2
