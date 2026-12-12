@@ -1,1 +1,278 @@
+name: Build Linux (AppImage + deb)
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Bun (honours bun.lock)
+        uses: oven-sh/setup-bun@v2
+        continue-on-error: true
+
+      - name: Verify project files
+        run: |
+          if [ ! -f vite.config.ts ] && [ -f vite_config.ts ]; then
+            cp vite_config.ts vite.config.ts
+            echo "Copied vite_config.ts -> vite.config.ts"
+          fi
+          missing=0
+          for f in package.json index.html server.ts vite.config.ts src/main.tsx electron/main.cjs; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Required file missing from repository: $f"
+              missing=1
+            fi
+          done
+          if ! ls server/templateCloner.* >/dev/null 2>&1; then
+            echo "::error::Required file missing from repository: server/templateCloner.ts"
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Upload the whole project (including the src/ and server/ folders) to GitHub."
+            exit 1
+          fi
+
+      - name: Compute app version
+        run: |
+          V="1.0.${GITHUB_RUN_NUMBER}"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            T="${GITHUB_REF_NAME#v}"
+            if [[ "$T" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+              V="$T"
+            fi
+          fi
+          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
+          echo "Building version $V"
+
+      - name: Install dependencies
+        run: |
+          installed=0
+          if command -v bun >/dev/null 2>&1 && [ -f bun.lock ]; then
+            if bun install --frozen-lockfile || bun install; then
+              installed=1
+            else
+              echo "::warning::bun install failed, falling back to npm"
+            fi
+          fi
+          if [ "$installed" -ne 1 ]; then
+            rm -rf node_modules
+            npm install --no-audit --no-fund --legacy-peer-deps
+          fi
+          if [ ! -d node_modules/vite ]; then
+            echo "::error::vite was not installed"
+            exit 1
+          fi
+          if [ ! -d node_modules/esbuild ]; then
+            npm install --no-save --no-audit --no-fund --legacy-peer-deps esbuild@0.25
+          fi
+
+      - name: Build frontend (vite build)
+        run: |
+          npx --no-install vite build
+          if [ ! -f dist/index.html ]; then
+            echo "::error::vite build did not produce dist/index.html"
+            exit 1
+          fi
+
+      - name: Bundle server.ts into a single file
+        run: |
+          # The Vite dev server is never used in the packaged app, so stub it out
+          mkdir -p .ci desktop
+          cat > .ci/vite-stub.mjs <<'EOF'
+          export async function createServer() {
+            throw new Error('The Vite dev server is not available in the packaged app.');
+          }
+          export default { createServer };
+          EOF
+
+          npx --no-install esbuild server.ts \
+            --bundle --platform=node --format=esm --target=node22 \
+            --outfile=desktop/server.mjs \
+            --alias:vite=./.ci/vite-stub.mjs \
+            --external:node:sqlite --external:@node-rs/argon2 \
+            --external:bufferutil --external:utf-8-validate --external:encoding \
+            --banner:js="import { createRequire as __chamberCreateRequire } from 'module'; const require = __chamberCreateRequire(import.meta.url);" \
+            --log-level=warning
+
+          test -s desktop/server.mjs || { echo "::error::Server bundle is empty"; exit 1; }
+          ls -la desktop
+
+      - name: Stage Electron wrapper
+        run: |
+          mkdir -p desktop/dist desktop/build
+          cp -r dist/. desktop/dist/
+          cp electron/main.cjs desktop/main.cjs
+
+          # Optional Linux icon: put a 512x512 (or larger) PNG at build/icon.png or icon.png
+          if [ -f build/icon.png ]; then cp build/icon.png desktop/build/icon.png; fi
+          if [ -f icon.png ]; then cp icon.png desktop/build/icon.png; fi
+          # main.cjs also looks for build/icon.ico for the tray; harmless if absent
+          if [ -f build/icon.ico ]; then cp build/icon.ico desktop/build/icon.ico; fi
+          if [ -f icon.ico ]; then cp icon.ico desktop/build/icon.ico; fi
+
+          cat > desktop/package.json <<'EOF'
+          {
+            "name": "chamber-draft",
+            "productName": "CHAMBER DRAFT",
+            "version": "__APP_VERSION__",
+            "description": "CHAMBER DRAFT - Legal Drafting Chamber",
+            "homepage": "https://github.com/Speed-Dominic/Chamber-Drafts-Beta-",
+            "author": {
+              "name": "CHAMBER DRAFT",
+              "email": "support@chamberdraft.app"
+            },
+            "main": "main.cjs",
+            "private": true,
+            "dependencies": {
+              "@node-rs/argon2": "^2.0.2"
+            },
+            "devDependencies": {
+              "electron": "^38.0.0",
+              "electron-builder": "^26.0.12"
+            },
+            "build": {
+              "appId": "com.chamberdraft.app",
+              "productName": "CHAMBER DRAFT",
+              "asar": false,
+              "directories": { "output": "release", "buildResources": "build" },
+              "files": ["main.cjs", "server.mjs", "dist/**/*", "package.json", "node_modules/**/*", "build/**/*"],
+              "linux": {
+                "target": [
+                  { "target": "AppImage", "arch": ["x64"] },
+                  { "target": "deb", "arch": ["x64"] }
+                ],
+                "category": "Office",
+                "synopsis": "Legal drafting chamber",
+                "maintainer": "CHAMBER DRAFT <support@chamberdraft.app>"
+              },
+              "appImage": {
+                "artifactName": "CHAMBER-DRAFT-${version}-x86_64.${ext}"
+              },
+              "deb": {
+                "artifactName": "CHAMBER-DRAFT-${version}-amd64.${ext}"
+              }
+            }
+          }
+          EOF
+          sed -i "s/__APP_VERSION__/${APP_VERSION}/" desktop/package.json
+
+          echo "--- staged files ---"
+          ls -la desktop
+
+      - name: Install Electron, Argon2id runtime, and electron-builder
+        working-directory: desktop
+        run: |
+          for attempt in 1 2 3; do
+            if npm install --no-audit --no-fund; then
+              exit 0
+            fi
+            echo "::warning::npm install attempt $attempt failed, retrying..."
+            sleep 10
+          done
+          echo "::error::Could not install Electron / electron-builder"
+          exit 1
+
+      - name: Smoke-test bundled server
+        run: |
+          cd desktop
+          export PORT=39555
+          export CHAMBER_BIND_HOST=127.0.0.1
+          export CHAMBER_LAN_PORT=39556
+          export CHAMBER_DATA_DIR="$(pwd)/../.ci-smoke-data"
+          export NODE_ENV=production
+          node server.mjs > ../smoke.log 2>&1 &
+          SERVER_PID=$!
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS "http://127.0.0.1:${PORT}/api/health"; then ok=1; break; fi
+            sleep 1
+          done
+          if [ "$ok" -eq 1 ]; then
+            echo
+            if curl -fsS "http://127.0.0.1:${PORT}/" | grep -q 'id="root"'; then
+              echo "Smoke test passed: API, SQLite, Argon2id, and frontend are served."
+            else
+              echo "::error::Server is up but did not return the frontend HTML."
+              kill "$SERVER_PID" 2>/dev/null || true
+              exit 1
+            fi
+          else
+            echo "::error::Bundled server did not respond to /api/health."
+            cat ../smoke.log || true
+            kill "$SERVER_PID" 2>/dev/null || true
+            exit 1
+          fi
+          kill "$SERVER_PID" 2>/dev/null || true
+          echo "----- server log -----"
+          cat ../smoke.log || true
+
+      - name: Build Linux AppImage and deb
+        working-directory: desktop
+        run: |
+          built=0
+          for attempt in 1 2 3; do
+            if npx --no-install electron-builder --linux --x64 --publish never; then
+              built=1
+              break
+            fi
+            echo "::warning::electron-builder attempt $attempt failed, retrying..."
+            sleep 15
+          done
+          if [ "$built" -ne 1 ]; then
+            echo "::error::electron-builder failed after 3 attempts"
+            exit 1
+          fi
+          ls -la release
+          if ! ls release/*.AppImage >/dev/null 2>&1; then
+            echo "::error::No .AppImage was produced"
+            exit 1
+          fi
+          if ! ls release/*.deb >/dev/null 2>&1; then
+            echo "::error::No .deb was produced"
+            exit 1
+          fi
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CHAMBER-DRAFT-linux-${{ env.APP_VERSION }}
+          path: |
+            desktop/release/*.AppImage
+            desktop/release/*.deb
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            desktop/release/*.AppImage
+            desktop/release/*.deb
+          generate_release_notes: true
